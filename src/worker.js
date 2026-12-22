@@ -501,6 +501,28 @@ async function handleApi(request, env, url) {
     return json(await stateFor(env, me));
   }
 
+  if (path === "/api/puzzle" && method === "GET") {
+    try {
+      const res = await fetch("https://lichess.org/api/puzzle/next", {
+        headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching; lichess puzzle)", "accept": "application/json" },
+      });
+      if (res.status === 429) return json({ error: "리체스 퍼즐 요청이 잠시 제한됐어요. 조금 뒤 다시 눌러 주세요." }, 429);
+      if (!res.ok) return json({ error: "리체스에서 퍼즐을 가져오지 못했어요. 다시 시도해 주세요." }, 502);
+      const d = await res.json();
+      const pz = d && d.puzzle;
+      if (!pz || !pz.fen || !Array.isArray(pz.solution) || !pz.solution.length) {
+        return json({ error: "리체스 퍼즐 형식을 읽지 못했어요. 다시 시도해 주세요." }, 502);
+      }
+      return json({
+        id: pz.id, rating: pz.rating || null, themes: Array.isArray(pz.themes) ? pz.themes : [],
+        fen: pz.fen, solution: pz.solution, lastMove: pz.lastMove || null,
+        url: "https://lichess.org/training/" + encodeURIComponent(pz.id),
+      });
+    } catch (e) {
+      return json({ error: "리체스에 연결하지 못했어요. 다시 시도해 주세요." }, 502);
+    }
+  }
+
   if (path.startsWith("/api/chess/") && method === "GET") {
     const username = decodeURIComponent(path.slice("/api/chess/".length)).trim();
     if (!/^[A-Za-z0-9_-]{1,40}$/.test(username)) return json({ error: "아이디 형식이 올바르지 않아요." }, 400);
@@ -690,6 +712,14 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 .ghost{background:#ffffff12;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:9px 14px}.danger{background:#5a2430;color:#ffd9de;border:1px solid #ffffff2a;border-radius:999px;padding:9px 14px}
 .item{border:1px solid var(--line);background:#ffffff08;border-radius:14px;padding:13px;margin:10px 0}.small{font-size:13px;color:var(--muted)}.online{color:#8ee6a0}.badge{display:inline-block;background:#ffffff14;border-radius:999px;padding:2px 9px;font-size:12px;margin-right:5px}
 .msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:7px 0;background:#ffffff12}.msg.mine{margin-left:auto;background:#e8c468;color:var(--dark)}
+.pzWrap{display:grid;grid-template-columns:minmax(260px,440px) 1fr;gap:16px}@media(max-width:700px){.pzWrap{grid-template-columns:1fr}}
+.pzBoard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:12px;overflow:hidden;border:2px solid var(--line);touch-action:manipulation}
+.pzSq{display:flex;align-items:center;justify-content:center;font-size:clamp(24px,6vw,40px);line-height:1;cursor:pointer;user-select:none;position:relative}
+.pzSq.light{background:#ecdcc0}.pzSq.dark{background:#a97c50}
+.pzSq.sel{box-shadow:inset 0 0 0 4px #2e9e5b}.pzSq.last{box-shadow:inset 0 0 0 4px #e8c468}
+.pzSq.hint{box-shadow:inset 0 0 0 4px #3a7bd5}.pzSq.wrong{box-shadow:inset 0 0 0 4px #d53a3a}
+.pzSq .coord{position:absolute;left:3px;top:2px;font-size:10px;color:#00000088}
+.pzWhite{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.pzBlack{color:#111;text-shadow:0 1px 1px #ffffff66}
 #notice{white-space:pre-wrap}.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.stats span{background:#ffffff10;border:1px solid var(--line);padding:7px 13px;border-radius:999px}
 </style></head><body><div class="wrap">
 <header><div class="piece">♞</div><h1>고수클럽 체스 친선 매칭</h1>
@@ -700,6 +730,23 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <div class="card" id="noticeCard" style="display:none"><h2>알림</h2><div id="notice"></div><button class="ghost" onclick="readNotis()">모두 읽음</button></div>
 
 <section class="card"><h2>진행 중 매칭</h2><div id="activeMatches"></div></section>
+
+<section class="card"><h2>대기 중 퍼즐</h2>
+<div class="pzWrap">
+<div><div class="pzBoard" id="pzBoard"></div><p class="small" id="pzTurn"></p></div>
+<div>
+<p id="pzInfo" class="small">퍼즐을 불러오는 중이에요…</p>
+<p id="pzMsg"></p>
+<div id="pzPromo" style="display:none;margin:8px 0"></div>
+<button class="ghost" onclick="pzHint()">힌트</button>
+<button class="ghost" onclick="pzShowSolution()">정답 보기</button>
+<button class="ghost" onclick="pzReset()">처음부터</button>
+<button class="primary" style="width:auto;padding:10px 22px;margin-top:0" onclick="loadPuzzle()">다음 퍼즐</button>
+<p class="small" id="pzStats"></p>
+<p class="small">퍼즐 출처: <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Lichess 퍼즐</a> · 기물을 눌러서(또는 끌어서) 움직이세요.</p>
+</div>
+</div>
+</section>
 
 <div class="grid">
 <section class="card"><h2>매칭 신청</h2>
@@ -798,7 +845,77 @@ async function refresh(){var c=cred();var url="/api/state"+(c?"?requestId="+enco
  el("stats").innerHTML="<span>대기 "+(state.stats.waiting||0)+"명</span><span>진행 중 매칭 "+(state.stats.active||0)+"</span><span>완료 "+(state.stats.completed||0)+"판</span>";
  renderActiveMatches();renderQueue();renderMine()}
 async function heartbeat(){var c=cred();if(c&&state.me&&(state.me.status==="waiting"||state.me.status==="matched")){try{await fetch("/api/requests/"+c.requestId+"/heartbeat",{method:"POST",headers:headers(),body:"{}"})}catch(e){}}}
-renderTags();reapplySilent();refresh();setInterval(refresh,5000);setInterval(heartbeat,20000);
+
+var pz=null,pzBoard=[],pzTurn="w",pzStep=0,pzSel=null,pzLast=null,pzHintSq=null,pzWrongSq=null,pzDone=false,pzBusy=false,pzHintLevel=0,pzPendingPromo=null;
+var PZ_GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+var PZ_THEMES={mate:"메이트",mateIn1:"1수 메이트",mateIn2:"2수 메이트",mateIn3:"3수 메이트",mateIn4:"4수 메이트",mateIn5:"5수 메이트",fork:"포크",pin:"핀",skewer:"스큐어",discoveredAttack:"디스커버드 어택",doubleCheck:"더블 체크",sacrifice:"희생",deflection:"디플렉션",attraction:"유인",clearance:"클리어런스",interference:"인터피어런스",xRayAttack:"엑스레이",zugzwang:"추크츠방",endgame:"엔드게임",middlegame:"미들게임",opening:"오프닝",crushing:"압도",advantage:"우세",equality:"균형",short:"짧음",long:"김",veryLong:"매우 김",master:"마스터 대국",masterVsMaster:"마스터 대 마스터",superGM:"슈퍼 GM",oneMove:"한 수",quietMove:"조용한 수",defensiveMove:"수비수",attackingKing:"킹 공격",exposedKing:"노출된 킹",kingsideAttack:"킹사이드 공격",queensideAttack:"퀸사이드 공격",advancedPawn:"전진한 폰",promotion:"프로모션",underPromotion:"언더프로모션",enPassant:"앙파상",castling:"캐슬링",trappedPiece:"갇힌 기물",hangingPiece:"매달린 기물",capturingDefender:"수비자 제거",backRankMate:"백랭크 메이트",smotheredMate:"스머더드 메이트",anastasiaMate:"아나스타샤 메이트",arabianMate:"아라비안 메이트",bodenMate:"보덴 메이트",doubleBishopMate:"더블 비숍 메이트",dovetailMate:"도브테일 메이트",hookMate:"훅 메이트",killBoxMate:"킬박스 메이트",morphysMate:"모피 메이트",operaMate:"오페라 메이트",pillsburysMate:"필스버리 메이트",vukovicMate:"부코비치 메이트"};
+function pzStats(){try{return JSON.parse(localStorage.getItem("gosuPuzzleStats")||"{}")}catch(e){return{}}}
+function pzSaveStats(st){localStorage.setItem("gosuPuzzleStats",JSON.stringify(st));renderPzStats()}
+function renderPzStats(){var st=pzStats();el("pzStats").textContent="맞힌 퍼즐 "+(st.solved||0)+"개 · 연속 정답 "+(st.streak||0)+" · 최고 연속 "+(st.best||0)}
+function sqName(f,r){return "abcdefgh"[f]+(8-r)}
+function sqIdx(name){return{name:name,f:"abcdefgh".indexOf(name[0]),r:8-Number(name[1])}}
+function parseFen(fen){var parts=fen.split(" ");var rows=parts[0].split("/");pzBoard=[];for(var r=0;r<8;r++){var row=[];var s=rows[r]||"";for(var i=0;i<s.length;i++){var c=s[i];if(/\d/.test(c)){for(var k=0;k<Number(c);k++)row.push(null)}else row.push(c)}while(row.length<8)row.push(null);pzBoard.push(row)}pzTurn=parts[1]==="b"?"b":"w"}
+function applyUci(uci){var from=sqIdx(uci.slice(0,2)),to=sqIdx(uci.slice(2,4));var piece=pzBoard[from.r][from.f];if(!piece)return;
+ if(piece.toLowerCase()==="p"&&from.f!==to.f&&!pzBoard[to.r][to.f])pzBoard[from.r][to.f]=null;
+ pzBoard[to.r][to.f]=uci[4]?(piece===piece.toUpperCase()?uci[4].toUpperCase():uci[4]):piece;
+ pzBoard[from.r][from.f]=null;
+ if(piece.toLowerCase()==="k"&&Math.abs(to.f-from.f)===2){var rf=to.f>from.f?7:0,rt=to.f>from.f?5:3;pzBoard[from.r][rt]=pzBoard[from.r][rf];pzBoard[from.r][rf]=null}
+ pzTurn=pzTurn==="w"?"b":"w";pzLast=[uci.slice(0,2),uci.slice(2,4)]}
+function renderPuzzle(){var board=el("pzBoard");if(!pz){board.innerHTML="";return}
+ var flip=pz.solver==="b";var html="";
+ for(var ri=0;ri<8;ri++)for(var fi=0;fi<8;fi++){var r=flip?7-ri:ri,f=flip?7-fi:fi;var name=sqName(f,r);var piece=pzBoard[r][f];
+  var cls="pzSq "+(((f+r)%2===0)?"light":"dark");
+  if(pzSel===name)cls+=" sel";else if(pzWrongSq===name)cls+=" wrong";else if(pzHintSq===name)cls+=" hint";else if(pzLast&&pzLast.indexOf(name)>=0)cls+=" last";
+  var glyph=piece?PZ_GLYPH[piece.toLowerCase()]:"";var pcls=piece?(piece===piece.toUpperCase()?"pzWhite":"pzBlack"):"";
+  html+='<div class="'+cls+'" data-sq="'+name+'" draggable="'+(piece?"true":"false")+'" onclick="pzClick(\''+name+'\')" ondragstart="pzDragStart(event,\''+name+'\')" ondragover="event.preventDefault()" ondrop="pzDrop(event,\''+name+'\')">'+(fi===0?'<span class="coord">'+(8-r)+"</span>":"")+'<span class="'+pcls+'">'+glyph+"</span></div>"}
+ board.innerHTML=html;
+ el("pzTurn").textContent=pzDone?"퍼즐 완료!":((pz.solver==="w"?"백":"흑")+" 차례예요. 최선의 수를 찾으세요.")}
+function pzSetMsg(t){el("pzMsg").textContent=t}
+async function loadPuzzle(){pzBusy=true;pzSetMsg("");el("pzInfo").textContent="퍼즐을 불러오는 중이에요…";
+ try{var r=await fetch("/api/puzzle");var d=await r.json();
+  if(!r.ok)throw new Error(d.error||"퍼즐을 불러오지 못했어요.");
+  pz=d;pz.solver=d.fen.split(" ")[1]==="b"?"b":"w";parseFen(d.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzPendingPromo=null;el("pzPromo").style.display="none";
+  pzLast=d.lastMove?[d.lastMove.slice(0,2),d.lastMove.slice(2,4)]:null;
+  var themes=(d.themes||[]).map(function(t){return PZ_THEMES[t]||t}).join(", ");
+  el("pzInfo").innerHTML="퍼즐 레이팅 <b>"+esc(d.rating||"?")+"</b>"+(themes?" · 테마: "+esc(themes):"")+' · <a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">리체스에서 보기</a>';
+  renderPuzzle();renderPzStats();
+ }catch(e){el("pzInfo").textContent="";pzSetMsg((e.message||"퍼즐을 불러오지 못했어요.")+" 다음 퍼즐 버튼으로 다시 시도해 주세요.")}
+ pzBusy=false}
+function pzReset(){if(!pz)return;parseFen(pz.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzPendingPromo=null;el("pzPromo").style.display="none";pzLast=pz.lastMove?[pz.lastMove.slice(0,2),pz.lastMove.slice(2,4)]:null;pzSetMsg("처음부터 다시 풀어 보세요.");renderPuzzle()}
+function pzPieceAt(name){var s=sqIdx(name);return pzBoard[s.r][s.f]}
+function pzIsMine(name){var piece=pzPieceAt(name);if(!piece)return false;return pz.solver==="w"?piece===piece.toUpperCase():piece!==piece.toUpperCase()}
+function pzClick(name){if(!pz||pzDone||pzBusy||pzPendingPromo)return;
+ if(pzSel&&pzSel!==name){var from=pzSel;pzSel=null;pzTryMove(from,name);return}
+ pzSel=pzIsMine(name)?name:null;renderPuzzle()}
+function pzDragStart(e,name){if(!pz||pzDone||pzBusy||!pzIsMine(name)){e.preventDefault();return}pzSel=name;e.dataTransfer.setData("text/plain",name)}
+function pzDrop(e,name){e.preventDefault();var from=e.dataTransfer.getData("text/plain")||pzSel;pzSel=null;if(from&&from!==name)pzTryMove(from,name);else renderPuzzle()}
+function pzTryMove(from,to){var expected=pz.solution[pzStep];if(!expected)return;
+ var piece=pzPieceAt(from);var promoRank=pz.solver==="w"?"8":"1";
+ if(piece&&piece.toLowerCase()==="p"&&to[1]===promoRank&&expected.slice(0,4)===from+to&&expected[4]){
+  pzPendingPromo={from:from,to:to};var box=el("pzPromo");box.style.display="block";
+  box.innerHTML="프로모션 기물을 고르세요. "+["q","r","b","n"].map(function(x){return '<button class="ghost" style="font-size:22px" onclick="pzPromo(\''+x+'\')">'+PZ_GLYPH[x]+"</button>"}).join(" ");
+  return}
+ pzJudge(from+to)}
+function pzPromo(x){var p=pzPendingPromo;pzPendingPromo=null;el("pzPromo").style.display="none";if(p)pzJudge(p.from+p.to+x)}
+function pzJudge(uci){var expected=pz.solution[pzStep];
+ if(uci!==expected){pzWrongSq=uci.slice(2,4);var st=pzStats();st.streak=0;pzSaveStats(st);pzSetMsg("아니에요. 다시 생각해 보세요.");renderPuzzle();
+  setTimeout(function(){pzWrongSq=null;renderPuzzle()},900);return}
+ pzHintSq=null;pzHintLevel=0;applyUci(uci);pzStep++;renderPuzzle();
+ if(pzStep>=pz.solution.length){pzFinish(true);return}
+ pzSetMsg("좋아요! 상대 응수를 기다리세요.");pzBusy=true;
+ setTimeout(function(){applyUci(pz.solution[pzStep]);pzStep++;pzBusy=false;renderPuzzle();
+  if(pzStep>=pz.solution.length)pzFinish(true);else pzSetMsg("계속하세요. 다음 최선의 수는?")},550)}
+function pzFinish(counted){pzDone=true;renderPuzzle();
+ if(counted){var st=pzStats();st.solved=(st.solved||0)+1;st.streak=(st.streak||0)+1;st.best=Math.max(st.best||0,st.streak);pzSaveStats(st)}
+ pzSetMsg("정답이에요! 다음 퍼즐을 눌러 계속 풀 수 있어요.")}
+function pzHint(){if(!pz||pzDone||pzBusy)return;var expected=pz.solution[pzStep];if(!expected)return;
+ pzHintLevel++;pzHintSq=pzHintLevel===1?expected.slice(0,2):expected.slice(2,4);
+ pzSetMsg(pzHintLevel===1?"힌트: 표시된 기물을 움직이세요.":"힌트: 표시된 칸으로 가세요.");renderPuzzle()}
+function pzShowSolution(){if(!pz||pzDone||pzBusy)return;var st=pzStats();st.streak=0;pzSaveStats(st);pzBusy=true;pzSetMsg("정답 수순을 보여 드릴게요.");
+ var iv=setInterval(function(){if(pzStep>=pz.solution.length){clearInterval(iv);pzBusy=false;pzDone=true;renderPuzzle();pzSetMsg("정답을 다 봤어요. 다음 퍼즐로 넘어가 보세요.");return}
+  applyUci(pz.solution[pzStep]);pzStep++;renderPuzzle()},700)}
+
+renderTags();reapplySilent();refresh();loadPuzzle();renderPzStats();setInterval(refresh,5000);setInterval(heartbeat,20000);
 function reapplySilent(){try{var f=JSON.parse(localStorage.getItem("gosuLastForm")||"null");if(f)fillForm(f)}catch(e){}}
 </script></body></html>`;
 
