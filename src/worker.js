@@ -504,23 +504,28 @@ async function handleApi(request, env, url) {
     return json(await stateFor(env, me));
   }
 
-  if (path === "/api/puzzle" && method === "GET") {
+  if ((path === "/api/puzzles" || path === "/api/puzzle") && method === "GET") {
+    // Batch endpoint: one Lichess request yields up to 50 puzzles, so the
+    // client can queue them instead of hitting /api/puzzle/next (which is
+    // rate-limited per IP and quickly returns 429 from shared egress IPs).
     try {
-      const res = await fetch("https://lichess.org/api/puzzle/next", {
-        headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching; lichess puzzle)", "accept": "application/json" },
+      const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
+        headers: { "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; lichess puzzle)", "accept": "application/json" },
       });
       if (res.status === 429) return json({ error: "리체스 퍼즐 요청이 잠시 제한됐어요. 조금 뒤 다시 눌러 주세요." }, 429);
       if (!res.ok) return json({ error: "리체스에서 퍼즐을 가져오지 못했어요. 다시 시도해 주세요." }, 502);
       const d = await res.json();
-      const pz = d && d.puzzle;
-      if (!pz || !pz.fen || !Array.isArray(pz.solution) || !pz.solution.length) {
-        return json({ error: "리체스 퍼즐 형식을 읽지 못했어요. 다시 시도해 주세요." }, 502);
-      }
-      return json({
-        id: pz.id, rating: pz.rating || null, themes: Array.isArray(pz.themes) ? pz.themes : [],
-        fen: pz.fen, solution: pz.solution, lastMove: pz.lastMove || null,
-        url: "https://lichess.org/training/" + encodeURIComponent(pz.id),
-      });
+      const list = (Array.isArray(d && d.puzzles) ? d.puzzles : [])
+        .map((item) => (item && item.puzzle) || item)
+        .filter((pz) => pz && pz.id && pz.fen && Array.isArray(pz.solution) && pz.solution.length)
+        .map((pz) => ({
+          id: pz.id, rating: pz.rating || null, themes: Array.isArray(pz.themes) ? pz.themes : [],
+          fen: pz.fen, solution: pz.solution, lastMove: pz.lastMove || null,
+          url: "https://lichess.org/training/" + encodeURIComponent(pz.id),
+        }));
+      if (!list.length) return json({ error: "리체스 퍼즐 형식을 읽지 못했어요. 다시 시도해 주세요." }, 502);
+      if (path === "/api/puzzle") return json(list[Math.floor(Math.random() * list.length)]);
+      return json({ puzzles: list });
     } catch (e) {
       return json({ error: "리체스에 연결하지 못했어요. 다시 시도해 주세요." }, 502);
     }
@@ -895,9 +900,36 @@ function renderPuzzle(){var board=el("pzBoard");if(!pz){var empty="";for(var r=0
  board.innerHTML=html;
  el("pzTurn").innerHTML=pzDone?"퍼즐 완료!":('<span class="pzDot '+(pz.solver==="w"?"white":"black")+'"></span>'+(pz.solver==="w"?"백":"흑")+" 차례예요. 최선의 수를 찾으세요.")}
 function pzSetMsg(t){el("pzMsg").textContent=t}
+var pzQueue=[],pzRefilling=false;
+function pzRecent(){try{var a=JSON.parse(localStorage.getItem("gosuPuzzleRecent")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function pzRemember(id){try{var a=pzRecent().filter(function(x){return x!==id});a.push(id);localStorage.setItem("gosuPuzzleRecent",JSON.stringify(a.slice(-100)))}catch(e){}}
+function pzNormalize(item){var p=item&&item.puzzle?item.puzzle:item;if(!p||!p.id||!p.fen||!Array.isArray(p.solution)||!p.solution.length)return null;
+ return{id:p.id,rating:p.rating||null,themes:Array.isArray(p.themes)?p.themes:[],fen:p.fen,solution:p.solution,lastMove:p.lastMove||null,url:p.url||("https://lichess.org/training/"+encodeURIComponent(p.id))}}
+async function pzFetchBatch(){
+ // Direct browser-to-Lichess batch fetch first (CORS is open, and the
+ // user's own IP is far less likely to be rate-limited than a shared
+ // server egress IP). One request returns up to 50 puzzles.
+ try{var r=await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50",{headers:{"accept":"application/json"},cache:"no-store"});
+  if(r.ok){var d=await r.json();var list=(d.puzzles||[]).map(pzNormalize).filter(Boolean);if(list.length)return list}}catch(e){}
+ var r2=await fetch("/api/puzzles?t="+Date.now(),{cache:"no-store"});var d2=await r2.json();
+ if(!r2.ok)throw new Error(d2.error||"퍼즐을 불러오지 못했어요.");
+ var list2=(d2.puzzles||[]).map(pzNormalize).filter(Boolean);
+ if(!list2.length)throw new Error("퍼즐을 불러오지 못했어요.");
+ return list2}
+async function pzRefill(){if(pzRefilling)return;pzRefilling=true;
+ try{var list=await pzFetchBatch();var recent=pzRecent();
+  for(var i=list.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=list[i];list[i]=list[j];list[j]=t}
+  var queued={};pzQueue.forEach(function(p){queued[p.id]=1});if(pz)queued[pz.id]=1;
+  var fresh=list.filter(function(p){return !queued[p.id]&&recent.indexOf(p.id)<0});
+  pzQueue=pzQueue.concat(fresh.length?fresh:list.filter(function(p){return !queued[p.id]}));
+ }catch(e){pzRefilling=false;if(!pzQueue.length)throw e;return}
+ pzRefilling=false}
 async function loadPuzzle(){pzBusy=true;pzSetMsg("");el("pzInfo").textContent="퍼즐을 불러오는 중이에요…";el("pzTurn").textContent="퍼즐을 불러오는 중이에요…";el("pzRetry").style.display="none";if(!pz)renderPuzzle();
- try{var r=await fetch("/api/puzzle?t="+Date.now(),{cache:"no-store"});var d=await r.json();
-  if(!r.ok||!d.fen||!Array.isArray(d.solution)||!d.solution.length)throw new Error(d.error||"퍼즐을 불러오지 못했어요.");
+ try{if(!pzQueue.length)await pzRefill();
+  var d=pzQueue.shift();
+  if(!d)throw new Error("퍼즐을 불러오지 못했어요.");
+  pzRemember(d.id);
+  if(pzQueue.length<5)pzRefill().catch(function(){});
   pz=d;pz.solver=d.fen.split(" ")[1]==="b"?"b":"w";parseFen(d.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzPendingPromo=null;el("pzPromo").style.display="none";
   pzLast=d.lastMove?[d.lastMove.slice(0,2),d.lastMove.slice(2,4)]:null;
   var themes=(d.themes||[]).map(function(t){return PZ_THEMES[t]||t}).join(", ");
