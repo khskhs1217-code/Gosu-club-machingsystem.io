@@ -594,26 +594,57 @@ async function handleApi(request, env, url) {
       if (me.verified) return json({ verified: true, ...(await tryMatch(env, me)) });
       if (!me.verify_code || !me.verify_expires_at || me.verify_expires_at <= now()) {
         const v = await issueVerifyCode(env, me.id);
-        return json({ verified: false, verifyCode: v.code, verifyExpiresAt: v.expires, error: "확인 코드가 만료돼서 새 코드를 발급했어요. 프로필에 새 코드를 넣고 다시 확인해 주세요." }, 400);
+        return json({ verified: false, verifyCode: v.code, verifyExpiresAt: v.expires, error: "확인 코드가 만료돼서 새 코드를 발급했어요. 체스닷컴 프로필 '위치(Location)' 칸에 새 코드를 넣고 저장한 뒤 다시 확인해 주세요." }, 400);
       }
-      let profile;
-      try {
-        const res = await fetch("https://api.chess.com/pub/player/" + encodeURIComponent(me.chess_id.toLowerCase()), {
-          headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching)" },
-        });
-        if (res.status === 404) return json({ verified: false, error: "체스닷컴에서 그 아이디를 찾지 못했어요. 아이디를 확인해 주세요." }, 400);
-        if (!res.ok) return json({ verified: false, error: "체스닷컴 확인이 잠시 실패했어요. 조금 뒤 다시 눌러 주세요." }, 502);
-        profile = await res.json();
-      } catch (e) {
-        return json({ verified: false, error: "체스닷컴 확인이 잠시 실패했어요. 조금 뒤 다시 눌러 주세요." }, 502);
+      // Normalize so case, spaces, hyphens and surrounding characters do
+      // not matter: "gosu abc123", "GOSU-ABC123" and "서울 GOSU-ABC123!"
+      // all match the issued code.
+      const norm = (s) => String(s || "").normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const wanted = norm(me.verify_code);
+      const username = String(me.chess_id || "").trim().replace(/^@/, "").toLowerCase();
+      let profile = null, lastStatus = 0, found = false;
+      // Chess.com's public API and edge caches can serve a stale profile
+      // right after an edit, so bypass caches and retry a few times.
+      for (let attempt = 0; attempt < 3 && !found; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 1200));
+        try {
+          const res = await fetch(
+            "https://api.chess.com/pub/player/" + encodeURIComponent(username) + "?_=" + Date.now() + "-" + attempt,
+            {
+              headers: {
+                "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; chess friendly matching)",
+                "accept": "application/json",
+                "cache-control": "no-cache",
+                "pragma": "no-cache",
+              },
+              cf: { cacheTtl: 0, cacheEverything: false },
+            }
+          );
+          lastStatus = res.status;
+          if (res.status === 404) break;
+          if (!res.ok) continue;
+          profile = await res.json();
+          // Check location first, then name/title and any other public
+          // string field, so a code placed in Location always passes.
+          const fields = [profile.location, profile.name, profile.title,
+            ...Object.values(profile).filter((v) => typeof v === "string")];
+          found = fields.some((v) => norm(v).includes(wanted));
+        } catch (e) {
+          lastStatus = 0;
+        }
       }
-      const hay = [profile.name || "", profile.location || "", profile.title || ""].join(" ").toUpperCase();
-      if (!hay.includes(me.verify_code.toUpperCase())) {
-        return json({ verified: false, error: "프로필에서 확인 코드를 찾지 못했어요. 체스닷컴 프로필 이름이나 위치에 코드를 넣고 저장한 뒤 다시 눌러 주세요. 반영까지 조금 걸릴 수 있어요." }, 400);
+      if (lastStatus === 404) {
+        return json({ verified: false, error: "체스닷컴에서 그 아이디를 찾지 못했어요. 신청한 아이디가 맞는지 확인해 주세요." }, 400);
+      }
+      if (!profile) {
+        return json({ verified: false, error: "체스닷컴 API 오류로 프로필을 읽지 못했어요. 조금 뒤 확인 버튼을 다시 눌러 주세요." }, 502);
+      }
+      if (!found) {
+        return json({ verified: false, error: "프로필 '위치(Location)' 칸에서 확인 코드를 찾지 못했어요. 체스닷컴 설정 > 프로필 > 위치(Location) 칸에 코드를 넣고 저장한 뒤 다시 눌러 주세요. 저장 직후에는 반영까지 1분쯤 걸릴 수 있어요." }, 400);
       }
       await env.DB.prepare("UPDATE requests SET verified=1, verify_code=NULL, verify_expires_at=NULL WHERE id=?").bind(me.id).run();
       await rememberVerified(env, request, me.identity_key);
-      await notify(env, me.id, "체스닷컴 아이디 본인 확인이 끝났어요. 프로필에 넣은 코드는 지워도 돼요.");
+      await notify(env, me.id, "체스닷컴 아이디 본인 확인이 끝났어요. 위치(Location) 칸에 넣은 코드는 지워도 돼요.");
       const row = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
       return json({ verified: true, ...(await tryMatch(env, row)) });
     }
@@ -824,7 +855,7 @@ async function loadRating(){var id=el("chessId").value.trim();if(!id)return aler
 async function submitForm(){var f=formData();localStorage.setItem("gosuLastForm",JSON.stringify(f));var c=cred();var editing=state.me&&state.me.status==="waiting";
  var url=editing?"/api/requests/"+c.requestId:"/api/requests";var r=await fetch(url,{method:editing?"PATCH":"POST",headers:headers(),body:JSON.stringify(f)});var d=await r.json();
  if(!r.ok)return alert(d.error||"신청하지 못했어요.");if(d.requestId&&d.token)localStorage.setItem("gosuCred",JSON.stringify({requestId:d.requestId,token:d.token}));
- targetId=null;el("targetInfo").textContent="";alert((d.matched?("매칭이 성사됐어요! "+(d.reason||"")):(d.notice?("대기열에 등록됐어요. "+d.notice):"대기열에 등록됐어요."))+(d.verifyCode?"\\n확인 코드: "+d.verifyCode+" — 내 상태 칸에서 안내대로 프로필에 넣어 주세요.":"")+(d.warning?"\\n"+d.warning:""));refresh()}
+ targetId=null;el("targetInfo").textContent="";alert((d.matched?("매칭이 성사됐어요! "+(d.reason||"")):(d.notice?("대기열에 등록됐어요. "+d.notice):"대기열에 등록됐어요."))+(d.verifyCode?"\\n확인 코드: "+d.verifyCode+" — 체스닷컴 설정 > 프로필 > 위치(Location) 칸에 이 코드를 넣고 저장해 주세요. 확인 후 지워도 돼요.":"")+(d.warning?"\\n"+d.warning:""));refresh()}
 function pickTarget(id,nick){targetId=id;el("targetInfo").textContent=nick+"님을 골라 신청합니다. 신청 버튼을 눌러 주세요.";window.scrollTo({top:0,behavior:"smooth"})}
 function renderQueue(){var q=el("search").value.toLowerCase();var ft=el("filterType").value;var myRating=Number(el("rating").value)||0;
  var fv=el("filterVariant").value;var list=state.queue.filter(function(r){if(ft&&r.ratingType!==ft)return false;if(fv&&r.variant!==fv&&r.variant!=="any")return false;var hay=(r.nickname+" "+r.chessId+" "+r.condText+" "+r.specialText).toLowerCase();return !q||hay.indexOf(q)>=0});
@@ -841,7 +872,7 @@ function renderMine(){var card=el("myCard");if(!state.me){card.style.display="no
   h+='<button class="ghost" onclick="copyId()">상대 아이디 복사</button> <button class="ghost" onclick="scheduleMatchCancel()">30분 뒤 취소 예약</button> <button class="danger" onclick="cancelMatch()">매칭 취소</button> <button class="danger" onclick="blockOpp()">상대 차단</button>';
   h+='<div style="margin-top:14px">'+state.messages.map(function(m){return '<div class="msg'+(m.mine?" mine":"")+'">'+esc(m.text)+"</div>"}).join("")+'</div><div class="row"><input id="msgText" maxlength="500" placeholder="상대에게 메시지"><button class="ghost" onclick="sendMsg()">보내기</button></div>';
   h+='<p class="small">대국이 끝나면 결과를 기록해 주세요.</p><button class="ghost" onclick="completeMatch(\\'win\\')">승</button> <button class="ghost" onclick="completeMatch(\\'draw\\')">무</button> <button class="ghost" onclick="completeMatch(\\'loss\\')">패</button></div>'}
- else if(state.me.status==="waiting"&&!state.me.verified){h+='<div class="item"><b>체스닷컴 아이디 본인 확인이 필요해요.</b><p class="small">체스닷컴 프로필의 이름이나 위치에 아래 코드를 잠시 넣고 저장한 뒤 확인 버튼을 눌러 주세요. 확인이 끝나면 코드는 지워도 돼요. 코드는 30분 동안 유효해요.</p><p style="font-size:24px;font-weight:800;letter-spacing:2px">'+esc(state.me.verifyCode||"")+'</p><button class="ghost" onclick="verifyChess()">프로필에 넣었어요, 확인하기</button> <button class="ghost" onclick="reissueCode()">새 코드 받기</button></div>';el("submitBtn").textContent="조건 수정하기"}
+ else if(state.me.status==="waiting"&&!state.me.verified){h+='<div class="item"><b>체스닷컴 아이디 본인 확인이 필요해요.</b><p class="small">체스닷컴 설정 &gt; 프로필 &gt; <b>위치(Location)</b> 칸에 아래 코드를 넣고 저장한 뒤 확인 버튼을 눌러 주세요. 확인이 끝나면 위치 칸의 코드는 지워도 돼요. 코드는 30분 동안 유효해요.</p><p style="font-size:24px;font-weight:800;letter-spacing:2px">'+esc(state.me.verifyCode||"")+'</p><button class="ghost" onclick="verifyChess()">위치(Location)에 넣었어요, 확인하기</button> <button class="ghost" onclick="reissueCode()">새 코드 받기</button></div>';el("submitBtn").textContent="조건 수정하기"}
  else if(state.me.status==="waiting"){h+="<p>대기 중이에요. 조건이 맞는 멤버가 오면 알림이 가요.</p>";if(state.me.autoCancelAt)h+='<p class="small">자동 취소 예약: '+fmtTime(state.me.autoCancelAt)+"</p>";
   h+='<button class="danger" onclick="cancelRequest()">대기 취소</button> <span class="small">아래 양식을 고치고 신청 버튼을 누르면 조건이 수정돼요.</span>';el("submitBtn").textContent="조건 수정하고 다시 찾기"}
  else{h+="<p>상태: "+esc(state.me.status)+"</p>";el("submitBtn").textContent="새로 매칭 신청하기"}
@@ -861,7 +892,7 @@ function scheduleMatchCancel(){var c=cred();apiPost("/api/matches/"+state.match.
 function completeMatch(result){var c=cred();apiPost("/api/matches/"+state.match.id+"/complete",{requestId:c.requestId,result:result})}
 function blockOpp(){var c=cred();apiPost("/api/matches/"+state.match.id+"/block",{requestId:c.requestId}).then(function(){alert("상대를 차단했어요. 앞으로 서로 매칭되지 않아요.")})}
 function sendMsg(){var c=cred();var t=el("msgText").value.trim();if(t)apiPost("/api/matches/"+state.match.id+"/message",{requestId:c.requestId,text:t})}
-async function verifyChess(){var c=cred();var r=await fetch("/api/requests/"+c.requestId+"/verify",{method:"POST",headers:headers(),body:"{}"});var d=await r.json();alert(d.verified?("본인 확인이 끝났어요. 프로필 코드는 지워도 돼요."+(d.matched?" 매칭도 성사됐어요!":"")):(d.error||"확인하지 못했어요."));refresh()}
+async function verifyChess(){var c=cred();var r=await fetch("/api/requests/"+c.requestId+"/verify",{method:"POST",headers:headers(),body:"{}"});var d=await r.json();alert(d.verified?("본인 확인이 끝났어요. 위치(Location) 칸의 코드는 지워도 돼요."+(d.matched?" 매칭도 성사됐어요!":"")):(d.error||"확인하지 못했어요."));refresh()}
 async function reissueCode(){var c=cred();var r=await fetch("/api/requests/"+c.requestId+"/verify-reissue",{method:"POST",headers:headers(),body:"{}"});var d=await r.json();alert(d.verified?"이미 인증됐어요.":("새 코드를 발급했어요: "+d.verifyCode));refresh()}
 function readNotis(){var c=cred();if(c)apiPost("/api/notifications/read",{requestId:c.requestId})}
 async function refresh(){try{var c=cred();var url="/api/state?t="+Date.now()+(c?"&requestId="+encodeURIComponent(c.requestId):"");var r=await fetch(url,{headers:headers(),cache:"no-store"});var d=await r.json();if(!r.ok)throw new Error(d.error||"상태를 불러오지 못했어요.");
