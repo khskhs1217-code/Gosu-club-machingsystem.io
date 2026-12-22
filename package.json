@@ -1,0 +1,1 @@
+{"devDependencies":{"wrangler":"^4.0.0"},"name":"gosu-club-matching","private":true,"scripts":{"db:migrate":"wrangler d1 execute gosu-club-matching --remote --file=migrations/0001_init.sql","deploy":"wrangler deploy","dev":"wrangler dev"},"type":"module"}

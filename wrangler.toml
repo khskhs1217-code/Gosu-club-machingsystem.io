@@ -1,0 +1,15 @@
+name = "gosu-club-matching"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gosu-club-matching"
+database_id = "77b2056c-8d5f-4f5f-a064-e741f3bddf47"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["*/5 * * * *"]
