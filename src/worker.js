@@ -56,20 +56,65 @@ function newToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+function newVerifyCode() {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return "GOSU-" + [...bytes].map((b) => chars[b % chars.length]).join("");
+}
+async function deviceTokenHash(request) {
+  const t = request.headers.get("x-device-token") || "";
+  return t ? sha256("device:" + t) : "";
+}
+async function ipHash(env, request) {
+  const ip = request.headers.get("cf-connecting-ip") || (request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  if (!ip) return "";
+  let row = await env.DB.prepare("SELECT value FROM server_secrets WHERE key='ip_salt'").first();
+  if (!row) {
+    const salt = newToken() + newToken();
+    await env.DB.prepare("INSERT OR IGNORE INTO server_secrets (key, value) VALUES ('ip_salt', ?)").bind(salt).run();
+    row = await env.DB.prepare("SELECT value FROM server_secrets WHERE key='ip_salt'").first();
+  }
+  return sha256(row.value + ":" + ip);
+}
+async function isRemembered(env, request, identity) {
+  const [dt, ih] = [await deviceTokenHash(request), await ipHash(env, request)];
+  if (!dt && !ih) return false;
+  const row = await env.DB.prepare(
+    "SELECT 1 AS ok FROM verified_devices WHERE identity_key=? AND expires_at>? AND ((?<>'' AND token_hash=?) OR (?<>'' AND ip_hash=?)) LIMIT 1"
+  ).bind(identity, now(), dt, dt, ih, ih).first();
+  return !!row;
+}
+async function rememberVerified(env, request, identity) {
+  const [dt, ih] = [await deviceTokenHash(request), await ipHash(env, request)];
+  await env.DB.prepare(
+    "INSERT OR REPLACE INTO verified_devices (identity_key, token_hash, ip_hash, verified_at, expires_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(identity, dt, ih, now(), now() + 90 * 24 * 3600 * 1000).run();
+}
+async function issueVerifyCode(env, requestId) {
+  const code = newVerifyCode();
+  const expires = now() + 30 * 60 * 1000;
+  await env.DB.prepare("UPDATE requests SET verify_code=?, verify_expires_at=? WHERE id=?").bind(code, expires, requestId).run();
+  return { code, expires };
+}
 function parseCondition(text) {
-  const t = clean(text, 60).replace(/,/g, "");
+  const t = clean(text, 60).replace(/,/g, "").replace(/\s+/g, " ");
+  if (!t || /^(상관없음|아무나|무관|any)$/i.test(t)) return { min: null, max: null, parsed: true };
   let m;
-  if ((m = t.match(/^<=\s*(\d{3,4})$/))) return { min: null, max: +m[1] };
-  if ((m = t.match(/^<\s*(\d{3,4})$/))) return { min: null, max: +m[1] - 1 };
-  if ((m = t.match(/^>=\s*(\d{3,4})$/))) return { min: +m[1], max: null };
-  if ((m = t.match(/^>\s*(\d{3,4})$/))) return { min: +m[1] + 1, max: null };
-  if ((m = t.match(/^(\d{3,4})\s*[-~–]\s*(\d{3,4})$/))) return { min: Math.min(+m[1], +m[2]), max: Math.max(+m[1], +m[2]) };
-  if ((m = t.match(/^(\d{3,4})\s*(이하|미만|이내)$/))) return { min: null, max: m[2] === "미만" ? +m[1] - 1 : +m[1] };
-  if ((m = t.match(/^(\d{3,4})\s*(이상|초과)$/))) return { min: m[2] === "초과" ? +m[1] + 1 : +m[1], max: null };
-  if ((m = t.match(/^(\d{3,4})$/))) return { min: +m[1] - 100, max: +m[1] + 100 };
-  return { min: null, max: null };
+  if ((m = t.match(/^<=\s*(\d{3,4})$/))) return { min: null, max: +m[1], parsed: true };
+  if ((m = t.match(/^<\s*(\d{3,4})$/))) return { min: null, max: +m[1] - 1, parsed: true };
+  if ((m = t.match(/^>=\s*(\d{3,4})$/))) return { min: +m[1], max: null, parsed: true };
+  if ((m = t.match(/^>\s*(\d{3,4})$/))) return { min: +m[1] + 1, max: null, parsed: true };
+  if ((m = t.match(/^(\d{3,4})\s*(?:부터)?\s*[-~–]\s*(\d{3,4})\s*(?:까지|사이)?$/))) return { min: Math.min(+m[1], +m[2]), max: Math.max(+m[1], +m[2]), parsed: true };
+  if ((m = t.match(/^(\d{3,4})\s*부터\s*(\d{3,4})\s*까지$/))) return { min: Math.min(+m[1], +m[2]), max: Math.max(+m[1], +m[2]), parsed: true };
+  if ((m = t.match(/^(\d{3,4})\s*(?:±|\+\/-)\s*(\d{1,4})$/))) return { min: +m[1] - +m[2], max: +m[1] + +m[2], parsed: true };
+  if ((m = t.match(/^(\d{3,4})\s*(이하|미만|이내|까지)(?:로|인|인 사람)?$/))) return { min: null, max: m[2] === "미만" ? +m[1] - 1 : +m[1], parsed: true };
+  if ((m = t.match(/^(\d{3,4})\s*(이상|초과|부터)(?:로|인|인 사람)?$/))) return { min: m[2] === "초과" ? +m[1] + 1 : +m[1], max: null, parsed: true };
+  if ((m = t.match(/^(\d{3})0\s*대$/))) return { min: +m[1] * 10, max: +m[1] * 10 + 99, parsed: true };
+  if ((m = t.match(/^(\d{3,4})\s*(?:정도|쯤|근처)?$/))) return { min: +m[1] - 100, max: +m[1] + 100, parsed: true };
+  return { min: null, max: null, parsed: false };
 }
 function ratingOk(condMin, condMax, rating) {
+  if (!rating) return condMin == null && condMax == null;
   if (condMin != null && rating < condMin) return false;
   if (condMax != null && rating > condMax) return false;
   return true;
@@ -143,7 +188,7 @@ async function judgeSpecial(env, a, b) {
         if (verdictMatch) {
           const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]*)"/);
           return {
-            verdict: verdictMatch[1] === "uncertain" ? "incompatible" : verdictMatch[1],
+            verdict: verdictMatch[1] === "uncertain" ? "compatible" : verdictMatch[1],
             reason: clean(reasonMatch ? reasonMatch[1] : "", 160) || "AI가 특수 조건을 확인했어요.",
             source: "ai",
           };
@@ -160,7 +205,7 @@ async function judgeSpecial(env, a, b) {
     return { verdict: "compatible", reason: "특수 조건에 공통 주제가 있어요: " + common.slice(0, 3).join(", "), source: "fallback" };
   }
   if (aTags.length && bTags.length && aTags.some((t) => bTags.includes(t))) {
-    return { verdict: "incompatible", reason: "같은 종류지만 세부 조건이 맞는지 확인되지 않아 대기해요.", source: "fallback" };
+    return { verdict: "compatible", reason: "같은 종류의 특수 조건을 원해요. 세부 내용은 상대와 정해 주세요.", source: "fallback" };
   }
   return { verdict: "compatible", reason: "특수 조건이 서로 충돌하지 않아요.", source: "fallback" };
 }
@@ -170,7 +215,21 @@ async function notify(env, requestId, text) {
     .bind(uid(), requestId, text, now()).run();
 }
 
-async function sweep(env) {
+let lastRematchAt = 0;
+const judgeCache = new Map();
+async function rematchWaiting(env) {
+  const waiting = (await env.DB.prepare("SELECT * FROM requests WHERE status='waiting' ORDER BY created_at ASC LIMIT 100").all()).results || [];
+  try { await refreshRatings(env, waiting); } catch (e) { /* 기존 레이팅으로 계속합니다. */ }
+  let made = 0;
+  for (const r of waiting) {
+    const fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=? AND status='waiting'").bind(r.id).first();
+    if (!fresh) continue;
+    const res = await tryMatch(env, fresh);
+    if (res.matched) made++;
+  }
+  return made;
+}
+async function sweep(env, forceRematch = false) {
   const t = now();
   const expired = (await env.DB.prepare("SELECT * FROM requests WHERE status='waiting' AND auto_cancel_at IS NOT NULL AND auto_cancel_at <= ?").bind(t).all()).results || [];
   for (const r of expired) {
@@ -179,25 +238,32 @@ async function sweep(env) {
   }
   const dueMatches = (await env.DB.prepare("SELECT * FROM matches WHERE status='active' AND cancel_at IS NOT NULL AND cancel_at <= ?").bind(t).all()).results || [];
   for (const m of dueMatches) {
-    await env.DB.prepare("UPDATE matches SET status='cancelled' WHERE id=?").bind(m.id).run();
+    await env.DB.prepare("UPDATE matches SET status='cancelled', cancelled_at=? WHERE id=?").bind(t, m.id).run();
     for (const rid of [m.a_id, m.b_id]) {
       await env.DB.prepare("UPDATE requests SET status='waiting', target_id=NULL WHERE id=? AND status='matched'").bind(rid).run();
       await notify(env, rid, "예약한 시간이 되어 매칭이 취소됐고 대기열로 돌아왔어요.");
     }
+  }
+  await env.DB.prepare("UPDATE requests SET target_id=NULL WHERE status='waiting' AND target_id IS NOT NULL AND target_id NOT IN (SELECT id FROM requests WHERE status='waiting')").run();
+  // 상태 조회마다 재검사하면 느려지므로, 기존 대기자 재검사는 5분 cron과 취소·차단 해제 때만 합니다.
+  if (forceRematch) {
+    lastRematchAt = t;
+    try { await rematchWaiting(env); } catch (e) { /* 다음 스윕에서 다시 시도합니다. */ }
   }
 }
 
 function publicRequest(r) {
   return {
     id: r.id, nickname: r.nickname, chessId: r.chess_id, ratingType: r.rating_type,
-    rating: r.rating, condText: r.cond_text, condMin: r.cond_min, condMax: r.cond_max,
+    rating: r.rating || null, condText: r.cond_text, condMin: r.cond_min, condMax: r.cond_max,
     specialTags: tagsOf(r), specialText: r.special_text, color: r.color,
     timeControl: r.time_control, status: r.status, autoCancelAt: r.auto_cancel_at,
-    createdAt: r.created_at, online: now() - r.last_seen < 45000,
+    createdAt: r.created_at, online: now() - r.last_seen < 45000, verified: !!r.verified, variant: r.variant || "standard", variantLabel: variantLabel(r.variant || "standard", r.variant_label), ratingSource: r.rating_source || "",
   };
 }
 
 async function tryMatch(env, req) {
+  if (!req.verified) return { matched: false, notice: "체스닷컴 아이디 본인 확인이 끝나면 매칭이 시작돼요." };
   const candidates = (await env.DB.prepare("SELECT * FROM requests WHERE status='waiting' AND id != ? ORDER BY created_at ASC").bind(req.id).all()).results || [];
   const blocks = (await env.DB.prepare("SELECT * FROM blocks WHERE blocker_key=? OR blocked_key=?").bind(req.identity_key, req.identity_key).all()).results || [];
   const blockedKeys = new Set();
@@ -205,34 +271,65 @@ async function tryMatch(env, req) {
     if (b.blocker_key === req.identity_key) blockedKeys.add(b.blocked_key);
     if (b.blocked_key === req.identity_key) blockedKeys.add(b.blocker_key);
   }
+  const cancelled = (await env.DB.prepare("SELECT a_id, b_id, cancelled_at FROM matches WHERE status='cancelled' AND (a_id=? OR b_id=?)").bind(req.id, req.id).all()).results || [];
+  // 취소 직후 같은 쌍이 바로 다시 붙는 것만 막고, 시간이 지나면 다시 매칭될 수 있게 합니다.
+  const cancelledWith = new Set(cancelled.filter((m) => m.cancelled_at && now() - m.cancelled_at < 600000).map((m) => (m.a_id === req.id ? m.b_id : m.a_id)));
+  let sameIdentityWaiting = false;
   const pool = candidates.filter((c) => {
-    if (c.identity_key === req.identity_key) return false;
+    if (!c.verified) return false;
+    if (c.identity_key === req.identity_key) { sameIdentityWaiting = true; return false; }
     if (blockedKeys.has(c.identity_key)) return false;
+    if (cancelledWith.has(c.id) && req.target_id !== c.id) return false;
     if (req.target_id && c.id !== req.target_id) return false;
     if (c.target_id && c.target_id !== req.id) return false;
     if (c.rating_type !== req.rating_type) return false;
-    if (!ratingOk(req.cond_min, req.cond_max, c.rating)) return false;
-    if (!ratingOk(c.cond_min, c.cond_max, req.rating)) return false;
-    if (req.time_control !== "any" && c.time_control !== "any" && req.time_control !== c.time_control) return false;
-    if (req.color !== "any" && c.color !== "any" && req.color === c.color) return false;
+    const myVariant = req.variant || "standard", candVariant = c.variant || "standard";
+    if (myVariant !== "any" && candVariant !== "any" && myVariant !== candVariant) return false;
+    // 저장된 조건 대신 원문을 다시 해석해 파서 개선이 기존 대기자에게도 적용되게 합니다.
+    const myCond = parseCondition(req.cond_text), candCond = parseCondition(c.cond_text);
+    if (!ratingOk(myCond.min, myCond.max, c.rating)) return false;
+    if (!ratingOk(candCond.min, candCond.max, req.rating)) return false;
     return true;
   });
-  pool.sort((x, y) => Math.abs(x.rating - req.rating) - Math.abs(y.rating - req.rating));
+  const prefPenalty = (c) =>
+    (req.time_control !== "any" && c.time_control !== "any" && req.time_control !== c.time_control ? 150 : 0) +
+    (req.color !== "any" && c.color !== "any" && req.color === c.color ? 100 : 0);
+  pool.sort((x, y) => (Math.abs(x.rating - req.rating) + prefPenalty(x)) - (Math.abs(y.rating - req.rating) + prefPenalty(y)));
 
   let lastNotice = "";
-  for (const cand of pool.slice(0, 8)) {
-    const judge = await judgeSpecial(env, req, cand);
+  for (const cand of pool.slice(0, 30)) {
+    const cacheKey = [req.id, cand.id].sort().join("|") + "|" + (req.special_tags || "") + "|" + (req.special_text || "") + "|" + (cand.special_tags || "") + "|" + (cand.special_text || "");
+    let judge = judgeCache.get(cacheKey);
+    if (!judge || now() - judge.at > 600000) {
+      judge = { ...(await judgeSpecial(env, req, cand)), at: now() };
+      if (judgeCache.size > 500) judgeCache.clear(); judgeCache.set(cacheKey, judge);
+    }
     if (judge.verdict !== "compatible") {
       lastNotice = judge.reason;
       continue;
     }
+    const notes = [];
+    if (req.time_control !== "any" && cand.time_control !== "any" && req.time_control !== cand.time_control) {
+      notes.push("시간 컨트롤 희망이 서로 달라요(" + req.time_control + " / " + cand.time_control + "). 상대와 정해 주세요.");
+    }
+    if (req.color !== "any" && cand.color !== "any" && req.color === cand.color) {
+      notes.push("희망 색상이 같아서 한쪽이 양보해야 해요.");
+    }
+    const reason = judge.reason + (notes.length ? " " + notes.join(" ") : "");
     const matchId = uid();
     await env.DB.prepare("INSERT INTO matches (id, a_id, b_id, reason, status, created_at) VALUES (?, ?, ?, ?, 'active', ?)")
-      .bind(matchId, req.id, cand.id, judge.reason, now()).run();
-    await env.DB.prepare("UPDATE requests SET status='matched' WHERE id IN (?, ?)").bind(req.id, cand.id).run();
-    await notify(env, req.id, "매칭이 성사됐어요! 상대는 " + cand.nickname + "님이에요. " + judge.reason);
-    await notify(env, cand.id, "매칭이 성사됐어요! 상대는 " + req.nickname + "님이에요. " + judge.reason);
-    return { matched: true, matchId, reason: judge.reason, judgeSource: judge.source };
+      .bind(matchId, req.id, cand.id, reason, now()).run();
+    const claim = await env.DB.prepare("UPDATE requests SET status='matched' WHERE id IN (?, ?) AND status='waiting'").bind(req.id, cand.id).run();
+    if ((claim.meta?.changes ?? 0) !== 2) {
+      await env.DB.prepare("DELETE FROM matches WHERE id=?").bind(matchId).run();
+      continue;
+    }
+    await notify(env, req.id, "매칭이 성사됐어요! 상대는 " + cand.nickname + "님이에요. " + reason);
+    await notify(env, cand.id, "매칭이 성사됐어요! 상대는 " + req.nickname + "님이에요. " + reason);
+    return { matched: true, matchId, reason, judgeSource: judge.source };
+  }
+  if (!lastNotice && sameIdentityWaiting && !pool.length) {
+    lastNotice = "같은 체스닷컴 아이디로 낸 신청끼리는 매칭되지 않아요.";
   }
   return { matched: false, notice: lastNotice };
 }
@@ -246,20 +343,89 @@ async function authRequest(env, request, id) {
   return hash === row.token_hash ? row : null;
 }
 
+const VARIANT_ALIASES = {
+  standard: ["standard","일반","일반체스","표준","클래식체스"],
+  chess960: ["chess960","960","피셔랜덤","체스960","fischerrandom"],
+  kingofthehill: ["kingofthehill","koth","킹오브더힐","킹오브힐"],
+  threecheck: ["threecheck","3check","쓰리체크","삼체크"],
+  crazyhouse: ["crazyhouse","크레이지하우스"],
+  bughouse: ["bughouse","버그하우스"],
+  atomic: ["atomic","아토믹"],
+  horde: ["horde","호드"],
+  racingkings: ["racingkings","레이싱킹즈","레이싱킹"],
+  antichess: ["antichess","안티체스","자살체스","giveaway"],
+  augmented: ["augmented","증강체스","증강"],
+  any: ["any","상관없음","무관"],
+};
+const VARIANT_LABELS = { standard:"일반 체스", chess960:"체스960", kingofthehill:"킹 오브 더 힐", threecheck:"쓰리체크", crazyhouse:"크레이지하우스", bughouse:"버그하우스 (파트너 찾기)", atomic:"아토믹", horde:"호드", racingkings:"레이싱 킹즈", antichess:"안티체스", augmented:"증강체스", any:"변형 상관없음" };
+function normalizeVariant(raw) {
+  const key = clean(raw, 60).toLowerCase().replace(/[\s\-_]+/g, "");
+  if (!key) return "standard";
+  for (const [name, aliases] of Object.entries(VARIANT_ALIASES)) {
+    if (aliases.some((a) => a.replace(/[\s\-_]+/g, "") === key)) return name;
+  }
+  return key;
+}
+function variantLabel(variant, label) {
+  return VARIANT_LABELS[variant] || clean(label, 60) || variant;
+}
+function ratingTypeForTimeControl(tc, fallback = "rapid") {
+  const map = { "1+0": "bullet", "2+1": "bullet", "3+2": "blitz", "5+3": "blitz", "10+5": "rapid", "15+10": "rapid", "30+30": "rapid" };
+  return map[tc] || fallback;
+}
+async function fetchChessRating(chessId, ratingType, variant = "standard") {
+  try {
+    const res = await fetch("https://api.chess.com/pub/player/" + encodeURIComponent(String(chessId).toLowerCase()) + "/stats", {
+      headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching)" }, signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return { value: null, source: "" };
+    const st = await res.json();
+    if (variant === "chess960" && st.chess960_daily?.last?.rating) {
+      return { value: st.chess960_daily.last.rating, source: "체스960 레이팅" };
+    }
+    const key = { rapid: "chess_rapid", blitz: "chess_blitz", bullet: "chess_bullet", classic: "chess_daily" }[ratingType];
+    const value = st[key]?.last?.rating ?? null;
+    return { value, source: variant !== "standard" && variant !== "any" ? "변형 전용 레이팅이 없어 시간 컨트롤 레이팅을 참고값으로 써요" : "" };
+  } catch (e) { return { value: null, source: "" }; }
+}
+const ratingCache = new Map();
+async function refreshRatings(env, rows) {
+  for (const r of rows) {
+    const type = ratingTypeForTimeControl(r.time_control, r.rating_type);
+    if (type === r.rating_type && r.rating) continue; // 신청 때 서버가 가져온 값을 재사용해 API 반복 호출을 막습니다.
+    const cacheKey = r.identity_key + "|" + type + "|" + (r.variant || "standard");
+    let rating = ratingCache.get(cacheKey);
+    if (!rating || now() - rating.at > 600000) {
+      const fetched = await fetchChessRating(r.chess_id, type, r.variant || "standard");
+      rating = { value: fetched.value, source: fetched.source, at: now() };
+      ratingCache.set(cacheKey, rating);
+    }
+    if (rating.value != null && (rating.value !== r.rating || type !== r.rating_type || rating.source !== (r.rating_source || ""))) {
+      await env.DB.prepare("UPDATE requests SET rating=?, rating_type=?, rating_source=? WHERE id=?").bind(rating.value, type, rating.source, r.id).run();
+      r.rating = rating.value; r.rating_type = type; r.rating_source = rating.source;
+    } else if (type !== r.rating_type) {
+      await env.DB.prepare("UPDATE requests SET rating=0, rating_type=?, rating_source=? WHERE id=?").bind(type, rating.source, r.id).run();
+      r.rating = 0; r.rating_type = type; r.rating_source = rating.source;
+    }
+  }
+}
 function validateForm(body) {
   const nickname = clean(body.nickname, 30);
   const chessId = clean(body.chessId, 40);
-  const ratingType = ["rapid", "blitz", "bullet", "classic"].includes(body.ratingType) ? body.ratingType : "rapid";
-  const rating = Math.max(100, Math.min(4000, parseInt(body.rating, 10) || 0));
-  if (!nickname || !chessId || !rating) return null;
+  const timeControl = clean(body.timeControl || "any", 20);
+  const ratingType = ratingTypeForTimeControl(timeControl, ["rapid", "blitz", "bullet", "classic"].includes(body.ratingType) ? body.ratingType : "rapid");
+  const rating = 0; // 서버가 체스닷컴 공개 API에서 직접 가져옵니다. 0은 미레이팅.
+  if (!nickname || !chessId) return null;
   const condText = clean(body.condText, 60);
   const cond = parseCondition(condText);
   const tags = Array.isArray(body.specialTags) ? body.specialTags.filter((t) => ["friendly","opening","endgame","tournament","review"].includes(t)).slice(0, 4) : [];
   return {
-    nickname, chessId, ratingType, rating, condText, condMin: cond.min, condMax: cond.max,
+    nickname, chessId, ratingType, rating, condText, condMin: cond.min, condMax: cond.max, condParsed: cond.parsed,
     specialTags: tags, specialText: clean(body.specialText, 300),
     color: ["any", "white", "black"].includes(body.color) ? body.color : "any",
-    timeControl: clean(body.timeControl || "any", 20),
+    timeControl,
+    variant: normalizeVariant(body.variant === "custom" ? body.variantCustom : body.variant),
+    variantLabel: clean(body.variant === "custom" ? body.variantCustom : (VARIANT_LABELS[normalizeVariant(body.variant)] || body.variant), 60),
     targetId: clean(body.targetId, 60) || null,
     autoCancelAt: body.autoCancelAt ? Number(body.autoCancelAt) : null,
   };
@@ -273,8 +439,13 @@ async function stateFor(env, me) {
   ).first();
   const out = { queue: waiting.map(publicRequest), stats: statsRow, me: null, match: null, opponent: null, notifications: [], messages: [], record: null };
   if (!me) return out;
-  const fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
+  let fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
+  if (!fresh.verified && fresh.status === "waiting" && (!fresh.verify_code || !fresh.verify_expires_at || fresh.verify_expires_at <= now())) {
+    await issueVerifyCode(env, fresh.id);
+    fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
+  }
   out.me = publicRequest(fresh);
+  if (!fresh.verified) { out.me.verifyCode = fresh.verify_code; out.me.verifyExpiresAt = fresh.verify_expires_at; }
   out.notifications = ((await env.DB.prepare("SELECT * FROM notifications WHERE request_id=? ORDER BY created_at DESC LIMIT 50").bind(me.id).all()).results || [])
     .map((n) => ({ id: n.id, text: n.text, read: !!n.is_read, createdAt: n.created_at }));
   const match = await env.DB.prepare("SELECT * FROM matches WHERE (a_id=? OR b_id=?) AND status='active' ORDER BY created_at DESC LIMIT 1").bind(me.id, me.id).first();
@@ -331,16 +502,20 @@ async function handleApi(request, env, url) {
     const id = uid();
     const token = newToken();
     const identity = (form.chessId || form.nickname).toLowerCase();
+    const fetchedRating = await fetchChessRating(form.chessId, form.ratingType, form.variant); form.rating = fetchedRating.value || 0; form.ratingSource = fetchedRating.source;
+    const remembered = await isRemembered(env, request, identity);
     await env.DB.prepare(
-      "INSERT INTO requests (id, token_hash, identity_key, nickname, chess_id, rating_type, rating, cond_text, cond_min, cond_max, special_tags, special_text, color, time_control, status, target_id, auto_cancel_at, created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting', ?, ?, ?, ?)"
+      "INSERT INTO requests (id, token_hash, identity_key, nickname, chess_id, rating_type, rating, cond_text, cond_min, cond_max, special_tags, special_text, color, time_control, status, target_id, auto_cancel_at, created_at, last_seen, verified, variant, variant_label, rating_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(id, await sha256(token), identity, form.nickname, form.chessId, form.ratingType, form.rating, form.condText, form.condMin, form.condMax,
-      JSON.stringify(form.specialTags), form.specialText, form.color, form.timeControl, form.targetId, form.autoCancelAt, now(), now()).run();
+      JSON.stringify(form.specialTags), form.specialText, form.color, form.timeControl, form.targetId, form.autoCancelAt, now(), now(), remembered ? 1 : 0, form.variant, form.variantLabel, form.ratingSource || "").run();
+    let verify = null;
+    if (!remembered) verify = await issueVerifyCode(env, id);
     const row = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(id).first();
-    const result = await tryMatch(env, row);
-    return json({ requestId: id, token, ...result });
+    const result = remembered ? await tryMatch(env, row) : { matched: false, notice: "체스닷컴 아이디 본인 확인이 끝나면 매칭이 시작돼요." };
+    return json({ requestId: id, token, verified: remembered, verifyCode: verify?.code || null, verifyExpiresAt: verify?.expires || null, ...result, warning: form.condText && !form.condParsed ? "레이팅 조건을 이해하지 못해 상관없음으로 등록됐어요. 예: <1800, 1400-1800, 1800 이하" : "" });
   }
 
-  const reqMatch = path.match(/^\/api\/requests\/([^/]+)(?:\/(cancel|autocancel|heartbeat))?$/);
+  const reqMatch = path.match(/^\/api\/requests\/([^/]+)(?:\/(cancel|autocancel|heartbeat|verify|verify-reissue))?$/);
   if (reqMatch) {
     const me = await authRequest(env, request, reqMatch[1]);
     if (!me) return json({ error: "본인 확인에 실패했어요." }, 403);
@@ -349,12 +524,50 @@ async function handleApi(request, env, url) {
       if (me.status !== "waiting") return json({ error: "대기 중일 때만 조건을 수정할 수 있어요." }, 400);
       const form = validateForm({ ...body, nickname: body.nickname || me.nickname, chessId: body.chessId || me.chess_id });
       if (!form) return json({ error: "입력값을 확인해 주세요." }, 400);
+      const fetchedRating = await fetchChessRating(form.chessId, form.ratingType, form.variant); form.rating = fetchedRating.value || 0; form.ratingSource = fetchedRating.source;
+      const newIdentity = (form.chessId || form.nickname).toLowerCase();
+      let verified = me.verified;
+      if (newIdentity !== me.identity_key) verified = (await isRemembered(env, request, newIdentity)) ? 1 : 0;
       await env.DB.prepare(
-        "UPDATE requests SET nickname=?, chess_id=?, rating_type=?, rating=?, cond_text=?, cond_min=?, cond_max=?, special_tags=?, special_text=?, color=?, time_control=?, target_id=?, auto_cancel_at=?, last_seen=? WHERE id=?"
-      ).bind(form.nickname, form.chessId, form.ratingType, form.rating, form.condText, form.condMin, form.condMax, JSON.stringify(form.specialTags),
+        "UPDATE requests SET nickname=?, chess_id=?, identity_key=?, verified=?, rating_type=?, rating=?, rating_source=?, variant=?, variant_label=?, cond_text=?, cond_min=?, cond_max=?, special_tags=?, special_text=?, color=?, time_control=?, target_id=?, auto_cancel_at=?, last_seen=? WHERE id=?"
+      ).bind(form.nickname, form.chessId, newIdentity, verified, form.ratingType, form.rating, form.ratingSource || "", form.variant, form.variantLabel, form.condText, form.condMin, form.condMax, JSON.stringify(form.specialTags),
         form.specialText, form.color, form.timeControl, form.targetId, form.autoCancelAt, now(), me.id).run();
+      if (!verified) await issueVerifyCode(env, me.id);
       const row = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
-      return json(await tryMatch(env, row));
+      const result = await tryMatch(env, row);
+      return json({ ...result, warning: form.condText && !form.condParsed ? "레이팅 조건을 이해하지 못해 상관없음으로 등록됐어요. 예: <1800, 1400-1800, 1800 이하" : "" });
+    }
+    if (method === "POST" && action === "verify-reissue") {
+      if (me.verified) return json({ verified: true });
+      const v = await issueVerifyCode(env, me.id);
+      return json({ verified: false, verifyCode: v.code, verifyExpiresAt: v.expires });
+    }
+    if (method === "POST" && action === "verify") {
+      if (me.verified) return json({ verified: true, ...(await tryMatch(env, me)) });
+      if (!me.verify_code || !me.verify_expires_at || me.verify_expires_at <= now()) {
+        const v = await issueVerifyCode(env, me.id);
+        return json({ verified: false, verifyCode: v.code, verifyExpiresAt: v.expires, error: "확인 코드가 만료돼서 새 코드를 발급했어요. 프로필에 새 코드를 넣고 다시 확인해 주세요." }, 400);
+      }
+      let profile;
+      try {
+        const res = await fetch("https://api.chess.com/pub/player/" + encodeURIComponent(me.chess_id.toLowerCase()), {
+          headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching)" },
+        });
+        if (res.status === 404) return json({ verified: false, error: "체스닷컴에서 그 아이디를 찾지 못했어요. 아이디를 확인해 주세요." }, 400);
+        if (!res.ok) return json({ verified: false, error: "체스닷컴 확인이 잠시 실패했어요. 조금 뒤 다시 눌러 주세요." }, 502);
+        profile = await res.json();
+      } catch (e) {
+        return json({ verified: false, error: "체스닷컴 확인이 잠시 실패했어요. 조금 뒤 다시 눌러 주세요." }, 502);
+      }
+      const hay = [profile.name || "", profile.location || "", profile.title || ""].join(" ").toUpperCase();
+      if (!hay.includes(me.verify_code.toUpperCase())) {
+        return json({ verified: false, error: "프로필에서 확인 코드를 찾지 못했어요. 체스닷컴 프로필 이름이나 위치에 코드를 넣고 저장한 뒤 다시 눌러 주세요. 반영까지 조금 걸릴 수 있어요." }, 400);
+      }
+      await env.DB.prepare("UPDATE requests SET verified=1, verify_code=NULL, verify_expires_at=NULL WHERE id=?").bind(me.id).run();
+      await rememberVerified(env, request, me.identity_key);
+      await notify(env, me.id, "체스닷컴 아이디 본인 확인이 끝났어요. 프로필에 넣은 코드는 지워도 돼요.");
+      const row = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
+      return json({ verified: true, ...(await tryMatch(env, row)) });
     }
     if (method === "POST" && action === "cancel") {
       if (me.status === "matched") return json({ error: "매칭된 상태에서는 매칭 취소를 이용해 주세요." }, 400);
@@ -406,11 +619,12 @@ async function handleApi(request, env, url) {
       return json({ ok: true, cancelAt: at });
     }
     if (action === "cancel") {
-      await env.DB.prepare("UPDATE matches SET status='cancelled' WHERE id=?").bind(match.id).run();
+      await env.DB.prepare("UPDATE matches SET status='cancelled', cancelled_at=? WHERE id=?").bind(now(), match.id).run();
       for (const rid of [match.a_id, match.b_id]) {
         await env.DB.prepare("UPDATE requests SET status='waiting', target_id=NULL WHERE id=? AND status='matched'").bind(rid).run();
       }
       await notify(env, oppId, "상대가 매칭을 취소했어요. 대기열로 돌아왔어요.");
+      await rematchWaiting(env);
       return json({ ok: true });
     }
     if (action === "complete") {
@@ -436,6 +650,7 @@ async function handleApi(request, env, url) {
     const me = await authRequest(env, request, body.requestId);
     if (!me) return json({ error: "본인 확인에 실패했어요." }, 403);
     await env.DB.prepare("DELETE FROM blocks WHERE blocker_key=?").bind(me.identity_key).run();
+    await rematchWaiting(env);
     return json({ ok: true });
   }
 
@@ -471,12 +686,15 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <label>닉네임</label><input id="nickname" maxlength="30" placeholder="예: 현수">
 <label>체스닷컴 아이디</label><div class="row"><input id="chessId" maxlength="40" placeholder="예: ouverture-e"><button class="ghost" onclick="loadRating()">레이팅 불러오기</button></div>
 <div class="row"><div><label>레이팅 종류</label><select id="ratingType"><option value="rapid">래피드</option><option value="blitz">블리츠</option><option value="bullet">불릿</option><option value="classic">클래식</option></select></div>
-<div><label>내 레이팅</label><input id="rating" type="number" min="100" max="4000" placeholder="예: 1650"></div></div>
+<div><label>내 레이팅 (시간 컨트롤 기준으로 자동)</label><input id="rating" type="number" readonly placeholder="신청하면 서버가 체스닷컴에서 가져와요"></div></div>
 <label>원하는 상대 레이팅 조건</label><input id="condText" maxlength="60" placeholder="예: &lt;1800 또는 1400-1800">
 <label>특수 조건 종류</label><div class="tags" id="tags"></div>
 <label>특수 조건 자세히</label><textarea id="specialText" rows="3" maxlength="300" placeholder="예: 시실리안 나이도프 연습 하고 싶어요"></textarea>
-<div class="row"><div><label>희망 색상</label><select id="color"><option value="any">상관없음</option><option value="white">백</option><option value="black">흑</option></select></div>
-<div><label>시간 컨트롤</label><select id="timeControl"><option value="any">상관없음</option><option>3+2</option><option>5+3</option><option>10+5</option><option>15+10</option><option>30+30</option></select></div></div>
+<div class="row"><div><label>희망 색상 (선호)</label><select id="color"><option value="any">상관없음</option><option value="white">백</option><option value="black">흑</option></select></div>
+<div><label>시간 컨트롤 (선호, 달라도 매칭돼요)</label><select id="timeControl" onchange="syncRatingType()"><option value="any">상관없음</option><option>1+0</option><option>2+1</option><option>3+2</option><option>5+3</option><option>10+5</option><option>15+10</option><option>30+30</option></select></div></div>
+<label>대국 종류</label><select id="variant" onchange="toggleVariantCustom()"><option value="standard">일반 체스</option><option value="any">상관없음</option><option value="chess960">체스960</option><option value="kingofthehill">킹 오브 더 힐</option><option value="threecheck">쓰리체크</option><option value="crazyhouse">크레이지하우스</option><option value="bughouse">버그하우스 (파트너 찾기)</option><option value="atomic">아토믹</option><option value="horde">호드</option><option value="racingkings">레이싱 킹즈</option><option value="antichess">안티체스</option><option value="augmented">증강체스</option><option value="custom">직접 입력</option></select>
+<input id="variantCustom" maxlength="60" placeholder="변형 이름 직접 입력" style="display:none;margin-top:8px">
+<p class="small">버그하우스는 2대2라 파트너를 찾는 신청으로 표시돼요. 플랫폼마다 가능한 변형이 다를 수 있으니 매칭 후 메시지로 정해 주세요.</p>
 <label>대기 자동 취소 예약</label><select id="autoCancel"><option value="">예약 없음</option><option value="30">30분 뒤</option><option value="60">1시간 뒤</option><option value="120">2시간 뒤</option><option value="360">6시간 뒤</option></select>
 <p class="small" id="targetInfo"></p>
 <button class="primary" id="submitBtn" onclick="submitForm()">매칭 신청하기</button>
@@ -488,6 +706,7 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <div class="row"><input id="search" placeholder="닉네임·아이디·조건 검색" oninput="renderQueue()">
 <select id="sort" onchange="renderQueue()"><option value="old">오래 기다린 순</option><option value="rating">레이팅 높은 순</option><option value="close">내 레이팅과 가까운 순</option></select></div>
 <label>종류 필터</label><select id="filterType" onchange="renderQueue()"><option value="">전체</option><option value="rapid">래피드</option><option value="blitz">블리츠</option><option value="bullet">불릿</option><option value="classic">클래식</option></select>
+<label>변형 필터</label><select id="filterVariant" onchange="renderQueue()"><option value="">전체</option><option value="standard">일반 체스</option><option value="chess960">체스960</option><option value="kingofthehill">킹 오브 더 힐</option><option value="threecheck">쓰리체크</option><option value="crazyhouse">크레이지하우스</option><option value="bughouse">버그하우스</option><option value="atomic">아토믹</option><option value="horde">호드</option><option value="racingkings">레이싱 킹즈</option><option value="antichess">안티체스</option><option value="augmented">증강체스</option></select>
 <div id="queue"></div></section>
 </div>
 <p class="small" style="text-align:center">고수클럽 멤버 전용 친선 대국 매칭 · 신청 정보는 이 브라우저의 비밀 토큰으로 보호돼요.</p>
@@ -499,33 +718,38 @@ var TAGLIST=[["friendly","그냥 친선"],["opening","오프닝 연습"],["endga
 function el(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function cred(){try{return JSON.parse(localStorage.getItem("gosuCred")||"null")}catch(e){return null}}
-function headers(){var c=cred();return c?{"content-type":"application/json","x-match-token":c.token}:{"content-type":"application/json"}}
+function deviceToken(){var t=localStorage.getItem("gosuDeviceToken");if(!t){var a=new Uint8Array(24);crypto.getRandomValues(a);t=Array.from(a).map(function(b){return b.toString(16).padStart(2,"0")}).join("");localStorage.setItem("gosuDeviceToken",t)}return t}
+function headers(){var c=cred();var h={"content-type":"application/json","x-device-token":deviceToken()};if(c)h["x-match-token"]=c.token;return h}
+function ratingLabel(r){return typeName(r.ratingType)+" "+(r.rating?r.rating:"미레이팅")}
+function syncRatingType(){var m={"1+0":"bullet","2+1":"bullet","3+2":"blitz","5+3":"blitz","10+5":"rapid","15+10":"rapid","30+30":"rapid"};var t=m[el("timeControl").value];if(t){el("ratingType").value=t;el("rating").value="";loadRating()}}
 function typeName(t){return {rapid:"래피드",blitz:"블리츠",bullet:"불릿",classic:"클래식"}[t]||t}
 function tagName(t){for(var i=0;i<TAGLIST.length;i++)if(TAGLIST[i][0]===t)return TAGLIST[i][1];return t}
 function renderTags(){el("tags").innerHTML=TAGLIST.map(function(t){return '<button type="button" class="tag'+(selectedTags[t[0]]?" on":"")+'" onclick="toggleTag(\\''+t[0]+'\\')">'+t[1]+"</button>"}).join("")}
+function toggleVariantCustom(){el("variantCustom").style.display=el("variant").value==="custom"?"block":"none"}
 function toggleTag(t){selectedTags[t]=!selectedTags[t];renderTags()}
-function formData(){var mins=el("autoCancel").value;return{nickname:el("nickname").value.trim(),chessId:el("chessId").value.trim(),ratingType:el("ratingType").value,rating:Number(el("rating").value),condText:el("condText").value.trim(),specialTags:Object.keys(selectedTags).filter(function(k){return selectedTags[k]}),specialText:el("specialText").value.trim(),color:el("color").value,timeControl:el("timeControl").value,targetId:targetId,autoCancelAt:mins?Date.now()+Number(mins)*60000:null}}
-function fillForm(f){if(!f)return;el("nickname").value=f.nickname||"";el("chessId").value=f.chessId||"";el("ratingType").value=f.ratingType||"rapid";el("rating").value=f.rating||"";el("condText").value=f.condText||"";el("specialText").value=f.specialText||"";el("color").value=f.color||"any";el("timeControl").value=f.timeControl||"any";selectedTags={};(f.specialTags||["friendly"]).forEach(function(t){selectedTags[t]=true});renderTags()}
+function formData(){var mins=el("autoCancel").value;return{nickname:el("nickname").value.trim(),chessId:el("chessId").value.trim(),ratingType:el("ratingType").value,rating:Number(el("rating").value),condText:el("condText").value.trim(),specialTags:Object.keys(selectedTags).filter(function(k){return selectedTags[k]}),specialText:el("specialText").value.trim(),color:el("color").value,timeControl:el("timeControl").value,variant:el("variant").value,variantCustom:el("variantCustom").value.trim(),targetId:targetId,autoCancelAt:mins?Date.now()+Number(mins)*60000:null}}
+function fillForm(f){if(!f)return;el("nickname").value=f.nickname||"";el("chessId").value=f.chessId||"";el("ratingType").value=f.ratingType||"rapid";el("rating").value=f.rating||"";el("condText").value=f.condText||"";el("specialText").value=f.specialText||"";el("color").value=f.color||"any";el("timeControl").value=f.timeControl||"any";var known=["standard","any","chess960","kingofthehill","threecheck","crazyhouse","bughouse","atomic","horde","racingkings","antichess","augmented"];if(f.variant&&known.indexOf(f.variant)>=0){el("variant").value=f.variant;el("variantCustom").value=""}else if(f.variant){el("variant").value="custom";el("variantCustom").value=f.variantLabel||f.variant}toggleVariantCustom();selectedTags={};(f.specialTags||["friendly"]).forEach(function(t){selectedTags[t]=true});renderTags()}
 function reapply(){var f=null;try{f=JSON.parse(localStorage.getItem("gosuLastForm")||"null")}catch(e){} if(f){fillForm(f);alert("지난 조건을 불러왔어요.")}else alert("저장된 지난 조건이 없어요.")}
 async function loadRating(){var id=el("chessId").value.trim();if(!id)return alert("체스닷컴 아이디를 먼저 입력해 주세요.");var r=await fetch("/api/chess/"+encodeURIComponent(id));var d=await r.json();if(!r.ok)return alert(d.error||"불러오지 못했어요.");var v=d.ratings[el("ratingType").value];if(v){el("rating").value=v;alert(typeName(el("ratingType").value)+" 레이팅 "+v+"을 불러왔어요.")}else alert("그 종류의 레이팅 기록이 없어요.")}
 async function submitForm(){var f=formData();localStorage.setItem("gosuLastForm",JSON.stringify(f));var c=cred();var editing=state.me&&state.me.status==="waiting";
  var url=editing?"/api/requests/"+c.requestId:"/api/requests";var r=await fetch(url,{method:editing?"PATCH":"POST",headers:headers(),body:JSON.stringify(f)});var d=await r.json();
  if(!r.ok)return alert(d.error||"신청하지 못했어요.");if(d.requestId&&d.token)localStorage.setItem("gosuCred",JSON.stringify({requestId:d.requestId,token:d.token}));
- targetId=null;el("targetInfo").textContent="";alert(d.matched?("매칭이 성사됐어요! "+(d.reason||"")):(d.notice?("대기열에 등록됐어요. "+d.notice):"대기열에 등록됐어요."));refresh()}
+ targetId=null;el("targetInfo").textContent="";alert((d.matched?("매칭이 성사됐어요! "+(d.reason||"")):(d.notice?("대기열에 등록됐어요. "+d.notice):"대기열에 등록됐어요."))+(d.verifyCode?"\n확인 코드: "+d.verifyCode+" — 내 상태 칸에서 안내대로 프로필에 넣어 주세요.":"")+(d.warning?"\n"+d.warning:""));refresh()}
 function pickTarget(id,nick){targetId=id;el("targetInfo").textContent=nick+"님을 골라 신청합니다. 신청 버튼을 눌러 주세요.";window.scrollTo({top:0,behavior:"smooth"})}
 function renderQueue(){var q=el("search").value.toLowerCase();var ft=el("filterType").value;var myRating=Number(el("rating").value)||0;
- var list=state.queue.filter(function(r){if(ft&&r.ratingType!==ft)return false;var hay=(r.nickname+" "+r.chessId+" "+r.condText+" "+r.specialText).toLowerCase();return !q||hay.indexOf(q)>=0});
+ var fv=el("filterVariant").value;var list=state.queue.filter(function(r){if(ft&&r.ratingType!==ft)return false;if(fv&&r.variant!==fv&&r.variant!=="any")return false;var hay=(r.nickname+" "+r.chessId+" "+r.condText+" "+r.specialText).toLowerCase();return !q||hay.indexOf(q)>=0});
  if(el("sort").value==="rating")list.sort(function(a,b){return b.rating-a.rating});if(el("sort").value==="close")list.sort(function(a,b){return Math.abs(a.rating-myRating)-Math.abs(b.rating-myRating)});
- el("queue").innerHTML=list.length?list.map(function(r){return '<div class="item"><b>'+esc(r.nickname)+'</b> <span class="small">@'+esc(r.chessId)+'</span> '+(r.online?'<span class="online">● 접속 중</span>':'<span class="small">○ 자리 비움</span>')+'<br><span class="badge">'+typeName(r.ratingType)+" "+r.rating+'</span><span class="badge">상대 '+esc(r.condText||"상관없음")+'</span><span class="badge">'+esc(r.timeControl)+'</span><br><span class="small">'+esc(r.specialTags.map(tagName).join(", "))+" "+esc(r.specialText)+'</span><br><button class="ghost" style="margin-top:8px" onclick="pickTarget(\\''+r.id+'\\',\\''+esc(r.nickname)+'\\')">이 멤버와 매칭 신청</button></div>'}).join(""):'<p>지금 대기 중인 멤버가 없어요.</p>'}
+ el("queue").innerHTML=list.length?list.map(function(r){return '<div class="item"><b>'+esc(r.nickname)+'</b> <span class="small">@'+esc(r.chessId)+'</span> '+(r.online?'<span class="online">● 접속 중</span>':'<span class="small">○ 자리 비움</span>')+'<br><span class="badge">'+ratingLabel(r)+'</span><span class="badge">상대 '+esc(r.condText||"상관없음")+'</span><span class="badge">'+esc(r.timeControl)+'</span><br><span class="small">'+esc(r.specialTags.map(tagName).join(", "))+" "+esc(r.specialText)+'</span><br><button class="ghost" style="margin-top:8px" onclick="pickTarget(\\''+r.id+'\\',\\''+esc(r.nickname)+'\\')">이 멤버와 매칭 신청</button></div>'}).join(""):'<p>지금 대기 중인 멤버가 없어요.</p>'}
 function fmtTime(ts){return ts?new Date(ts).toLocaleString("ko-KR"):""}
 function renderMine(){var card=el("myCard");if(!state.me){card.style.display="none";el("submitBtn").textContent="매칭 신청하기";return}
  card.style.display="block";var h="<h2>내 상태</h2>";
  if(state.record)h+='<p class="small">전적 '+state.record.win+"승 "+state.record.draw+"무 "+state.record.loss+"패</p>";
- if(state.match&&state.opponent){var o=state.opponent;h+='<div class="item"><b>매칭 상대: '+esc(o.nickname)+'</b> <span class="small">@'+esc(o.chessId)+"</span> "+(o.online?'<span class="online">● 접속 중</span>':"")+'<br><span class="badge">'+typeName(o.ratingType)+" "+o.rating+'</span><span class="badge">'+esc(o.timeControl)+'</span><p class="small">AI 확인: '+esc(state.match.reason)+"</p>";
+ if(state.match&&state.opponent){var o=state.opponent;h+='<div class="item"><b>매칭 상대: '+esc(o.nickname)+'</b> <span class="small">@'+esc(o.chessId)+"</span> "+(o.online?'<span class="online">● 접속 중</span>':"")+'<br><span class="badge">'+ratingLabel(o)+'</span><span class="badge">'+esc(o.timeControl)+'</span><p class="small">AI 확인: '+esc(state.match.reason)+"</p>";
   if(state.match.cancelAt)h+='<p class="small">매칭 취소 예약: '+fmtTime(state.match.cancelAt)+"</p>";
   h+='<button class="ghost" onclick="copyId()">상대 아이디 복사</button> <button class="ghost" onclick="scheduleMatchCancel()">30분 뒤 취소 예약</button> <button class="danger" onclick="cancelMatch()">매칭 취소</button> <button class="danger" onclick="blockOpp()">상대 차단</button>';
   h+='<div style="margin-top:14px">'+state.messages.map(function(m){return '<div class="msg'+(m.mine?" mine":"")+'">'+esc(m.text)+"</div>"}).join("")+'</div><div class="row"><input id="msgText" maxlength="500" placeholder="상대에게 메시지"><button class="ghost" onclick="sendMsg()">보내기</button></div>';
   h+='<p class="small">대국이 끝나면 결과를 기록해 주세요.</p><button class="ghost" onclick="completeMatch(\\'win\\')">승</button> <button class="ghost" onclick="completeMatch(\\'draw\\')">무</button> <button class="ghost" onclick="completeMatch(\\'loss\\')">패</button></div>'}
+ else if(state.me.status==="waiting"&&!state.me.verified){h+='<div class="item"><b>체스닷컴 아이디 본인 확인이 필요해요.</b><p class="small">체스닷컴 프로필의 이름이나 위치에 아래 코드를 잠시 넣고 저장한 뒤 확인 버튼을 눌러 주세요. 확인이 끝나면 코드는 지워도 돼요. 코드는 30분 동안 유효해요.</p><p style="font-size:24px;font-weight:800;letter-spacing:2px">'+esc(state.me.verifyCode||"")+'</p><button class="ghost" onclick="verifyChess()">프로필에 넣었어요, 확인하기</button> <button class="ghost" onclick="reissueCode()">새 코드 받기</button></div>';el("submitBtn").textContent="조건 수정하기"}
  else if(state.me.status==="waiting"){h+="<p>대기 중이에요. 조건이 맞는 멤버가 오면 알림이 가요.</p>";if(state.me.autoCancelAt)h+='<p class="small">자동 취소 예약: '+fmtTime(state.me.autoCancelAt)+"</p>";
   h+='<button class="danger" onclick="cancelRequest()">대기 취소</button> <span class="small">아래 양식을 고치고 신청 버튼을 누르면 조건이 수정돼요.</span>';el("submitBtn").textContent="조건 수정하고 다시 찾기"}
  else{h+="<p>상태: "+esc(state.me.status)+"</p>";el("submitBtn").textContent="새로 매칭 신청하기"}
@@ -545,6 +769,8 @@ function scheduleMatchCancel(){var c=cred();apiPost("/api/matches/"+state.match.
 function completeMatch(result){var c=cred();apiPost("/api/matches/"+state.match.id+"/complete",{requestId:c.requestId,result:result})}
 function blockOpp(){var c=cred();apiPost("/api/matches/"+state.match.id+"/block",{requestId:c.requestId}).then(function(){alert("상대를 차단했어요. 앞으로 서로 매칭되지 않아요.")})}
 function sendMsg(){var c=cred();var t=el("msgText").value.trim();if(t)apiPost("/api/matches/"+state.match.id+"/message",{requestId:c.requestId,text:t})}
+async function verifyChess(){var c=cred();var r=await fetch("/api/requests/"+c.requestId+"/verify",{method:"POST",headers:headers(),body:"{}"});var d=await r.json();alert(d.verified?("본인 확인이 끝났어요. 프로필 코드는 지워도 돼요."+(d.matched?" 매칭도 성사됐어요!":"")):(d.error||"확인하지 못했어요."));refresh()}
+async function reissueCode(){var c=cred();var r=await fetch("/api/requests/"+c.requestId+"/verify-reissue",{method:"POST",headers:headers(),body:"{}"});var d=await r.json();alert(d.verified?"이미 인증됐어요.":("새 코드를 발급했어요: "+d.verifyCode));refresh()}
 function readNotis(){var c=cred();if(c)apiPost("/api/notifications/read",{requestId:c.requestId})}
 async function refresh(){var c=cred();var url="/api/state"+(c?"?requestId="+encodeURIComponent(c.requestId):"");var r=await fetch(url,{headers:headers()});state=await r.json();
  el("stats").innerHTML="<span>대기 "+(state.stats.waiting||0)+"명</span><span>진행 중 매칭 "+(state.stats.active||0)+"</span><span>완료 "+(state.stats.completed||0)+"판</span>";
@@ -567,6 +793,6 @@ export default {
     return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(sweep(env));
+    ctx.waitUntil(sweep(env, true));
   },
 };
