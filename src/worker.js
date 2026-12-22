@@ -92,9 +92,17 @@ async function rememberVerified(env, request, identity) {
 }
 async function issueVerifyCode(env, requestId) {
   const code = newVerifyCode();
-  const expires = now() + 30 * 60 * 1000;
+  const expires = now() + 2 * 60 * 60 * 1000;
   await env.DB.prepare("UPDATE requests SET verify_code=?, verify_expires_at=? WHERE id=?").bind(code, expires, requestId).run();
   return { code, expires };
+}
+// Keep the same code until it expires. Reissuing on every state refresh or
+// condition edit would invalidate the code the user already put in Location.
+async function ensureVerifyCode(env, row) {
+  if (row.verify_code && row.verify_expires_at && row.verify_expires_at > now()) {
+    return { code: row.verify_code, expires: row.verify_expires_at };
+  }
+  return issueVerifyCode(env, row.id);
 }
 function parseCondition(text) {
   const t = clean(text, 60).replace(/,/g, "").replace(/\s+/g, " ");
@@ -461,8 +469,8 @@ async function stateFor(env, me) {
   const out = { queue: waiting.map(publicRequest), activeMatches, stats: statsRow, me: null, match: null, opponent: null, notifications: [], messages: [], record: null };
   if (!me) return out;
   let fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
-  if (!fresh.verified && fresh.status === "waiting" && (!fresh.verify_code || !fresh.verify_expires_at || fresh.verify_expires_at <= now())) {
-    await issueVerifyCode(env, fresh.id);
+  if (!fresh.verified && fresh.status === "waiting") {
+    await ensureVerifyCode(env, fresh);
     fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
   }
   out.me = publicRequest(fresh);
@@ -580,10 +588,15 @@ async function handleApi(request, env, url) {
         "UPDATE requests SET nickname=?, chess_id=?, identity_key=?, verified=?, rating_type=?, rating=?, rating_source=?, variant=?, variant_label=?, cond_text=?, cond_min=?, cond_max=?, special_tags=?, special_text=?, color=?, time_control=?, target_id=?, auto_cancel_at=?, last_seen=? WHERE id=?"
       ).bind(form.nickname, form.chessId, newIdentity, verified, form.ratingType, form.rating, form.ratingSource || "", form.variant, form.variantLabel, form.condText, form.condMin, form.condMax, JSON.stringify(form.specialTags),
         form.specialText, form.color, form.timeControl, form.targetId, form.autoCancelAt, now(), me.id).run();
-      if (!verified) await issueVerifyCode(env, me.id);
+      let verify = null;
+      if (!verified) {
+        // Same Chess.com ID: keep the existing code. New ID: the old code
+        // proves nothing about the new account, so issue a fresh one.
+        verify = newIdentity !== me.identity_key ? await issueVerifyCode(env, me.id) : await ensureVerifyCode(env, me);
+      }
       const row = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
       const result = await tryMatch(env, row);
-      return json({ ...result, warning: form.condText && !form.condParsed ? "레이팅 조건을 이해하지 못해 상관없음으로 등록됐어요. 예: <1800, 1400-1800, 1800 이하" : "" });
+      return json({ verifyCode: verify?.code || null, verifyExpiresAt: verify?.expires || null, ...result, warning: form.condText && !form.condParsed ? "레이팅 조건을 이해하지 못해 상관없음으로 등록됐어요. 예: <1800, 1400-1800, 1800 이하" : "" });
     }
     if (method === "POST" && action === "verify-reissue") {
       if (me.verified) return json({ verified: true });
@@ -602,45 +615,60 @@ async function handleApi(request, env, url) {
       const norm = (s) => String(s || "").normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
       const wanted = norm(me.verify_code);
       const username = String(me.chess_id || "").trim().replace(/^@/, "").toLowerCase();
-      let profile = null, lastStatus = 0, found = false;
-      // Chess.com's public API and edge caches can serve a stale profile
-      // right after an edit, so bypass caches and retry a few times.
-      for (let attempt = 0; attempt < 3 && !found; attempt++) {
-        if (attempt) await new Promise((r) => setTimeout(r, 1200));
+      let profile = null, lastStatus = 0, found = false, sawDifferentCode = false;
+      // Chess.com's public API is served through caches that can return a
+      // stale profile (without the just-added Location code) on some
+      // requests and a fresh one on others, so try several URL forms and
+      // accept the code if any response contains it.
+      const bust = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      const urls = [
+        () => "https://api.chess.com/pub/player/" + encodeURIComponent(username) + "?_=" + bust(),
+        () => "https://api.chess.com/pub/player/" + encodeURIComponent(username),
+        () => "https://api.chess.com/pub/player/" + encodeURIComponent(username.toUpperCase()) + "?x=" + bust(),
+        () => "https://api.chess.com/pub/player/" + encodeURIComponent(username) + "/?v=" + bust(),
+      ];
+      for (let attempt = 0; attempt < 12 && !found; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 250));
         try {
-          const res = await fetch(
-            "https://api.chess.com/pub/player/" + encodeURIComponent(username) + "?_=" + Date.now() + "-" + attempt,
-            {
-              headers: {
-                "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; chess friendly matching)",
-                "accept": "application/json",
-                "cache-control": "no-cache",
-                "pragma": "no-cache",
-              },
-              cf: { cacheTtl: 0, cacheEverything: false },
-            }
-          );
+          const res = await fetch(urls[attempt % urls.length](), {
+            headers: {
+              "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; chess friendly matching)",
+              "accept": "application/json",
+              "cache-control": "no-cache",
+              "pragma": "no-cache",
+            },
+            cf: { cacheTtl: 0, cacheEverything: false },
+          });
           lastStatus = res.status;
           if (res.status === 404) break;
           if (!res.ok) continue;
-          profile = await res.json();
+          const candidate = await res.json();
+          if (String(candidate.username || "").toLowerCase() !== username) continue;
+          profile = candidate;
           // Check location first, then name/title and any other public
           // string field, so a code placed in Location always passes.
           const fields = [profile.location, profile.name, profile.title,
             ...Object.values(profile).filter((v) => typeof v === "string")];
           found = fields.some((v) => norm(v).includes(wanted));
+          if (!found) {
+            const other = fields.join(" ").toUpperCase().match(/GOSU[-\s]?[A-Z0-9]{6}/g) || [];
+            if (other.some((c) => norm(c) !== wanted)) sawDifferentCode = true;
+          }
         } catch (e) {
           lastStatus = 0;
         }
       }
-      if (lastStatus === 404) {
+      if (lastStatus === 404 && !profile) {
         return json({ verified: false, error: "체스닷컴에서 그 아이디를 찾지 못했어요. 신청한 아이디가 맞는지 확인해 주세요." }, 400);
       }
       if (!profile) {
-        return json({ verified: false, error: "체스닷컴 API 오류로 프로필을 읽지 못했어요. 조금 뒤 확인 버튼을 다시 눌러 주세요." }, 502);
+        return json({ verified: false, error: "체스닷컴 API가 프로필 요청을 막거나 오류를 냈어요. 코드는 그대로 유효하니 조금 뒤 확인 버튼을 다시 눌러 주세요." }, 502);
+      }
+      if (!found && sawDifferentCode) {
+        return json({ verified: false, error: "프로필 '위치(Location)' 칸에 다른 확인 코드가 들어 있어요. 화면에 표시된 현재 코드로 바꿔 저장한 뒤 다시 눌러 주세요." }, 400);
       }
       if (!found) {
-        return json({ verified: false, error: "프로필 '위치(Location)' 칸에서 확인 코드를 찾지 못했어요. 체스닷컴 설정 > 프로필 > 위치(Location) 칸에 코드를 넣고 저장한 뒤 다시 눌러 주세요. 저장 직후에는 반영까지 1분쯤 걸릴 수 있어요." }, 400);
+        return json({ verified: false, error: "프로필 '위치(Location)' 칸에서 확인 코드를 찾지 못했어요. 체스닷컴 설정 > 프로필 > 위치(Location) 칸에 화면의 코드를 넣고 저장했는지 확인해 주세요. 저장 직후에는 체스닷컴 반영이 늦어 몇 분 뒤 다시 누르면 통과할 수 있어요." }, 400);
       }
       await env.DB.prepare("UPDATE requests SET verified=1, verify_code=NULL, verify_expires_at=NULL WHERE id=?").bind(me.id).run();
       await rememberVerified(env, request, me.identity_key);
@@ -872,7 +900,7 @@ function renderMine(){var card=el("myCard");if(!state.me){card.style.display="no
   h+='<button class="ghost" onclick="copyId()">상대 아이디 복사</button> <button class="ghost" onclick="scheduleMatchCancel()">30분 뒤 취소 예약</button> <button class="danger" onclick="cancelMatch()">매칭 취소</button> <button class="danger" onclick="blockOpp()">상대 차단</button>';
   h+='<div style="margin-top:14px">'+state.messages.map(function(m){return '<div class="msg'+(m.mine?" mine":"")+'">'+esc(m.text)+"</div>"}).join("")+'</div><div class="row"><input id="msgText" maxlength="500" placeholder="상대에게 메시지"><button class="ghost" onclick="sendMsg()">보내기</button></div>';
   h+='<p class="small">대국이 끝나면 결과를 기록해 주세요.</p><button class="ghost" onclick="completeMatch(\\'win\\')">승</button> <button class="ghost" onclick="completeMatch(\\'draw\\')">무</button> <button class="ghost" onclick="completeMatch(\\'loss\\')">패</button></div>'}
- else if(state.me.status==="waiting"&&!state.me.verified){h+='<div class="item"><b>체스닷컴 아이디 본인 확인이 필요해요.</b><p class="small">체스닷컴 설정 &gt; 프로필 &gt; <b>위치(Location)</b> 칸에 아래 코드를 넣고 저장한 뒤 확인 버튼을 눌러 주세요. 확인이 끝나면 위치 칸의 코드는 지워도 돼요. 코드는 30분 동안 유효해요.</p><p style="font-size:24px;font-weight:800;letter-spacing:2px">'+esc(state.me.verifyCode||"")+'</p><button class="ghost" onclick="verifyChess()">위치(Location)에 넣었어요, 확인하기</button> <button class="ghost" onclick="reissueCode()">새 코드 받기</button></div>';el("submitBtn").textContent="조건 수정하기"}
+ else if(state.me.status==="waiting"&&!state.me.verified){h+='<div class="item"><b>체스닷컴 아이디 본인 확인이 필요해요.</b><p class="small">체스닷컴 설정 &gt; 프로필 &gt; <b>위치(Location)</b> 칸에 아래 코드를 넣고 저장한 뒤 확인 버튼을 눌러 주세요. 확인이 끝나면 위치 칸의 코드는 지워도 돼요. 아래 코드가 현재 코드예요.</p><p style="font-size:24px;font-weight:800;letter-spacing:2px">'+esc(state.me.verifyCode||"")+'</p><p class="small">남은 시간 약 '+Math.max(0,Math.ceil(((state.me.verifyExpiresAt||0)-Date.now())/60000))+'분 ('+fmtTime(state.me.verifyExpiresAt)+'까지)</p><button class="ghost" onclick="verifyChess()">위치(Location)에 넣었어요, 확인하기</button> <button class="ghost" onclick="reissueCode()">새 코드 받기</button></div>';el("submitBtn").textContent="조건 수정하기"}
  else if(state.me.status==="waiting"){h+="<p>대기 중이에요. 조건이 맞는 멤버가 오면 알림이 가요.</p>";if(state.me.autoCancelAt)h+='<p class="small">자동 취소 예약: '+fmtTime(state.me.autoCancelAt)+"</p>";
   h+='<button class="danger" onclick="cancelRequest()">대기 취소</button> <span class="small">아래 양식을 고치고 신청 버튼을 누르면 조건이 수정돼요.</span>';el("submitBtn").textContent="조건 수정하고 다시 찾기"}
  else{h+="<p>상태: "+esc(state.me.status)+"</p>";el("submitBtn").textContent="새로 매칭 신청하기"}
