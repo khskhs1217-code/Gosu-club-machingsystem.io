@@ -273,6 +273,7 @@ function publicMatchPlayer(r) {
 
 async function tryMatch(env, req) {
   if (!req.verified) return { matched: false, notice: "체스닷컴 아이디 본인 확인이 끝나면 매칭이 시작돼요." };
+  if (!/^\d+\+\d+$/.test(req.time_control || "")) return { matched: false, notice: "시간 컨트롤을 골라 주세요. 같은 시간 컨트롤끼리만 매칭돼요." };
   const candidates = (await env.DB.prepare("SELECT * FROM requests WHERE status='waiting' AND id != ? ORDER BY created_at ASC").bind(req.id).all()).results || [];
   const blocks = (await env.DB.prepare("SELECT * FROM blocks WHERE blocker_key=? OR blocked_key=?").bind(req.identity_key, req.identity_key).all()).results || [];
   const blockedKeys = new Set();
@@ -291,6 +292,7 @@ async function tryMatch(env, req) {
     if (cancelledWith.has(c.id) && req.target_id !== c.id) return false;
     if (req.target_id && c.id !== req.target_id) return false;
     if (c.target_id && c.target_id !== req.id) return false;
+    if (c.time_control !== req.time_control) return false; // 시간 컨트롤은 선호가 아니라 필수 조건입니다.
     if (c.rating_type !== req.rating_type) return false;
     const myVariant = req.variant || "standard", candVariant = c.variant || "standard";
     if (myVariant !== "any" && candVariant !== "any" && myVariant !== candVariant) return false;
@@ -301,7 +303,6 @@ async function tryMatch(env, req) {
     return true;
   });
   const prefPenalty = (c) =>
-    (req.time_control !== "any" && c.time_control !== "any" && req.time_control !== c.time_control ? 150 : 0) +
     (req.color !== "any" && c.color !== "any" && req.color === c.color ? 100 : 0);
   pool.sort((x, y) => (Math.abs(x.rating - req.rating) + prefPenalty(x)) - (Math.abs(y.rating - req.rating) + prefPenalty(y)));
 
@@ -318,9 +319,6 @@ async function tryMatch(env, req) {
       continue;
     }
     const notes = [];
-    if (req.time_control !== "any" && cand.time_control !== "any" && req.time_control !== cand.time_control) {
-      notes.push("시간 컨트롤 희망이 서로 달라요(" + req.time_control + " / " + cand.time_control + "). 상대와 정해 주세요.");
-    }
     if (req.color !== "any" && cand.color !== "any" && req.color === cand.color) {
       notes.push("희망 색상이 같아서 한쪽이 양보해야 해요.");
     }
@@ -379,8 +377,12 @@ function variantLabel(variant, label) {
   return VARIANT_LABELS[variant] || clean(label, 60) || variant;
 }
 function ratingTypeForTimeControl(tc, fallback = "rapid") {
-  const map = { "1+0": "bullet", "2+1": "bullet", "3+2": "blitz", "5+3": "blitz", "10+5": "rapid", "15+10": "rapid", "30+30": "rapid" };
-  return map[tc] || fallback;
+  const m = String(tc || "").match(/^(\d+)\+(\d+)$/);
+  if (!m) return fallback;
+  const baseMinutes = Number(m[1]);
+  if (baseMinutes < 3) return "bullet";
+  if (baseMinutes < 10) return "blitz";
+  return "rapid";
 }
 async function fetchChessRating(chessId, ratingType, variant = "standard") {
   try {
@@ -421,7 +423,8 @@ async function refreshRatings(env, rows) {
 function validateForm(body) {
   const nickname = clean(body.nickname, 30);
   const chessId = clean(body.chessId, 40);
-  const timeControl = clean(body.timeControl || "any", 20);
+  const rawTimeControl = clean(body.timeControl || "10+5", 20);
+  const timeControl = /^\d+\+\d+$/.test(rawTimeControl) ? rawTimeControl : "10+5";
   const ratingType = ratingTypeForTimeControl(timeControl, ["rapid", "blitz", "bullet", "classic"].includes(body.ratingType) ? body.ratingType : "rapid");
   const rating = 0; // 서버가 체스닷컴 공개 API에서 직접 가져옵니다. 0은 미레이팅.
   if (!nickname || !chessId) return null;
@@ -714,14 +717,23 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 .msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:7px 0;background:#ffffff12}.msg.mine{margin-left:auto;background:#e8c468;color:var(--dark)}
 .pzWrap{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.pzWrap{grid-template-columns:minmax(0,1fr)}}
 .pzBoardCol{min-width:0}.pzSide{min-width:0}.pzButtons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.pzButtons button{flex:0 1 auto}
-.pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:12px;overflow:hidden;border:2px solid var(--line);touch-action:manipulation;background:#a97c50}
-.pzSq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;font-size:clamp(20px,7vw,40px);line-height:1;cursor:pointer;user-select:none;position:relative}
-.pzSq>span:last-child{display:block;line-height:1;transform:translateY(-1px)}
-.pzSq.light{background:#ecdcc0}.pzSq.dark{background:#a97c50}
-.pzSq.sel{box-shadow:inset 0 0 0 4px #2e9e5b}.pzSq.last{box-shadow:inset 0 0 0 4px #e8c468}
-.pzSq.hint{box-shadow:inset 0 0 0 4px #3a7bd5}.pzSq.wrong{box-shadow:inset 0 0 0 4px #d53a3a}
-.pzSq .coord{position:absolute;left:3px;top:2px;font-size:10px;color:#00000088}
+.pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:10px;overflow:hidden;border:3px solid #6f5138;box-shadow:0 10px 28px #00000055;touch-action:manipulation;background:#b58863}
+.pzSq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;padding:0;border:0}
+.pzSq.light{background:#f0d9b5}.pzSq.dark{background:#b58863}
+.pzSq.last{background:#cdd26a}.pzSq.sel{background:#829769}.pzSq.hint{background:#7fa8c9}.pzSq.wrong{background:#e07a6a}
+.pzSq .coord{position:absolute;font-size:clamp(9px,2.6vw,12px);font-weight:700;line-height:1;pointer-events:none;z-index:2}
+.pzSq .coordRank{left:3px;top:3px}.pzSq .coordFile{right:3px;bottom:3px}
+.pzSq.light .coord{color:#b58863}.pzSq.dark .coord{color:#f0d9b5}
+.pzSq.last .coord,.pzSq.sel .coord,.pzSq.hint .coord,.pzSq.wrong .coord{color:#3d3a24}
+.pzPiece{position:relative;width:94%;height:94%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.pzPiece img{position:relative;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
+.pzGlyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,8vw,44px);line-height:1}
 .pzWhite{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.pzBlack{color:#111;text-shadow:0 1px 1px #ffffff66}
+#pzTurn{margin:10px 0 0;font-size:15px;color:var(--text);font-weight:700;display:flex;align-items:center;gap:8px}
+.pzDot{width:16px;height:16px;border-radius:50%;border:2px solid #888;flex:0 0 auto}.pzDot.white{background:#fff}.pzDot.black{background:#111}
+#pzInfo{margin-top:0;line-height:1.7;word-break:keep-all}#pzMsg{min-height:26px;margin:8px 0;font-weight:700;line-height:1.5}
+.pzPromoBtn{width:58px;height:58px;padding:4px}.pzPromoBtn img{width:100%;height:100%;display:block}
+@media(max-width:760px){.pzButtons button{flex:1 1 30%}.pzButtons .primary{flex:1 1 100%}}
 #notice{white-space:pre-wrap}.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.stats span{background:#ffffff10;border:1px solid var(--line);padding:7px 13px;border-radius:999px}
 </style></head><body><div class="wrap">
 <header><div class="piece">♞</div><h1>고수클럽 체스 친선 매칭</h1>
@@ -763,7 +775,8 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <label>특수 조건 종류</label><div class="tags" id="tags"></div>
 <label>특수 조건 자세히</label><textarea id="specialText" rows="3" maxlength="300" placeholder="예: 시실리안 나이도프 연습 하고 싶어요"></textarea>
 <div class="row"><div><label>희망 색상 (선호)</label><select id="color"><option value="any">상관없음</option><option value="white">백</option><option value="black">흑</option></select></div>
-<div><label>시간 컨트롤 (선호, 달라도 매칭돼요)</label><select id="timeControl" onchange="syncRatingType()"><option value="any">상관없음</option><option>1+0</option><option>2+1</option><option>3+2</option><option>5+3</option><option>10+5</option><option>15+10</option><option>30+30</option></select></div></div>
+<div><label>시간 컨트롤 (같은 시간 컨트롤끼리만 매칭돼요)</label><select id="timeControl" onchange="syncRatingType()"><option>1+0</option><option>1+1</option><option>2+1</option><option>3+0</option><option>3+2</option><option>5+0</option><option>5+3</option><option>10+0</option><option selected>10+5</option><option>15+10</option><option>30+30</option></select></div></div>
+<p class="small">레이팅 기준: 3분 미만 불릿 · 3분 이상 10분 미만 블리츠 · 10분 이상 래피드</p>
 <label>대국 종류</label><select id="variant" onchange="toggleVariantCustom()"><option value="standard">일반 체스</option><option value="any">상관없음</option><option value="chess960">체스960</option><option value="kingofthehill">킹 오브 더 힐</option><option value="threecheck">쓰리체크</option><option value="crazyhouse">크레이지하우스</option><option value="bughouse">버그하우스 (파트너 찾기)</option><option value="atomic">아토믹</option><option value="horde">호드</option><option value="racingkings">레이싱 킹즈</option><option value="antichess">안티체스</option><option value="augmented">증강체스</option><option value="custom">직접 입력</option></select>
 <input id="variantCustom" maxlength="60" placeholder="변형 이름 직접 입력" style="display:none;margin-top:8px">
 <p class="small">버그하우스는 2대2라 파트너를 찾는 신청으로 표시돼요. 플랫폼마다 가능한 변형이 다를 수 있으니 매칭 후 메시지로 정해 주세요.</p>
@@ -793,14 +806,14 @@ function cred(){try{return JSON.parse(localStorage.getItem("gosuCred")||"null")}
 function deviceToken(){var t=localStorage.getItem("gosuDeviceToken");if(!t){var a=new Uint8Array(24);crypto.getRandomValues(a);t=Array.from(a).map(function(b){return b.toString(16).padStart(2,"0")}).join("");localStorage.setItem("gosuDeviceToken",t)}return t}
 function headers(){var c=cred();var h={"content-type":"application/json","x-device-token":deviceToken()};if(c)h["x-match-token"]=c.token;return h}
 function ratingLabel(r){return typeName(r.ratingType)+" "+(r.rating?r.rating:"미레이팅")}
-function syncRatingType(){var m={"1+0":"bullet","2+1":"bullet","3+2":"blitz","5+3":"blitz","10+5":"rapid","15+10":"rapid","30+30":"rapid"};var t=m[el("timeControl").value];if(t){el("ratingType").value=t;el("rating").value="";loadRating()}}
+function syncRatingType(){var base=Number(String(el("timeControl").value).split("+")[0]);var t=base<3?"bullet":base<10?"blitz":"rapid";el("ratingType").value=t;el("rating").value="";if(el("chessId").value.trim())loadRating()}
 function typeName(t){return {rapid:"래피드",blitz:"블리츠",bullet:"불릿",classic:"클래식"}[t]||t}
 function tagName(t){for(var i=0;i<TAGLIST.length;i++)if(TAGLIST[i][0]===t)return TAGLIST[i][1];return t}
 function renderTags(){el("tags").innerHTML=TAGLIST.map(function(t){return '<button type="button" class="tag'+(selectedTags[t[0]]?" on":"")+'" onclick="toggleTag(\\''+t[0]+'\\')">'+t[1]+"</button>"}).join("")}
 function toggleVariantCustom(){el("variantCustom").style.display=el("variant").value==="custom"?"block":"none"}
 function toggleTag(t){selectedTags[t]=!selectedTags[t];renderTags()}
 function formData(){var mins=el("autoCancel").value;return{nickname:el("nickname").value.trim(),chessId:el("chessId").value.trim(),ratingType:el("ratingType").value,rating:Number(el("rating").value),condText:el("condText").value.trim(),specialTags:Object.keys(selectedTags).filter(function(k){return selectedTags[k]}),specialText:el("specialText").value.trim(),color:el("color").value,timeControl:el("timeControl").value,variant:el("variant").value,variantCustom:el("variantCustom").value.trim(),targetId:targetId,autoCancelAt:mins?Date.now()+Number(mins)*60000:null}}
-function fillForm(f){if(!f)return;el("nickname").value=f.nickname||"";el("chessId").value=f.chessId||"";el("ratingType").value=f.ratingType||"rapid";el("rating").value=f.rating||"";el("condText").value=f.condText||"";el("specialText").value=f.specialText||"";el("color").value=f.color||"any";el("timeControl").value=f.timeControl||"any";var known=["standard","any","chess960","kingofthehill","threecheck","crazyhouse","bughouse","atomic","horde","racingkings","antichess","augmented"];if(f.variant&&known.indexOf(f.variant)>=0){el("variant").value=f.variant;el("variantCustom").value=""}else if(f.variant){el("variant").value="custom";el("variantCustom").value=f.variantLabel||f.variant}toggleVariantCustom();selectedTags={};(f.specialTags||["friendly"]).forEach(function(t){selectedTags[t]=true});renderTags()}
+function fillForm(f){if(!f)return;el("nickname").value=f.nickname||"";el("chessId").value=f.chessId||"";el("ratingType").value=f.ratingType||"rapid";el("rating").value=f.rating||"";el("condText").value=f.condText||"";el("specialText").value=f.specialText||"";el("color").value=f.color||"any";el("timeControl").value=/^\\d+\\+\\d+$/.test(f.timeControl||"")?f.timeControl:"10+5";var known=["standard","any","chess960","kingofthehill","threecheck","crazyhouse","bughouse","atomic","horde","racingkings","antichess","augmented"];if(f.variant&&known.indexOf(f.variant)>=0){el("variant").value=f.variant;el("variantCustom").value=""}else if(f.variant){el("variant").value="custom";el("variantCustom").value=f.variantLabel||f.variant}toggleVariantCustom();selectedTags={};(f.specialTags||["friendly"]).forEach(function(t){selectedTags[t]=true});renderTags()}
 function reapply(){var f=null;try{f=JSON.parse(localStorage.getItem("gosuLastForm")||"null")}catch(e){} if(f){fillForm(f);alert("지난 조건을 불러왔어요.")}else alert("저장된 지난 조건이 없어요.")}
 async function loadRating(){var id=el("chessId").value.trim();if(!id)return alert("체스닷컴 아이디를 먼저 입력해 주세요.");var r=await fetch("/api/chess/"+encodeURIComponent(id));var d=await r.json();if(!r.ok)return alert(d.error||"불러오지 못했어요.");var v=d.ratings[el("ratingType").value];if(v){el("rating").value=v;alert(typeName(el("ratingType").value)+" 레이팅 "+v+"을 불러왔어요.")}else alert("그 종류의 레이팅 기록이 없어요.")}
 async function submitForm(){var f=formData();localStorage.setItem("gosuLastForm",JSON.stringify(f));var c=cred();var editing=state.me&&state.me.status==="waiting";
@@ -864,7 +877,7 @@ function pzSaveStats(st){localStorage.setItem("gosuPuzzleStats",JSON.stringify(s
 function renderPzStats(){var st=pzStats();el("pzStats").textContent="맞힌 퍼즐 "+(st.solved||0)+"개 · 연속 정답 "+(st.streak||0)+" · 최고 연속 "+(st.best||0)}
 function sqName(f,r){return "abcdefgh"[f]+(8-r)}
 function sqIdx(name){return{name:name,f:"abcdefgh".indexOf(name[0]),r:8-Number(name[1])}}
-function parseFen(fen){var parts=fen.split(" ");var rows=parts[0].split("/");pzBoard=[];for(var r=0;r<8;r++){var row=[];var s=rows[r]||"";for(var i=0;i<s.length;i++){var c=s[i];if(/\d/.test(c)){for(var k=0;k<Number(c);k++)row.push(null)}else row.push(c)}while(row.length<8)row.push(null);pzBoard.push(row)}pzTurn=parts[1]==="b"?"b":"w"}
+function parseFen(fen){var parts=fen.split(" ");var rows=parts[0].split("/");pzBoard=[];for(var r=0;r<8;r++){var row=[];var s=rows[r]||"";for(var i=0;i<s.length;i++){var c=s[i];if(/\\d/.test(c)){for(var k=0;k<Number(c);k++)row.push(null)}else row.push(c)}while(row.length<8)row.push(null);pzBoard.push(row)}pzTurn=parts[1]==="b"?"b":"w"}
 function applyUci(uci){var from=sqIdx(uci.slice(0,2)),to=sqIdx(uci.slice(2,4));var piece=pzBoard[from.r][from.f];if(!piece)return;
  if(piece.toLowerCase()==="p"&&from.f!==to.f&&!pzBoard[to.r][to.f])pzBoard[from.r][to.f]=null;
  pzBoard[to.r][to.f]=uci[4]?(piece===piece.toUpperCase()?uci[4].toUpperCase():uci[4]):piece;
@@ -876,10 +889,11 @@ function renderPuzzle(){var board=el("pzBoard");if(!pz){var empty="";for(var r=0
  for(var ri=0;ri<8;ri++)for(var fi=0;fi<8;fi++){var r=flip?7-ri:ri,f=flip?7-fi:fi;var name=sqName(f,r);var piece=pzBoard[r][f];
   var cls="pzSq "+(((f+r)%2===0)?"light":"dark");
   if(pzSel===name)cls+=" sel";else if(pzWrongSq===name)cls+=" wrong";else if(pzHintSq===name)cls+=" hint";else if(pzLast&&pzLast.indexOf(name)>=0)cls+=" last";
-  var glyph=piece?PZ_GLYPH[piece.toLowerCase()]:"";var pcls=piece?(piece===piece.toUpperCase()?"pzWhite":"pzBlack"):"";
-  html+='<div class="'+cls+'" data-sq="'+name+'" draggable="'+(piece?"true":"false")+'" onclick="pzClick(\\''+name+'\\')" ondragstart="pzDragStart(event,\\''+name+'\\')" ondragover="event.preventDefault()" ondrop="pzDrop(event,\\''+name+'\\')">'+(fi===0?'<span class="coord">'+(8-r)+"</span>":"")+'<span class="'+pcls+'">'+glyph+"</span></div>"}
+  var glyph=piece?PZ_GLYPH[piece.toLowerCase()]:"";var white=piece&&piece===piece.toUpperCase();var pcls=piece?(white?"pzWhite":"pzBlack"):"";
+  var pieceHtml=piece?'<span class="pzPiece"><span class="pzGlyph '+pcls+'">'+glyph+'</span><img alt="" draggable="false" src="https://lichess1.org/assets/piece/cburnett/'+(white?"w":"b")+piece.toUpperCase()+'.svg" onerror="this.remove()"></span>':"";
+  html+='<div class="'+cls+'" data-sq="'+name+'" aria-label="'+name+'" draggable="'+(piece?"true":"false")+'" onclick="pzClick(\\''+name+'\\')" ondragstart="pzDragStart(event,\\''+name+'\\')" ondragover="event.preventDefault()" ondrop="pzDrop(event,\\''+name+'\\')">'+(fi===0?'<span class="coord coordRank">'+(8-r)+"</span>":"")+(ri===7?'<span class="coord coordFile">'+"abcdefgh"[f]+"</span>":"")+pieceHtml+"</div>"}
  board.innerHTML=html;
- el("pzTurn").textContent=pzDone?"퍼즐 완료!":((pz.solver==="w"?"백":"흑")+" 차례예요. 최선의 수를 찾으세요.")}
+ el("pzTurn").innerHTML=pzDone?"퍼즐 완료!":('<span class="pzDot '+(pz.solver==="w"?"white":"black")+'"></span>'+(pz.solver==="w"?"백":"흑")+" 차례예요. 최선의 수를 찾으세요.")}
 function pzSetMsg(t){el("pzMsg").textContent=t}
 async function loadPuzzle(){pzBusy=true;pzSetMsg("");el("pzInfo").textContent="퍼즐을 불러오는 중이에요…";el("pzTurn").textContent="퍼즐을 불러오는 중이에요…";el("pzRetry").style.display="none";if(!pz)renderPuzzle();
  try{var r=await fetch("/api/puzzle?t="+Date.now(),{cache:"no-store"});var d=await r.json();
@@ -903,7 +917,7 @@ function pzTryMove(from,to){var expected=pz.solution[pzStep];if(!expected)return
  var piece=pzPieceAt(from);var promoRank=pz.solver==="w"?"8":"1";
  if(piece&&piece.toLowerCase()==="p"&&to[1]===promoRank&&expected.slice(0,4)===from+to&&expected[4]){
   pzPendingPromo={from:from,to:to};var box=el("pzPromo");box.style.display="block";
-  box.innerHTML="프로모션 기물을 고르세요. "+["q","r","b","n"].map(function(x){return '<button class="ghost" style="font-size:22px" onclick="pzPromo(\\''+x+'\\')">'+PZ_GLYPH[x]+"</button>"}).join(" ");
+  box.innerHTML="프로모션 기물을 고르세요. "+["q","r","b","n"].map(function(x){return '<button class="ghost pzPromoBtn" aria-label="'+x+'" onclick="pzPromo(\\''+x+'\\')"><img alt="" src="https://lichess1.org/assets/piece/cburnett/'+(pz.solver==="w"?"w":"b")+x.toUpperCase()+'.svg" onerror="this.remove()">'+PZ_GLYPH[x]+"</button>"}).join(" ");
   return}
  pzJudge(from+to)}
 function pzPromo(x){var p=pzPendingPromo;pzPendingPromo=null;el("pzPromo").style.display="none";if(p)pzJudge(p.from+p.to+x)}
