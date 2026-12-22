@@ -134,24 +134,19 @@ async function judgeSpecial(env, a, b) {
     for (const model of AI_MODELS) {
       try {
         const res = await env.AI.run(model, {
-          messages: [
-            { role: "system", content: "You output only valid JSON." },
-            { role: "user", content: prompt },
-          ],
+          prompt: "You output only valid JSON.\n" + prompt,
           max_tokens: 140,
           temperature: 0,
         });
-        const raw = String(res?.response ?? res?.result?.response ?? "");
-        const match = raw.match(/\{[\s\S]*\}/);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          if (["compatible", "incompatible", "uncertain"].includes(parsed.verdict)) {
-            return {
-              verdict: parsed.verdict === "uncertain" ? "incompatible" : parsed.verdict,
-              reason: clean(parsed.reason, 160) || "AI가 특수 조건을 확인했어요.",
-              source: "ai",
-            };
-          }
+        const raw = String(res?.response ?? res?.result?.response ?? res?.choices?.[0]?.message?.content ?? res?.result?.choices?.[0]?.message?.content ?? "");
+        const verdictMatch = raw.match(/"verdict"\s*:\s*"(compatible|incompatible|uncertain)"/);
+        if (verdictMatch) {
+          const reasonMatch = raw.match(/"reason"\s*:\s*"([^"]*)"/);
+          return {
+            verdict: verdictMatch[1] === "uncertain" ? "incompatible" : verdictMatch[1],
+            reason: clean(reasonMatch ? reasonMatch[1] : "", 160) || "AI가 특수 조건을 확인했어요.",
+            source: "ai",
+          };
         }
       } catch (e) {
         // 다음 모델 또는 규칙 대체 판정으로 넘어갑니다.
