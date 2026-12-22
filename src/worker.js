@@ -262,6 +262,15 @@ function publicRequest(r) {
   };
 }
 
+function publicMatchPlayer(r) {
+  return {
+    nickname: r.nickname, ratingType: r.rating_type, rating: r.rating || null,
+    timeControl: r.time_control, variant: r.variant || "standard",
+    variantLabel: variantLabel(r.variant || "standard", r.variant_label),
+    specialTags: tagsOf(r), specialText: r.special_text,
+  };
+}
+
 async function tryMatch(env, req) {
   if (!req.verified) return { matched: false, notice: "체스닷컴 아이디 본인 확인이 끝나면 매칭이 시작돼요." };
   const candidates = (await env.DB.prepare("SELECT * FROM requests WHERE status='waiting' AND id != ? ORDER BY created_at ASC").bind(req.id).all()).results || [];
@@ -437,7 +446,16 @@ async function stateFor(env, me) {
   const statsRow = await env.DB.prepare(
     "SELECT (SELECT COUNT(*) FROM requests WHERE status='waiting') AS waiting, (SELECT COUNT(*) FROM matches WHERE status='active') AS active, (SELECT COUNT(*) FROM matches WHERE status='completed') AS completed"
   ).first();
-  const out = { queue: waiting.map(publicRequest), stats: statsRow, me: null, match: null, opponent: null, notifications: [], messages: [], record: null };
+  const activeRows = (await env.DB.prepare(
+    "SELECT m.created_at AS match_created_at, ra.nickname AS a_nickname, ra.rating_type AS a_rating_type, ra.rating AS a_rating, ra.time_control AS a_time_control, ra.variant AS a_variant, ra.variant_label AS a_variant_label, ra.special_tags AS a_special_tags, ra.special_text AS a_special_text, rb.nickname AS b_nickname, rb.rating_type AS b_rating_type, rb.rating AS b_rating, rb.time_control AS b_time_control, rb.variant AS b_variant, rb.variant_label AS b_variant_label, rb.special_tags AS b_special_tags, rb.special_text AS b_special_text FROM matches m JOIN requests ra ON ra.id=m.a_id JOIN requests rb ON rb.id=m.b_id WHERE m.status='active' ORDER BY m.created_at DESC LIMIT 50"
+  ).all()).results || [];
+  const side = (row, prefix) => publicMatchPlayer({
+    nickname: row[prefix + "_nickname"], rating_type: row[prefix + "_rating_type"], rating: row[prefix + "_rating"],
+    time_control: row[prefix + "_time_control"], variant: row[prefix + "_variant"], variant_label: row[prefix + "_variant_label"],
+    special_tags: row[prefix + "_special_tags"], special_text: row[prefix + "_special_text"],
+  });
+  const activeMatches = activeRows.map((row) => ({ a: side(row, "a"), b: side(row, "b"), createdAt: row.match_created_at }));
+  const out = { queue: waiting.map(publicRequest), activeMatches, stats: statsRow, me: null, match: null, opponent: null, notifications: [], messages: [], record: null };
   if (!me) return out;
   let fresh = await env.DB.prepare("SELECT * FROM requests WHERE id=?").bind(me.id).first();
   if (!fresh.verified && fresh.status === "waiting" && (!fresh.verify_code || !fresh.verify_expires_at || fresh.verify_expires_at <= now())) {
@@ -681,6 +699,8 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <div class="card" id="myCard" style="display:none"></div>
 <div class="card" id="noticeCard" style="display:none"><h2>알림</h2><div id="notice"></div><button class="ghost" onclick="readNotis()">모두 읽음</button></div>
 
+<section class="card"><h2>진행 중 매칭</h2><div id="activeMatches"></div></section>
+
 <div class="grid">
 <section class="card"><h2>매칭 신청</h2>
 <label>닉네임</label><input id="nickname" maxlength="30" placeholder="예: 현수">
@@ -712,7 +732,7 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <p class="small" style="text-align:center">고수클럽 멤버 전용 친선 대국 매칭 · 신청 정보는 이 브라우저의 비밀 토큰으로 보호돼요.</p>
 </div>
 <script>
-var state={queue:[],stats:{},me:null,match:null,opponent:null,notifications:[],messages:[],record:null};
+var state={queue:[],activeMatches:[],stats:{},me:null,match:null,opponent:null,notifications:[],messages:[],record:null};
 var selectedTags={friendly:true};var targetId=null;var lastNotiCount=-1;
 var TAGLIST=[["friendly","그냥 친선"],["opening","오프닝 연습"],["endgame","엔드게임"],["tournament","대회 준비"],["review","복기"]];
 function el(id){return document.getElementById(id)}
@@ -740,6 +760,8 @@ function renderQueue(){var q=el("search").value.toLowerCase();var ft=el("filterT
  var fv=el("filterVariant").value;var list=state.queue.filter(function(r){if(ft&&r.ratingType!==ft)return false;if(fv&&r.variant!==fv&&r.variant!=="any")return false;var hay=(r.nickname+" "+r.chessId+" "+r.condText+" "+r.specialText).toLowerCase();return !q||hay.indexOf(q)>=0});
  if(el("sort").value==="rating")list.sort(function(a,b){return b.rating-a.rating});if(el("sort").value==="close")list.sort(function(a,b){return Math.abs(a.rating-myRating)-Math.abs(b.rating-myRating)});
  el("queue").innerHTML=list.length?list.map(function(r){return '<div class="item"><b>'+esc(r.nickname)+'</b> <span class="small">@'+esc(r.chessId)+'</span> '+(r.online?'<span class="online">● 접속 중</span>':'<span class="small">○ 자리 비움</span>')+'<br><span class="badge">'+ratingLabel(r)+'</span><span class="badge">상대 '+esc(r.condText||"상관없음")+'</span><span class="badge">'+esc(r.timeControl)+'</span><br><span class="small">'+esc(r.specialTags.map(tagName).join(", "))+" "+esc(r.specialText)+'</span><br><button class="ghost" style="margin-top:8px" onclick="pickTarget(\\''+r.id+'\\',\\''+esc(r.nickname)+'\\')">이 멤버와 매칭 신청</button></div>'}).join(""):'<p>지금 대기 중인 멤버가 없어요.</p>'}
+function matchPlayerHtml(r){var spec=(r.specialTags||[]).map(tagName).join(", ");if(r.specialText)spec=(spec?spec+" · ":"")+r.specialText;return '<b>'+esc(r.nickname)+'</b><br><span class="badge">'+ratingLabel(r)+'</span><span class="badge">'+esc(r.variantLabel||"일반 체스")+'</span><span class="badge">'+esc(r.timeControl)+'</span>'+(spec?'<br><span class="small">'+esc(spec)+'</span>':"")}
+function renderActiveMatches(){var list=state.activeMatches||[];el("activeMatches").innerHTML=list.length?list.map(function(m){return '<div class="item">'+matchPlayerHtml(m.a)+'<div style="text-align:center;font-weight:800;color:var(--accent);margin:6px 0">VS</div>'+matchPlayerHtml(m.b)+'<br><span class="small">매칭 시각 '+fmtTime(m.createdAt)+'</span></div>'}).join(""):'<p>지금 진행 중인 매칭이 없어요.</p>'}
 function fmtTime(ts){return ts?new Date(ts).toLocaleString("ko-KR"):""}
 function renderMine(){var card=el("myCard");if(!state.me){card.style.display="none";el("submitBtn").textContent="매칭 신청하기";return}
  card.style.display="block";var h="<h2>내 상태</h2>";
@@ -774,7 +796,7 @@ async function reissueCode(){var c=cred();var r=await fetch("/api/requests/"+c.r
 function readNotis(){var c=cred();if(c)apiPost("/api/notifications/read",{requestId:c.requestId})}
 async function refresh(){var c=cred();var url="/api/state"+(c?"?requestId="+encodeURIComponent(c.requestId):"");var r=await fetch(url,{headers:headers()});state=await r.json();
  el("stats").innerHTML="<span>대기 "+(state.stats.waiting||0)+"명</span><span>진행 중 매칭 "+(state.stats.active||0)+"</span><span>완료 "+(state.stats.completed||0)+"판</span>";
- renderQueue();renderMine()}
+ renderActiveMatches();renderQueue();renderMine()}
 async function heartbeat(){var c=cred();if(c&&state.me&&(state.me.status==="waiting"||state.me.status==="matched")){try{await fetch("/api/requests/"+c.requestId+"/heartbeat",{method:"POST",headers:headers(),body:"{}"})}catch(e){}}}
 renderTags();reapplySilent();refresh();setInterval(refresh,5000);setInterval(heartbeat,20000);
 function reapplySilent(){try{var f=JSON.parse(localStorage.getItem("gosuLastForm")||"null");if(f)fillForm(f)}catch(e){}}
