@@ -6,187 +6,168 @@
 <title>행마법 카드 체스 — 고수 클럽</title>
 <meta name="description" content="행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 고수 클럽 카드 체스. 시너지를 터뜨리고 상대 킹을 잡으세요.">
 <style>
-  :root{
-    color-scheme:dark;
-    --bg:#161512; --panel:#262421; --panel2:#312e2b; --text:#f2f2f0; --muted:#bababa;
-    --mint:#00ffd8; --green:#81b64c; --green-dark:#5d9948; --sq-light:#eaeed2; --sq-dark:#739552;
-    --gold:#e8c468; --danger:#e5534b;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(900px 500px at 50% -140px,rgba(0,255,216,.14),transparent 65%),var(--bg);color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.55}
-  a{color:inherit}
-  button{font-family:inherit;cursor:pointer}
-  button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
-  .wrap{width:min(1180px,100% - 32px);margin:0 auto}
-  header{border-bottom:1px solid rgba(0,255,216,.25);background:rgba(10,14,12,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}
-  .nav{display:flex;align-items:center;gap:14px;padding:13px 0;flex-wrap:wrap}
-  .logo{font-weight:900;letter-spacing:1.5px;text-decoration:none;text-shadow:0 0 12px rgba(0,255,216,.6)}
-  .logo span{color:var(--mint)}
-  .nav-links{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .nav-links a{text-decoration:none;font-size:14px;font-weight:700;color:var(--muted);padding:8px 12px;border-radius:999px}
-  .nav-links a:hover{color:var(--text);background:rgba(0,255,216,.1)}
-  .nav-links a.nav-match{color:#0b0f0d;background:linear-gradient(135deg,var(--mint),#10b981);box-shadow:0 0 16px rgba(0,255,216,.5);padding:9px 18px}
-  .title{padding:30px 0 6px;text-align:center}
-  .title h1{margin:0;font-size:clamp(32px,6vw,52px);font-weight:900;text-shadow:0 0 22px rgba(0,255,216,.4)}
-  .title p{margin:8px auto 0;color:var(--muted);max-width:680px}
-  .layout{display:grid;grid-template-columns:minmax(0,640px) minmax(300px,1fr);gap:22px;padding:24px 0 44px;align-items:start}
-  .player-bar{display:flex;align-items:center;gap:12px;padding:8px 4px}
-  .avatar{width:42px;height:42px;border-radius:8px;display:grid;place-items:center;font-size:24px;background:var(--panel2);border:1px solid #ffffff22;flex:none}
-  .player-bar .who{font-weight:800}
-  .player-bar .sub{color:var(--muted);font-size:13px}
-  .captured{margin-left:auto;font-size:20px;letter-spacing:1px;min-height:26px;text-align:right}
-  .captured .diff{font-size:13px;color:var(--muted);font-weight:800;margin-left:6px}
-  .board-frame{background:#3d3a37;padding:10px;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
-  .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-  .sq{position:relative;display:grid;place-items:center;border:0;padding:0;background:var(--sq-light);font-size:clamp(30px,7.2vw,54px);line-height:1}
-  .sq.dark{background:var(--sq-dark)}
-  .sq .coord{position:absolute;font-size:11px;font-weight:800;pointer-events:none}
-  .sq .coord.file{right:4px;bottom:3px}
-  .sq .coord.rank{left:4px;top:3px}
-  .sq:not(.dark) .coord{color:var(--sq-dark)}
-  .sq.dark .coord{color:var(--sq-light)}
-  .piece{pointer-events:none;transform:translateY(-2px)}
-  .piece.w{color:#fff;text-shadow:0 1px 0 #555,0 0 3px #0009,1px 0 0 #777,-1px 0 0 #777}
-  .piece.b{color:#111;text-shadow:0 1px 0 #ffffff55,0 0 3px #0006}
-  .sq.sel{box-shadow:inset 0 0 0 4px var(--mint)}
-  .sq.last{filter:brightness(1.13) saturate(1.25)}
-  .sq.target::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,60,30,.38);pointer-events:none}
-  .sq.capture::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(20,60,30,.42);pointer-events:none}
-  .sq.synergy-target::after{background:rgba(255,190,40,.55)}
-  .sq.capture.synergy-target::after{background:transparent;border-color:rgba(255,170,0,.75)}
-  .panel{background:var(--panel);border:1px solid #ffffff1c;border-radius:16px;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
-  .panel h2{margin:0 0 10px;font-size:20px}
-  .status{font-size:17px;font-weight:800;min-height:28px}
-  .status .moves{color:var(--mint);letter-spacing:3px}
-  .hint{color:var(--muted);font-size:14px;min-height:44px;margin-top:4px}
-  .controls{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
-  .btn{border:0;border-radius:10px;padding:12px 18px;font-weight:900;font-size:15px;background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-dark);transition:filter .2s,transform .1s}
-  .btn:hover{filter:brightness(1.08)} .btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--green-dark)}
-  .btn.secondary{background:var(--panel2);color:var(--text);box-shadow:0 4px 0 #171512;border:1px solid #ffffff26}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn.active{background:linear-gradient(135deg,var(--mint),#10b981);color:#0b0f0d;box-shadow:0 4px 0 #067a5f}
-  .deck-info{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px;font-weight:700;margin:8px 0 2px}
-  .deck-info b{color:var(--text)}
-  .hand-label{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 10px}
-  .hand-label h3{margin:0;font-size:16px}
-  .hand-label span{color:var(--muted);font-size:13px;font-weight:700}
-  .hand{display:flex;gap:10px;flex-wrap:wrap;min-height:128px}
-  .card{
-    width:104px;min-height:128px;border-radius:14px;border:2px solid #ffffff2a;padding:12px 9px 10px;text-align:center;
-    background:linear-gradient(165deg,#3a372f,#24221e);color:var(--text);position:relative;
-    transition:transform .18s,border-color .18s,box-shadow .18s;
-  }
-  .card:hover{transform:translateY(-4px)}
-  .card.sel{border-color:var(--mint);box-shadow:0 0 20px rgba(0,255,216,.55);transform:translateY(-7px)}
-  .card .icon{font-size:42px;line-height:1.1}
-  .card .name{font-weight:900;font-size:15px;margin-top:5px}
-  .card .desc{color:var(--muted);font-size:11.5px;line-height:1.4;margin-top:4px}
-  .card .rarity{position:absolute;top:7px;right:9px;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
-  .card[data-type="p"]{border-top:6px solid #9aa48f}
-  .card[data-type="n"]{border-top:6px solid #4f9dde}
-  .card[data-type="b"]{border-top:6px solid #a06cd5}
-  .card[data-type="r"]{border-top:6px solid #e08a3c}
-  .card[data-type="k"]{border-top:6px solid #e5534b}
-  .card[data-type="q"]{border-top:6px solid var(--gold);background:linear-gradient(165deg,#4a3f22,#24221e)}
-  .card[data-type="u"]{border-top:6px solid transparent;background:linear-gradient(#2b2438,#24221e) padding-box,linear-gradient(90deg,#ff7ad9,#ffd166,#6bf1ff) border-box}
-  .card.back{display:grid;place-items:center;font-size:44px;color:var(--mint);background:repeating-conic-gradient(#1d3a32 0 25%,#142a24 0 50%) 0 0/26px 26px;cursor:default}
-  .card.back:hover{transform:none}
-  .log{background:#1b1a17;border:1px solid #ffffff17;border-radius:12px;padding:12px 16px;height:168px;overflow-y:auto;font-size:14px}
-  .log div{padding:3px 0;border-bottom:1px solid #ffffff0d}
-  .log div:last-child{border-bottom:0}
-  .log .syn{color:var(--gold);font-weight:900}
-  details.rules{margin-top:16px;background:#1b1a17;border:1px solid #ffffff17;border-radius:12px;padding:14px 18px}
-  details.rules summary{cursor:pointer;font-weight:900}
-  details.rules ul{margin:10px 0 4px;padding-left:20px;color:var(--muted);font-size:14.5px}
-  details.rules b{color:var(--text)}
-  .banner{
-    position:fixed;left:50%;top:16%;transform:translate(-50%,-16px) scale(.94);z-index:50;pointer-events:none;
-    background:linear-gradient(135deg,#ffd166,#ff9f43);color:#3a2400;font-weight:900;font-size:clamp(22px,5vw,34px);
-    padding:16px 34px;border-radius:999px;box-shadow:0 16px 44px rgba(0,0,0,.5),0 0 34px rgba(255,190,40,.75);
-    opacity:0;transition:opacity .25s,transform .25s;text-align:center;white-space:nowrap;
-  }
-  .banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
-  .banner.win{background:linear-gradient(135deg,var(--mint),#10b981);color:#052e24;white-space:normal;max-width:92vw}
-  footer{border-top:1px solid #ffffff1a;padding:26px 0 40px;text-align:center;color:var(--muted);font-size:14px}
-  footer a{color:var(--mint);text-decoration:none;font-weight:800}
-  @media (max-width:900px){
-    .layout{grid-template-columns:1fr}
-    .card{width:calc(33.333% - 7px);min-width:92px}
-  }
-  @media (max-width:480px){
-    .wrap{width:calc(100% - 20px)}
-    .card{width:calc(50% - 5px)}
-    .board-frame{padding:5px}
-    .panel{padding:16px 14px}
-  }
+:root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
+a{color:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.wrap{width:min(1080px,100% - 40px);margin:0 auto}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:16px;padding:14px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.logo span{color:var(--green)}
+.nav-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.nav-links a{text-decoration:none;font-size:14px;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:8px}
+.nav-links a:hover{color:var(--ink);background:var(--tint)}
+.nav-links a.nav-match{color:#fff;background:var(--green);padding:9px 18px;font-weight:700}
+.nav-links a.nav-match:hover{background:var(--green-dark);color:#fff}
+footer{border-top:1px solid var(--line);padding:30px 0 42px;text-align:center;color:var(--muted);font-size:14px;background:var(--surface)}
+footer a{color:var(--green-dark);text-decoration:none;font-weight:700}
+
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1180px,100% - 32px)}
+.title{padding:34px 0 4px;text-align:center}
+.title h1{margin:0;font-size:clamp(30px,5.5vw,44px);font-weight:800;letter-spacing:-.02em}
+.title p{margin:10px auto 0;color:var(--muted);max-width:680px}
+.layout{display:grid;grid-template-columns:minmax(0,640px) minmax(300px,1fr);gap:22px;padding:24px 0 44px;align-items:start}
+.player-bar{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.avatar{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:24px;background:var(--tint);color:var(--green-dark);flex:none}
+.player-bar .who{font-weight:800}
+.player-bar .sub{color:var(--muted);font-size:13px}
+.captured{margin-left:auto;font-size:20px;letter-spacing:1px;min-height:26px;text-align:right}
+.captured .diff{font-size:13px;color:var(--muted);font-weight:800;margin-left:6px}
+.board-frame{background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:16px;box-shadow:0 2px 10px rgba(25,45,35,.06)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sq{position:relative;display:grid;place-items:center;border:0;padding:0;background:#eaeed2;font-size:clamp(30px,7.2vw,54px);line-height:1}
+.sq.dark{background:#739552}
+.sq .coord{position:absolute;font-size:11px;font-weight:800;pointer-events:none}
+.sq .coord.file{right:4px;bottom:3px}
+.sq .coord.rank{left:4px;top:3px}
+.sq:not(.dark) .coord{color:#739552}
+.sq.dark .coord{color:#eaeed2}
+.piece{pointer-events:none;transform:translateY(-2px)}
+.piece.w{color:#fff;text-shadow:0 1px 0 #555,0 0 3px #0009,1px 0 0 #777,-1px 0 0 #777}
+.piece.b{color:#111;text-shadow:0 1px 0 #ffffff55,0 0 3px #0006}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--green-dark)}
+.sq.last{filter:brightness(1.1) saturate(1.2)}
+.sq.target::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,60,30,.35);pointer-events:none}
+.sq.capture::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(20,60,30,.4);pointer-events:none}
+.sq.synergy-target::after{background:rgba(217,164,32,.55)}
+.sq.capture.synergy-target::after{background:transparent;border-color:rgba(190,140,20,.8)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(25,45,35,.05)}
+.panel h2{margin:0 0 10px;font-size:19px}
+.status{font-size:17px;font-weight:800;min-height:28px}
+.status .moves{color:var(--green);letter-spacing:3px}
+.hint{color:var(--muted);font-size:14px;min-height:44px;margin-top:4px}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.btn{border:1px solid transparent;border-radius:10px;padding:11px 18px;font-weight:800;font-size:15px;background:var(--green);color:#fff;transition:background .2s}
+.btn:hover{background:var(--green-dark)}
+.btn.secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.secondary:hover{background:var(--tint)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.active{background:var(--green-dark);color:#fff}
+.deck-info{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:14px;font-weight:600;margin:8px 0 2px}
+.deck-info b{color:var(--ink)}
+.hand-label{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 10px}
+.hand-label h3{margin:0;font-size:16px}
+.hand-label span{color:var(--muted);font-size:13px;font-weight:700}
+.hand{display:flex;gap:10px;flex-wrap:wrap;min-height:128px}
+.card{width:104px;min-height:128px;border-radius:12px;border:1px solid var(--line);padding:12px 9px 10px;text-align:center;background:#fff;color:var(--ink);position:relative;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px)}
+.card.sel{border-color:var(--green);box-shadow:0 0 0 2px var(--green);transform:translateY(-5px)}
+.card .icon{font-size:40px;line-height:1.1;color:var(--green-dark)}
+.card .name{font-weight:800;font-size:15px;margin-top:5px}
+.card .desc{color:var(--muted);font-size:11.5px;line-height:1.4;margin-top:4px}
+.card .rarity{position:absolute;top:7px;right:9px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#9aa79e}
+.card[data-type="p"]{border-top:4px solid #9aa48f}
+.card[data-type="n"]{border-top:4px solid #6b8cae}
+.card[data-type="b"]{border-top:4px solid #8d7bb5}
+.card[data-type="r"]{border-top:4px solid #c08a4e}
+.card[data-type="k"]{border-top:4px solid #b45a52}
+.card[data-type="q"]{border-top:4px solid #c9a227;background:#fdfaf0}
+.card[data-type="u"]{border-top:4px solid var(--green-dark);background:var(--tint)}
+.card.back{display:grid;place-items:center;font-size:40px;color:var(--green-dark);background:repeating-conic-gradient(#e9f3ec 0 25%,#dbe9df 0 50%) 0 0/26px 26px;cursor:default}
+.card.back:hover{transform:none}
+.log{background:#f7f9f7;border:1px solid var(--line);border-radius:12px;padding:12px 16px;height:168px;overflow-y:auto;font-size:14px}
+.log div{padding:3px 0;border-bottom:1px solid #e7ede8}
+.log div:last-child{border-bottom:0}
+.log .syn{color:#9a7414;font-weight:800}
+details.rules{margin-top:16px;background:#f7f9f7;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+details.rules summary{cursor:pointer;font-weight:800}
+details.rules ul{margin:10px 0 4px;padding-left:20px;color:var(--muted);font-size:14.5px}
+details.rules b{color:var(--ink)}
+.banner{position:fixed;left:50%;top:16%;transform:translate(-50%,-16px);z-index:50;pointer-events:none;background:#8a6d1a;color:#fff;font-weight:800;font-size:clamp(20px,4.5vw,30px);padding:15px 32px;border-radius:12px;box-shadow:0 10px 30px rgba(25,45,35,.25);opacity:0;transition:opacity .25s,transform .25s;text-align:center;white-space:nowrap}
+.banner.show{opacity:1;transform:translate(-50%,0)}
+.banner.win{background:var(--green-dark);white-space:normal;max-width:92vw}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.card{width:calc(33.333% - 7px);min-width:92px}}
+@media (max-width:480px){.wrap{width:calc(100% - 20px)}.card{width:calc(50% - 5px)}.board-frame{padding:5px}.panel{padding:16px 14px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap nav">
-    <a class="logo" href="./">♞ 고수 <span>클럽</span></a>
-    <nav class="nav-links" aria-label="주요 링크">
-      <a href="./">클럽 홈페이지</a>
-      <a href="https://www.chess.com/club/gosu-keulreob/announcements">공지사항</a>
-      <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟️ 매칭 시스템</a>
-    </nav>
-  </div>
+ <div class="wrap nav">
+ <a class="logo" href="./">♞ 고수 <span>클럽</span></a>
+ <nav class="nav-links" aria-label="주요 링크">
+ <a href="./">클럽 홈페이지</a>
+ <a href="https://www.chess.com/club/gosu-keulreob/announcements">공지사항</a>
+ <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
+ </nav>
+ </div>
 </header>
 
 <main class="wrap">
-  <div class="title">
-    <h1>🃏 행마법 카드 체스</h1>
-    <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이세요. 한 차례에 카드 <b>2장</b>을 써서 두 번 움직이고, 끝나면 <b>2장</b>을 뽑습니다. 카드와 기물이 일치하면 <b>시너지</b>가 터져 보너스 카드를 얻어요.</p>
-  </div>
+ <div class="title">
+ <h1>행마법 카드 체스</h1>
+ <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이세요. 한 차례에 카드 <b>2장</b>을 써서 두 번 움직이고, 끝나면 <b>2장</b>을 뽑습니다. 카드와 기물이 일치하면 <b>시너지</b>가 터져 보너스 카드를 얻어요.</p>
+ </div>
 
-  <div class="layout">
-    <div>
-      <div class="player-bar" id="bar-top"></div>
-      <div class="board-frame"><div class="board" id="board" role="grid" aria-label="체스 보드"></div></div>
-      <div class="player-bar" id="bar-bottom"></div>
-    </div>
+ <div class="layout">
+ <div>
+ <div class="player-bar" id="bar-top"></div>
+ <div class="board-frame"><div class="board" id="board" role="grid" aria-label="체스 보드"></div></div>
+ <div class="player-bar" id="bar-bottom"></div>
+ </div>
 
-    <div class="panel">
-      <div class="controls" role="group" aria-label="대전 모드">
-        <button class="btn active" id="mode-ai" type="button">🤖 AI 대전</button>
-        <button class="btn secondary" id="mode-2p" type="button">👥 같은 기기 2인</button>
-        <button class="btn secondary" id="restart" type="button">↻ 다시 시작</button>
-        <button class="btn secondary" id="flip" type="button">⇅ 보드 뒤집기</button>
-      </div>
-      <div class="status" id="status"></div>
-      <div class="hint" id="hint"></div>
-      <div class="deck-info" id="deck-info"></div>
+ <div class="panel">
+ <div class="controls" role="group" aria-label="대전 모드">
+ <button class="btn active" id="mode-ai" type="button">AI 대전</button>
+ <button class="btn secondary" id="mode-2p" type="button">같은 기기 2인</button>
+ <button class="btn secondary" id="restart" type="button">↻ 다시 시작</button>
+ <button class="btn secondary" id="flip" type="button">⇅ 보드 뒤집기</button>
+ </div>
+ <div class="status" id="status"></div>
+ <div class="hint" id="hint"></div>
+ <div class="deck-info" id="deck-info"></div>
 
-      <div class="hand-label"><h3 id="hand-title">내 손패</h3><span id="hand-count"></span></div>
-      <div class="hand" id="hand"></div>
-      <div class="controls">
-        <button class="btn secondary" id="pass" type="button" disabled>움직일 수 없어 이동 건너뛰기</button>
-      </div>
+ <div class="hand-label"><h3 id="hand-title">내 손패</h3><span id="hand-count"></span></div>
+ <div class="hand" id="hand"></div>
+ <div class="controls">
+ <button class="btn secondary" id="pass" type="button" disabled>움직일 수 없어 이동 건너뛰기</button>
+ </div>
 
-      <h2>기보</h2>
-      <div class="log" id="log" aria-live="polite"></div>
+ <h2>기보</h2>
+ <div class="log" id="log" aria-live="polite"></div>
 
-      <details class="rules">
-        <summary>📖 규칙 안내</summary>
-        <ul>
-          <li><b>시작:</b> 표준 배치로 시작하고, 각자 손패 <b>5장</b>을 받습니다. 손패 최대 <b>7장</b>입니다.</li>
-          <li><b>차례:</b> 자기 차례에 카드 <b>2장</b>을 써서 기물을 두 번 움직입니다. 차례가 끝나면 카드 <b>2장</b>을 뽑아 손패를 채웁니다.</li>
-          <li><b>카드:</b> 카드는 아무 자기 기물에나 붙여 그 행마로 움직이고, 쓰면 버립니다. 덱은 폰 12 · 나이트 8 · 비숍 6 · 룩 6 · 킹 4 · 퀸 3 · 유니콘 1장으로, 다 쓰면 버린 카드를 섞어 재사용합니다.</li>
-          <li><b>시너지:</b> 카드 행마와 기물 종류가 일치하면(예: 나이트 카드로 나이트 이동) 시너지가 발동해 차례 종료 시 보너스 카드 1장을 더 뽑습니다. <b>유니콘 카드는 어느 기물에 써도 시너지</b>입니다. 손패 상한 7장을 넘겨 뽑지는 않습니다.</li>
-          <li><b>폰 행마:</b> 앞으로 1칸, 시작 랭크에서는 2칸, 대각선 앞으로 잡기. 폰 기물이 마지막 랭크에 닿으면 퀸으로 승격합니다.</li>
-          <li><b>그 밖의 행마:</b> 나이트·비숍·룩·퀸·킹은 표준 행마입니다. 자기 기물은 잡을 수 없고, 슬라이딩 기물은 기물을 뛰어넘지 못합니다. 캐슬링과 앙파상은 없습니다.</li>
-          <li><b>유니콘 카드:</b> 빈 칸 어디든 순간이동합니다. 기물은 잡을 수 없습니다.</li>
-          <li><b>승리:</b> 상대 킹을 잡으면 그 즉시 승리합니다. 체크 제한은 없습니다.</li>
-          <li>쓸 수 있는 카드가 하나도 없으면 이동을 건너뛸 수 있습니다.</li>
-        </ul>
-      </details>
-    </div>
-  </div>
+ <details class="rules">
+ <summary>규칙 안내</summary>
+ <ul>
+ <li><b>시작:</b>표준 배치로 시작하고, 각자 손패 <b>5장</b>을 받습니다. 손패 최대 <b>7장</b>입니다.</li>
+ <li><b>차례:</b>자기 차례에 카드 <b>2장</b>을 써서 기물을 두 번 움직입니다. 차례가 끝나면 카드 <b>2장</b>을 뽑아 손패를 채웁니다.</li>
+ <li><b>카드:</b>카드는 아무 자기 기물에나 붙여 그 행마로 움직이고, 쓰면 버립니다. 덱은 폰 12 · 나이트 8 · 비숍 6 · 룩 6 · 킹 4 · 퀸 3 · 유니콘 1장으로, 다 쓰면 버린 카드를 섞어 재사용합니다.</li>
+ <li><b>시너지:</b>카드 행마와 기물 종류가 일치하면(예: 나이트 카드로 나이트 이동) 시너지가 발동해 차례 종료 시 보너스 카드 1장을 더 뽑습니다. <b>유니콘 카드는 어느 기물에 써도 시너지</b>입니다. 손패 상한 7장을 넘겨 뽑지는 않습니다.</li>
+ <li><b>폰 행마:</b>앞으로 1칸, 시작 랭크에서는 2칸, 대각선 앞으로 잡기. 폰 기물이 마지막 랭크에 닿으면 퀸으로 승격합니다.</li>
+ <li><b>그 밖의 행마:</b>나이트·비숍·룩·퀸·킹은 표준 행마입니다. 자기 기물은 잡을 수 없고, 슬라이딩 기물은 기물을 뛰어넘지 못합니다. 캐슬링과 앙파상은 없습니다.</li>
+ <li><b>유니콘 카드:</b>빈 칸 어디든 순간이동합니다. 기물은 잡을 수 없습니다.</li>
+ <li><b>승리:</b>상대 킹을 잡으면 그 즉시 승리합니다. 체크 제한은 없습니다.</li>
+ <li>쓸 수 있는 카드가 하나도 없으면 이동을 건너뛸 수 있습니다.</li>
+ </ul>
+ </details>
+ </div>
+ </div>
 </main>
 
 <footer>
-  <div class="wrap">♞ 고수 클럽 · <a href="./">클럽 홈페이지</a> · <a href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></div>
+ <div class="wrap">♞ 고수 클럽 · <a href="./">클럽 홈페이지</a> · <a href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></div>
 </footer>
 <div class="banner" id="banner" role="status"></div>
 
@@ -196,19 +177,19 @@ const GLYPH = {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const NAME = {k:"킹",q:"퀸",r:"룩",b:"비숍",n:"나이트",p:"폰",u:"유니콘"};
 const VALUE = {p:100,n:320,b:330,r:500,q:950,k:100000};
 const CARD_DESC = {
-  p:"앞으로 1칸 · 시작 랭크 2칸 · 대각선 잡기",
-  n:"L자 점프",
-  b:"대각선으로 쭉",
-  r:"직선으로 쭉",
-  k:"모든 방향 1칸",
-  q:"직선+대각선 쭉 · 귀한 카드",
-  u:"빈 칸 어디든 순간이동 · 잡기 금지"
+ p:"앞으로 1칸 · 시작 랭크 2칸 · 대각선 잡기",
+ n:"L자 점프",
+ b:"대각선으로 쭉",
+ r:"직선으로 쭉",
+ k:"모든 방향 1칸",
+ q:"직선+대각선 쭉 · 귀한 카드",
+ u:"빈 칸 어디든 순간이동 · 잡기 금지"
 };
 const RARITY = {p:"흔함",n:"보통",b:"보통",r:"보통",k:"귀함",q:"매우 귀함",u:"전설"};
 const DECK_COMP = {p:12,n:8,b:6,r:6,k:4,q:3,u:1};
 const HAND_START = 5, HAND_MAX = 7, MOVES_PER_TURN = 2;
 const START = [
-  "rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"
+ "rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"
 ];
 
 let S = null; // game state
@@ -220,286 +201,286 @@ let aiBusy = false;
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function newDeck(){ const d=[]; for(const t in DECK_COMP) for(let i=0;i<DECK_COMP[t];i++) d.push(t); return shuffle(d); }
 function freshBoard(){
-  return START.map(row => [...row].map(ch => ch==="." ? null : {t:ch.toLowerCase(), c:ch===ch.toUpperCase()?"w":"b"}));
+ return START.map(row => [...row].map(ch =>ch==="." ? null : {t:ch.toLowerCase(), c:ch===ch.toUpperCase()?"w":"b"}));
 }
 function newGame(){
-  S = {
-    board: freshBoard(),
-    turn: "w", movesLeft: MOVES_PER_TURN, synergyThisTurn: 0, turnNo: 1,
-    players: {
-      w:{hand:[], deck:newDeck(), discard:[], captured:[]},
-      b:{hand:[], deck:newDeck(), discard:[], captured:[]}
-    },
-    winner: null, lastMove: null, log: []
-  };
-  for(const c of ["w","b"]) drawCards(c, HAND_START, true);
-  selCard = -1; selSq = null; aiBusy = false;
-  addLog("새 대국 시작! 백부터 카드 2장을 써서 두 번 움직이세요.");
-  render();
+ S = {
+ board: freshBoard(),
+ turn: "w", movesLeft: MOVES_PER_TURN, synergyThisTurn: 0, turnNo: 1,
+ players: {
+ w:{hand:[], deck:newDeck(), discard:[], captured:[]},
+ b:{hand:[], deck:newDeck(), discard:[], captured:[]}
+ },
+ winner: null, lastMove: null, log: []
+ };
+ for(const c of ["w","b"]) drawCards(c, HAND_START, true);
+ selCard = -1; selSq = null; aiBusy = false;
+ addLog("새 대국 시작! 백부터 카드 2장을 써서 두 번 움직이세요.");
+ render();
 }
 function drawCards(color, n, silent){
-  const P = S.players[color]; let drawn = 0;
-  while(drawn < n && P.hand.length < HAND_MAX){
-    if(P.deck.length === 0){
-      if(P.discard.length === 0) break;
-      P.deck = shuffle(P.discard.splice(0));
-      if(!silent) addLog((color==="w"?"백":"흑")+" 덱을 다시 섞었습니다.");
-    }
-    P.hand.push(P.deck.pop()); drawn++;
-  }
-  return drawn;
+ const P = S.players[color]; let drawn = 0;
+ while(drawn < n && P.hand.length < HAND_MAX){
+ if(P.deck.length === 0){
+ if(P.discard.length === 0) break;
+ P.deck = shuffle(P.discard.splice(0));
+ if(!silent) addLog((color==="w"?"백":"흑")+" 덱을 다시 섞었습니다.");
+ }
+ P.hand.push(P.deck.pop()); drawn++;
+ }
+ return drawn;
 }
 function inBoard(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
 function sqName(r,c){ return "abcdefgh"[c] + (8-r); }
 
 // Legal target squares for piece at (r,c) moving with card type `card`.
 function legalTargets(board, r, c, card){
-  const piece = board[r][c]; if(!piece) return [];
-  const out = [];
-  const push = (rr,cc) => { if(inBoard(rr,cc)){ const t=board[rr][cc]; if(!t || t.c!==piece.c) out.push([rr,cc]); } };
-  if(card === "u"){
-    for(let rr=0;rr<8;rr++) for(let cc=0;cc<8;cc++) if(!board[rr][cc]) out.push([rr,cc]);
-    return out;
-  }
-  if(card === "p"){
-    const dir = piece.c==="w" ? -1 : 1;
-    const startRow = piece.c==="w" ? 6 : 1;
-    if(inBoard(r+dir,c) && !board[r+dir][c]){
-      out.push([r+dir,c]);
-      if(r===startRow && !board[r+2*dir][c]) out.push([r+2*dir,c]);
-    }
-    for(const dc of [-1,1]){
-      const rr=r+dir, cc=c+dc;
-      if(inBoard(rr,cc) && board[rr][cc] && board[rr][cc].c!==piece.c) out.push([rr,cc]);
-    }
-    return out;
-  }
-  if(card === "n"){
-    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) push(r+dr,c+dc);
-    return out;
-  }
-  if(card === "k"){
-    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) push(r+dr,c+dc);
-    return out;
-  }
-  const dirs = card==="b" ? [[-1,-1],[-1,1],[1,-1],[1,1]]
-             : card==="r" ? [[-1,0],[1,0],[0,-1],[0,1]]
-             : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]; // q
-  for(const [dr,dc] of dirs){
-    let rr=r+dr, cc=c+dc;
-    while(inBoard(rr,cc)){
-      const t = board[rr][cc];
-      if(!t) out.push([rr,cc]);
-      else { if(t.c!==piece.c) out.push([rr,cc]); break; }
-      rr+=dr; cc+=dc;
-    }
-  }
-  return out;
+ const piece = board[r][c]; if(!piece) return [];
+ const out = [];
+ const push = (rr,cc) => { if(inBoard(rr,cc)){ const t=board[rr][cc]; if(!t || t.c!==piece.c) out.push([rr,cc]); } };
+ if(card === "u"){
+ for(let rr=0;rr<8;rr++) for(let cc=0;cc<8;cc++) if(!board[rr][cc]) out.push([rr,cc]);
+ return out;
+ }
+ if(card === "p"){
+ const dir = piece.c==="w" ? -1 : 1;
+ const startRow = piece.c==="w" ? 6 : 1;
+ if(inBoard(r+dir,c) && !board[r+dir][c]){
+ out.push([r+dir,c]);
+ if(r===startRow && !board[r+2*dir][c]) out.push([r+2*dir,c]);
+ }
+ for(const dc of [-1,1]){
+ const rr=r+dir, cc=c+dc;
+ if(inBoard(rr,cc) && board[rr][cc] && board[rr][cc].c!==piece.c) out.push([rr,cc]);
+ }
+ return out;
+ }
+ if(card === "n"){
+ for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) push(r+dr,c+dc);
+ return out;
+ }
+ if(card === "k"){
+ for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) push(r+dr,c+dc);
+ return out;
+ }
+ const dirs = card==="b" ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+ : card==="r" ? [[-1,0],[1,0],[0,-1],[0,1]]
+ : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]; // q
+ for(const [dr,dc] of dirs){
+ let rr=r+dr, cc=c+dc;
+ while(inBoard(rr,cc)){
+ const t = board[rr][cc];
+ if(!t) out.push([rr,cc]);
+ else { if(t.c!==piece.c) out.push([rr,cc]); break; }
+ rr+=dr; cc+=dc;
+ }
+ }
+ return out;
 }
 function isSynergy(card, pieceType){ return card==="u" || card===pieceType; }
 function anyLegalMove(color){
-  const P = S.players[color];
-  for(const card of new Set(P.hand))
-    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
-      const p=S.board[r][c];
-      if(p && p.c===color && legalTargets(S.board,r,c,card).length) return true;
-    }
-  return false;
+ const P = S.players[color];
+ for(const card of new Set(P.hand))
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+ const p=S.board[r][c];
+ if(p && p.c===color && legalTargets(S.board,r,c,card).length) return true;
+ }
+ return false;
 }
 
 // Apply one card move. Returns {captured, synergy, promoted} or null if illegal.
 function applyMove(color, cardIdx, from, to){
-  const P = S.players[color];
-  const card = P.hand[cardIdx]; if(!card) return null;
-  const piece = S.board[from[0]][from[1]];
-  if(!piece || piece.c!==color) return null;
-  const targets = legalTargets(S.board, from[0], from[1], card);
-  if(!targets.some(([r,c]) => r===to[0] && c===to[1])) return null;
-  const captured = S.board[to[0]][to[1]];
-  const synergy = isSynergy(card, piece.t);
-  P.hand.splice(cardIdx,1); P.discard.push(card);
-  S.board[to[0]][to[1]] = piece; S.board[from[0]][from[1]] = null;
-  let promoted = false;
-  if(piece.t==="p" && (to[0]===0 || to[0]===7)){ piece.t="q"; promoted=true; }
-  if(captured) P.captured.push(captured.t);
-  S.lastMove = {from, to};
-  const who = color==="w" ? "백" : "흑";
-  addLog(`${who} · ${NAME[card]} 카드로 ${NAME[piece.t]} ${sqName(...from)}${captured?"×":"→"}${sqName(...to)}` +
-         (captured?` (${NAME[captured.t]} 잡음)`:"") + (promoted?" 퀸 승격!":"") +
-         (synergy?' <span class="syn">✨ 시너지!</span>':""));
-  if(synergy){ S.synergyThisTurn++; showBanner("✨ 시너지! 보너스 카드 +1"); }
-  if(captured && captured.t==="k"){
-    S.winner = color;
-    addLog(`👑 ${who}이(가) 상대 킹을 잡아 승리했습니다!`);
-    showBanner(`👑 ${who} 승리! 킹을 잡았어요`, true);
-  }
-  return {captured, synergy, promoted};
+ const P = S.players[color];
+ const card = P.hand[cardIdx]; if(!card) return null;
+ const piece = S.board[from[0]][from[1]];
+ if(!piece || piece.c!==color) return null;
+ const targets = legalTargets(S.board, from[0], from[1], card);
+ if(!targets.some(([r,c]) =>r===to[0] && c===to[1])) return null;
+ const captured = S.board[to[0]][to[1]];
+ const synergy = isSynergy(card, piece.t);
+ P.hand.splice(cardIdx,1); P.discard.push(card);
+ S.board[to[0]][to[1]] = piece; S.board[from[0]][from[1]] = null;
+ let promoted = false;
+ if(piece.t==="p" && (to[0]===0 || to[0]===7)){ piece.t="q"; promoted=true; }
+ if(captured) P.captured.push(captured.t);
+ S.lastMove = {from, to};
+ const who = color==="w" ? "백" : "흑";
+ addLog(`${who} · ${NAME[card]} 카드로 ${NAME[piece.t]} ${sqName(...from)}${captured?"×":"→"}${sqName(...to)}` +
+ (captured?` (${NAME[captured.t]} 잡음)`:"") + (promoted?" 퀸 승격!":"") +
+ (synergy?' <span class="syn">시너지!</span>':""));
+ if(synergy){ S.synergyThisTurn++; showBanner(" 시너지! 보너스 카드 +1"); }
+ if(captured && captured.t==="k"){
+ S.winner = color;
+ addLog(` ${who}이(가) 상대 킹을 잡아 승리했습니다!`);
+ showBanner(` ${who} 승리! 킹을 잡았어요`, true);
+ }
+ return {captured, synergy, promoted};
 }
 function endMove(){
-  S.movesLeft--;
-  selCard = -1; selSq = null;
-  if(S.winner){ render(); return; }
-  if(S.movesLeft > 0){ render(); maybeAI(); return; }
-  // end of turn: draw 2 + synergy bonus, then switch
-  const color = S.turn;
-  const bonus = S.synergyThisTurn;
-  const drawn = drawCards(color, MOVES_PER_TURN + bonus);
-  if(drawn) addLog(`${color==="w"?"백":"흑"} 카드 ${drawn}장 뽑음${bonus?` (시너지 보너스 ${bonus}장 포함)`:""}.`);
-  S.turn = color==="w" ? "b" : "w";
-  S.movesLeft = MOVES_PER_TURN; S.synergyThisTurn = 0;
-  if(S.turn==="w") S.turnNo++;
-  render(); maybeAI();
+ S.movesLeft--;
+ selCard = -1; selSq = null;
+ if(S.winner){ render(); return; }
+ if(S.movesLeft > 0){ render(); maybeAI(); return; }
+ // end of turn: draw 2 + synergy bonus, then switch
+ const color = S.turn;
+ const bonus = S.synergyThisTurn;
+ const drawn = drawCards(color, MOVES_PER_TURN + bonus);
+ if(drawn) addLog(`${color==="w"?"백":"흑"} 카드 ${drawn}장 뽑음${bonus?` (시너지 보너스 ${bonus}장 포함)`:""}.`);
+ S.turn = color==="w" ? "b" : "w";
+ S.movesLeft = MOVES_PER_TURN; S.synergyThisTurn = 0;
+ if(S.turn==="w") S.turnNo++;
+ render(); maybeAI();
 }
 function passMove(){
-  addLog(`${S.turn==="w"?"백":"흑"} 움직일 수 있는 카드가 없어 이동을 건너뜁니다.`);
-  endMove();
+ addLog(`${S.turn==="w"?"백":"흑"} 움직일 수 있는 카드가 없어 이동을 건너뜁니다.`);
+ endMove();
 }
 
 // ---- AI (greedy with a little randomness) ----
 function aiChooseMove(color){
-  const P = S.players[color]; const options = [];
-  P.hand.forEach((card, cardIdx) => {
-    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
-      const p = S.board[r][c]; if(!p || p.c!==color) continue;
-      for(const [tr,tc] of legalTargets(S.board,r,c,card)){
-        const target = S.board[tr][tc];
-        let score = Math.random()*30;
-        if(target) score += VALUE[target.t] * 1.6;
-        if(isSynergy(card,p.t)) score += 90;
-        if(p.t==="p" && (tr===0||tr===7)) score += 700;
-        score += (3.5-Math.abs(3.5-tr)) * 4 + (3.5-Math.abs(3.5-tc)) * 4; // centrality
-        if(card==="u") score -= 60; // save the unicorn unless synergy/capture (no capture possible)
-        if(card==="q" && !target) score -= 40; // don't waste queen card on a quiet move
-        // danger: moving next to enemy pieces that could recapture with a strong card is hard to model; small penalty for landing beside enemy king/queen
-        options.push({cardIdx, from:[r,c], to:[tr,tc], score});
-      }
-    }
-  });
-  if(!options.length) return null;
-  options.sort((a,b)=>b.score-a.score);
-  const top = options.slice(0, Math.min(3, options.length));
-  return top[Math.floor(Math.random()*top.length)];
+ const P = S.players[color]; const options = [];
+ P.hand.forEach((card, cardIdx) => {
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+ const p = S.board[r][c]; if(!p || p.c!==color) continue;
+ for(const [tr,tc] of legalTargets(S.board,r,c,card)){
+ const target = S.board[tr][tc];
+ let score = Math.random()*30;
+ if(target) score += VALUE[target.t] * 1.6;
+ if(isSynergy(card,p.t)) score += 90;
+ if(p.t==="p" && (tr===0||tr===7)) score += 700;
+ score += (3.5-Math.abs(3.5-tr)) * 4 + (3.5-Math.abs(3.5-tc)) * 4; // centrality
+ if(card==="u") score -= 60; // save the unicorn unless synergy/capture (no capture possible)
+ if(card==="q" && !target) score -= 40; // don't waste queen card on a quiet move
+ // danger: moving next to enemy pieces that could recapture with a strong card is hard to model; small penalty for landing beside enemy king/queen
+ options.push({cardIdx, from:[r,c], to:[tr,tc], score});
+ }
+ }
+ });
+ if(!options.length) return null;
+ options.sort((a,b)=>b.score-a.score);
+ const top = options.slice(0, Math.min(3, options.length));
+ return top[Math.floor(Math.random()*top.length)];
 }
 function maybeAI(){
-  if(mode!=="ai" || S.winner || S.turn!=="b" || aiBusy) return;
-  aiBusy = true; render();
-  const step = () => {
-    if(S.winner || S.turn!=="b"){ aiBusy=false; render(); return; }
-    const mv = aiChooseMove("b");
-    if(mv) applyMove("b", mv.cardIdx, mv.from, mv.to);
-    else addLog("흑(AI) 움직일 수 있는 카드가 없어 이동을 건너뜁니다.");
-    aiBusy = false;
-    endMove(); // endMove -> maybeAI schedules the second AI move
-  };
-  setTimeout(step, 750);
+ if(mode!=="ai" || S.winner || S.turn!=="b" || aiBusy) return;
+ aiBusy = true; render();
+ const step = () => {
+ if(S.winner || S.turn!=="b"){ aiBusy=false; render(); return; }
+ const mv = aiChooseMove("b");
+ if(mv) applyMove("b", mv.cardIdx, mv.from, mv.to);
+ else addLog("흑(AI) 움직일 수 있는 카드가 없어 이동을 건너뜁니다.");
+ aiBusy = false;
+ endMove(); // endMove ->maybeAI schedules the second AI move
+ };
+ setTimeout(step, 750);
 }
 
 // ---- rendering ----
-const $ = id => document.getElementById(id);
+const $ = id =>document.getElementById(id);
 function addLog(html){ S.log.push(html); const el=$("log"); if(el){ const d=document.createElement("div"); d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; } }
 let bannerTimer = null;
 function showBanner(text, win){
-  const b = $("banner"); b.textContent = text; b.className = "banner show" + (win?" win":"");
-  clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(()=>{ b.className = "banner" + (win?" win":""); }, win?4200:1500);
+ const b = $("banner"); b.textContent = text; b.className = "banner show" + (win?" win":"");
+ clearTimeout(bannerTimer);
+ bannerTimer = setTimeout(()=>{ b.className = "banner" + (win?" win":""); }, win?4200:1500);
 }
 function capturedHtml(color){
-  const mine = S.players[color].captured.slice().sort((a,b)=>VALUE[b]-VALUE[a]);
-  const enemy = color==="w"?"b":"w";
-  const diff = mine.reduce((s,t)=>s+VALUE[t],0) - S.players[enemy].captured.reduce((s,t)=>s+VALUE[t],0);
-  const glyphs = mine.map(t=>`<span style="color:${enemy==="w"?"#fff":"#111"};text-shadow:0 0 3px #000a">${GLYPH[t]}</span>`).join("");
-  return glyphs + (diff>0?`<span class="diff">+${Math.round(diff/100)}</span>`:"");
+ const mine = S.players[color].captured.slice().sort((a,b)=>VALUE[b]-VALUE[a]);
+ const enemy = color==="w"?"b":"w";
+ const diff = mine.reduce((s,t)=>s+VALUE[t],0) - S.players[enemy].captured.reduce((s,t)=>s+VALUE[t],0);
+ const glyphs = mine.map(t=>`<span style="color:${enemy==="w"?"#fff":"#111"};text-shadow:0 0 3px #000a">${GLYPH[t]}</span>`).join("");
+ return glyphs + (diff>0?`<span class="diff">+${Math.round(diff/100)}</span>`:"");
 }
 function playerBar(color){
-  const isAI = mode==="ai" && color==="b";
-  const name = (color==="w"?"백":"흑") + (isAI?" · AI":"");
-  const turnMark = !S.winner && S.turn===color ? " ● 차례" : "";
-  return `<div class="avatar">${color==="w"?"♔":"♚"}</div>
-    <div><div class="who">${name}${turnMark}</div><div class="sub">손패 ${S.players[color].hand.length}장 · 덱 ${S.players[color].deck.length}장</div></div>
-    <div class="captured">${capturedHtml(color)}</div>`;
+ const isAI = mode==="ai" && color==="b";
+ const name = (color==="w"?"백":"흑") + (isAI?" · AI":"");
+ const turnMark = !S.winner && S.turn===color ? " ● 차례" : "";
+ return `<div class="avatar">${color==="w"?"♔":"♚"}</div>
+ <div><div class="who">${name}${turnMark}</div><div class="sub">손패 ${S.players[color].hand.length}장 · 덱 ${S.players[color].deck.length}장</div></div>
+ <div class="captured">${capturedHtml(color)}</div>`;
 }
 function currentTargets(){
-  if(selCard<0 || !selSq) return [];
-  const card = S.players[S.turn].hand[selCard]; if(!card) return [];
-  return legalTargets(S.board, selSq[0], selSq[1], card);
+ if(selCard<0 || !selSq) return [];
+ const card = S.players[S.turn].hand[selCard]; if(!card) return [];
+ return legalTargets(S.board, selSq[0], selSq[1], card);
 }
 function render(){
-  const topColor = flipped ? "w" : "b", bottomColor = flipped ? "b" : "w";
-  $("bar-top").innerHTML = playerBar(topColor);
-  $("bar-bottom").innerHTML = playerBar(bottomColor);
-  const targets = currentTargets();
-  const targetSet = new Set(targets.map(([r,c])=>r+","+c));
-  const selPiece = selSq ? S.board[selSq[0]][selSq[1]] : null;
-  const selCardType = selCard>=0 ? S.players[S.turn].hand[selCard] : null;
-  const syn = selPiece && selCardType && isSynergy(selCardType, selPiece.t);
-  let html = "";
-  const rows = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-  const cols = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-  for(const r of rows) for(const c of cols){
-    const p = S.board[r][c];
-    const dark = (r+c)%2===1;
-    const cls = ["sq", dark?"dark":""];
-    if(selSq && selSq[0]===r && selSq[1]===c) cls.push("sel");
-    if(S.lastMove && ((S.lastMove.from[0]===r&&S.lastMove.from[1]===c)||(S.lastMove.to[0]===r&&S.lastMove.to[1]===c))) cls.push("last");
-    if(targetSet.has(r+","+c)){ cls.push(p?"capture":"target"); if(syn) cls.push("synergy-target"); }
-    const coord = (c===cols[0]?`<span class="coord rank">${8-r}</span>`:"") + (r===rows[7]?`<span class="coord file">${"abcdefgh"[c]}</span>`:"");
-    html += `<button type="button" class="${cls.join(" ")}" data-r="${r}" data-c="${c}" role="gridcell" aria-label="${sqName(r,c)}${p?" "+(p.c==="w"?"백":"흑")+" "+NAME[p.t]:""}">${coord}${p?`<span class="piece ${p.c}">${GLYPH[p.t]}</span>`:""}</button>`;
-  }
-  $("board").innerHTML = html;
-  document.querySelectorAll(".sq").forEach(el => el.addEventListener("click", () => onSquare(+el.dataset.r, +el.dataset.c)));
+ const topColor = flipped ? "w" : "b", bottomColor = flipped ? "b" : "w";
+ $("bar-top").innerHTML = playerBar(topColor);
+ $("bar-bottom").innerHTML = playerBar(bottomColor);
+ const targets = currentTargets();
+ const targetSet = new Set(targets.map(([r,c])=>r+","+c));
+ const selPiece = selSq ? S.board[selSq[0]][selSq[1]] : null;
+ const selCardType = selCard>=0 ? S.players[S.turn].hand[selCard] : null;
+ const syn = selPiece && selCardType && isSynergy(selCardType, selPiece.t);
+ let html = "";
+ const rows = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+ const cols = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+ for(const r of rows) for(const c of cols){
+ const p = S.board[r][c];
+ const dark = (r+c)%2===1;
+ const cls = ["sq", dark?"dark":""];
+ if(selSq && selSq[0]===r && selSq[1]===c) cls.push("sel");
+ if(S.lastMove && ((S.lastMove.from[0]===r&&S.lastMove.from[1]===c)||(S.lastMove.to[0]===r&&S.lastMove.to[1]===c))) cls.push("last");
+ if(targetSet.has(r+","+c)){ cls.push(p?"capture":"target"); if(syn) cls.push("synergy-target"); }
+ const coord = (c===cols[0]?`<span class="coord rank">${8-r}</span>`:"") + (r===rows[7]?`<span class="coord file">${"abcdefgh"[c]}</span>`:"");
+ html += `<button type="button" class="${cls.join(" ")}" data-r="${r}" data-c="${c}" role="gridcell" aria-label="${sqName(r,c)}${p?" "+(p.c==="w"?"백":"흑")+" "+NAME[p.t]:""}">${coord}${p?`<span class="piece ${p.c}">${GLYPH[p.t]}</span>`:""}</button>`;
+ }
+ $("board").innerHTML = html;
+ document.querySelectorAll(".sq").forEach(el =>el.addEventListener("click", () =>onSquare(+el.dataset.r, +el.dataset.c)));
 
-  // status + hint
-  const humanTurn = !S.winner && (mode==="2p" || S.turn==="w");
-  if(S.winner){
-    $("status").textContent = `👑 ${S.winner==="w"?"백":"흑"} 승리!`;
-    $("hint").textContent = "다시 시작 버튼으로 새 대국을 시작하세요.";
-  } else {
-    $("status").innerHTML = `${S.turn==="w"?"백":"흑"} 차례 <span class="moves">${"●".repeat(S.movesLeft)}${"○".repeat(MOVES_PER_TURN-S.movesLeft)}</span> <span style="color:var(--muted);font-size:14px">${S.turnNo}번째 턴</span>`;
-    $("hint").textContent = aiBusy ? "AI가 생각 중이에요…"
-      : selCard<0 && !selSq ? "카드와 움직일 기물을 고르세요. 카드 행마와 기물이 일치하면 시너지!"
-      : selCard<0 ? "이제 쓸 카드를 고르세요."
-      : !selSq ? "이 카드로 움직일 자기 기물을 고르세요."
-      : targets.length ? (syn ? "✨ 시너지 이동! 표시된 칸을 누르면 보너스 카드를 얻어요." : "표시된 칸을 눌러 이동하세요.")
-      : "이 카드로는 이 기물이 움직일 수 없어요. 다른 카드나 기물을 고르세요.";
-  }
-  const P = S.players[S.turn];
-  $("deck-info").innerHTML =
-    `<span>🂠 내 덱 <b>${P.deck.length}</b>장</span><span>버린 카드 <b>${P.discard.length}</b>장</span>` +
-    `<span>상대 손패 <b>${S.players[S.turn==="w"?"b":"w"].hand.length}</b>장</span>` +
-    (S.synergyThisTurn?`<span>✨ 이번 차례 시너지 <b>${S.synergyThisTurn}</b>회</span>`:"");
-  $("hand-title").textContent = mode==="ai" ? (S.turn==="w"?"내 손패":"AI 손패") : `${S.turn==="w"?"백":"흑"} 손패`;
-  $("hand-count").textContent = `${P.hand.length}장 / 최대 ${HAND_MAX}장`;
-  const hideHand = mode==="ai" && S.turn==="b";
-  $("hand").innerHTML = P.hand.map((card,i) => hideHand
-    ? `<div class="card back" aria-label="AI 카드">♞</div>`
-    : `<button type="button" class="card${i===selCard?" sel":""}" data-type="${card}" data-i="${i}" ${humanTurn?"":"disabled"}>
-         <span class="rarity">${RARITY[card]}</span>
-         <div class="icon">${card==="u"?"🦄":GLYPH[card]}</div>
-         <div class="name">${NAME[card]} 행마</div>
-         <div class="desc">${CARD_DESC[card]}</div>
-       </button>`).join("");
-  document.querySelectorAll(".card[data-i]").forEach(el => el.addEventListener("click", () => {
-    const i = +el.dataset.i;
-    selCard = selCard===i ? -1 : i;
-    render();
-  }));
-  $("pass").disabled = !(humanTurn && !aiBusy && !anyLegalMove(S.turn));
-  $("mode-ai").className = "btn" + (mode==="ai"?" active":" secondary");
-  $("mode-2p").className = "btn" + (mode==="2p"?" active":" secondary");
+ // status + hint
+ const humanTurn = !S.winner && (mode==="2p" || S.turn==="w");
+ if(S.winner){
+ $("status").textContent = ` ${S.winner==="w"?"백":"흑"} 승리!`;
+ $("hint").textContent = "다시 시작 버튼으로 새 대국을 시작하세요.";
+ } else {
+ $("status").innerHTML = `${S.turn==="w"?"백":"흑"} 차례 <span class="moves">${"●".repeat(S.movesLeft)}${"○".repeat(MOVES_PER_TURN-S.movesLeft)}</span> <span style="color:var(--muted);font-size:14px">${S.turnNo}번째 턴</span>`;
+ $("hint").textContent = aiBusy ? "AI가 생각 중이에요…"
+ : selCard<0 && !selSq ? "카드와 움직일 기물을 고르세요. 카드 행마와 기물이 일치하면 시너지!"
+ : selCard<0 ? "이제 쓸 카드를 고르세요."
+ : !selSq ? "이 카드로 움직일 자기 기물을 고르세요."
+ : targets.length ? (syn ? " 시너지 이동! 표시된 칸을 누르면 보너스 카드를 얻어요." : "표시된 칸을 눌러 이동하세요.")
+ : "이 카드로는 이 기물이 움직일 수 없어요. 다른 카드나 기물을 고르세요.";
+ }
+ const P = S.players[S.turn];
+ $("deck-info").innerHTML =
+ `<span>내 덱 <b>${P.deck.length}</b>장</span><span>버린 카드 <b>${P.discard.length}</b>장</span>` +
+ `<span>상대 손패 <b>${S.players[S.turn==="w"?"b":"w"].hand.length}</b>장</span>` +
+ (S.synergyThisTurn?`<span>이번 차례 시너지 <b>${S.synergyThisTurn}</b>회</span>`:"");
+ $("hand-title").textContent = mode==="ai" ? (S.turn==="w"?"내 손패":"AI 손패") : `${S.turn==="w"?"백":"흑"} 손패`;
+ $("hand-count").textContent = `${P.hand.length}장 / 최대 ${HAND_MAX}장`;
+ const hideHand = mode==="ai" && S.turn==="b";
+ $("hand").innerHTML = P.hand.map((card,i) =>hideHand
+ ? `<div class="card back" aria-label="AI 카드">♞</div>`
+ : `<button type="button" class="card${i===selCard?" sel":""}" data-type="${card}" data-i="${i}" ${humanTurn?"":"disabled"}>
+ <span class="rarity">${RARITY[card]}</span>
+ <div class="icon">${card==="u"?"✦":GLYPH[card]}</div>
+ <div class="name">${NAME[card]} 행마</div>
+ <div class="desc">${CARD_DESC[card]}</div>
+ </button>`).join("");
+ document.querySelectorAll(".card[data-i]").forEach(el =>el.addEventListener("click", () => {
+ const i = +el.dataset.i;
+ selCard = selCard===i ? -1 : i;
+ render();
+ }));
+ $("pass").disabled = !(humanTurn && !aiBusy && !anyLegalMove(S.turn));
+ $("mode-ai").className = "btn" + (mode==="ai"?" active":" secondary");
+ $("mode-2p").className = "btn" + (mode==="2p"?" active":" secondary");
 }
 function onSquare(r,c){
-  if(S.winner || aiBusy) return;
-  if(mode==="ai" && S.turn!=="w") return;
-  const p = S.board[r][c];
-  const targets = currentTargets();
-  if(selCard>=0 && selSq && targets.some(([tr,tc])=>tr===r&&tc===c)){
-    const res = applyMove(S.turn, selCard, selSq, [r,c]);
-    if(res){ endMove(); return; }
-  }
-  if(p && p.c===S.turn){
-    selSq = (selSq && selSq[0]===r && selSq[1]===c) ? null : [r,c];
-    render();
-  }
+ if(S.winner || aiBusy) return;
+ if(mode==="ai" && S.turn!=="w") return;
+ const p = S.board[r][c];
+ const targets = currentTargets();
+ if(selCard>=0 && selSq && targets.some(([tr,tc])=>tr===r&&tc===c)){
+ const res = applyMove(S.turn, selCard, selSq, [r,c]);
+ if(res){ endMove(); return; }
+ }
+ if(p && p.c===S.turn){
+ selSq = (selSq && selSq[0]===r && selSq[1]===c) ? null : [r,c];
+ render();
+ }
 }
 $("restart").addEventListener("click", newGame);
 $("flip").addEventListener("click", () => { flipped=!flipped; render(); });
