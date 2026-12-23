@@ -998,6 +998,7 @@ function cardDraw(st, color, n) {
 function cardTargets(st, r, c, card) {
   const piece = st.board[r] && st.board[r][c];
   if (!piece) return [];
+  if (card !== "u" && card !== piece.t) return []; // 카드는 같은 기물에만 사용 가능 (유니콘 제외)
   const out = [];
   const inB = (rr, cc) => rr >= 0 && rr < 8 && cc >= 0 && cc < 8;
   const push = (rr, cc) => {
@@ -1065,7 +1066,7 @@ function cardFinishTurn(st) {
   const color = st.turn;
   const bonus = Math.min(st.synergyThisTurn, 1);
   const drawn = cardDraw(st, color, st.usedThisTurn + bonus);
-  if (drawn) st.log.push(`${color === "w" ? "백" : "흑"} 카드 ${drawn}장 뽑음${bonus ? ` (시너지 보너스 ${bonus}장 포함)` : ""}.`);
+  if (drawn) st.log.push(`${color === "w" ? "백" : "흑"} 카드 ${drawn}장 뽑음${bonus ? ` (잡기 보너스 ${bonus}장 포함)` : ""}.`);
   st.turn = color === "w" ? "b" : "w";
   st.movesLeft = 2; st.usedThisTurn = 0; st.synergyThisTurn = 0;
   if (st.turn === "w") st.turnNo++;
@@ -1082,7 +1083,7 @@ function cardApplyMove(st, color, card, from, to) {
   if (!piece || piece.c !== color) return "자기 기물만 움직일 수 있어요.";
   if (!cardTargets(st, r, c, card).some(([rr, cc]) => rr === tr && cc === tc)) return "그 카드로는 거기로 움직일 수 없어요.";
   const captured = st.board[tr][tc];
-  const synergy = card === "u" || card === piece.t;
+  const synergy = !!captured; // 잡기 보너스
   const home = color === "w" ? 7 : 0;
   const castling = card === "k" && piece.t === "k" && r === home && c === 4 && tr === home && Math.abs(tc - c) === 2;
   P.hand.splice(idx, 1); P.discard.push(card);
@@ -1105,7 +1106,7 @@ function cardApplyMove(st, color, card, from, to) {
   st.lastMove = { from, to };
   const who = color === "w" ? "백" : "흑";
   st.log.push(`${who} · ${CARD_NAME[card]} 카드로 ${CARD_NAME[piece.t]} ${cardSq(r, c)}${captured ? "×" : "→"}${cardSq(tr, tc)}` +
-    (castling ? " 캐슬링!" : "") + (captured ? ` (${CARD_NAME[captured.t]} 잡음)` : "") + (promoted ? " 퀸 승격!" : "") + (synergy ? " 시너지!" : ""));
+    (castling ? " 캐슬링!" : "") + (captured ? ` (${CARD_NAME[captured.t]} 잡음)` : "") + (promoted ? " 퀸 승격!" : "") + (synergy ? " 잡기 보너스!" : ""));
   if (synergy) st.synergyThisTurn++;
   if (captured && captured.t === "k") {
     st.winner = color; st.winReason = "king";

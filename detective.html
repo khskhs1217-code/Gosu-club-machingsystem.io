@@ -94,6 +94,16 @@ details.rules b{color:var(--ink)}
 @media (max-width:720px){.scorebar{grid-template-columns:repeat(2,1fr)}.choices{grid-template-columns:1fr}.level{margin-left:0;text-align:left}.btn{width:100%}}
 html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--ink:#e8ede9;--muted:#a7b3aa;--green:#3f9e63;--green-dark:#7fc79a;--tint:#243028;--line:#333d35}
 html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
+html[data-theme="dark"] .context{background:#171c18;color:var(--muted)}
+html[data-theme="dark"] .clue{background:#171c18}
+html[data-theme="dark"] .choice{background:#171c18;color:var(--ink)}
+html[data-theme="dark"] .choice.sel[data-v="cheat"]{background:#3a2321}
+html[data-theme="dark"] .choice.sel[data-v="unknown"]{background:#38301d}
+html[data-theme="dark"] .btn.secondary{background:#171c18;color:var(--ink)}
+html[data-theme="dark"] .result.wrong{background:#3a2321}
+html[data-theme="dark"] .bar{background:#2c352e}
+img{max-width:100%}
+@media(max-width:640px){.wrap{width:calc(100% - 24px)}.nav{gap:8px}.nav-links a{padding:7px 8px}}
 .theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer;font:inherit;font-size:14px}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>

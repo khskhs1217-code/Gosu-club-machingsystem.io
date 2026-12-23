@@ -68,6 +68,16 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;text-align:center;co
 .auth-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-box .who{font-weight:800}
 .progress{height:10px;background:#e6ebe7;border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green)}
 .video{aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000}
+.video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.video-card{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.video-card:hover{border-color:var(--green)}
+.video-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--tint)}
+.video-card .vt{padding:9px 11px}
+.video-card .vt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.35}
+.video-card .vt span{display:block;color:var(--muted);font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+img{max-width:100%}
+.card{overflow-x:auto}
+@media(max-width:640px){.wrap{width:calc(100% - 24px)}.card{padding:16px 14px}.nav{gap:8px}.nav-links a{padding:7px 8px}}
 .chips{display:flex;gap:5px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-weight:800;font-size:13px;color:#fff}
 .chip.w{background:var(--green)}.chip.d{background:#8a958d}.chip.l{background:#b0483e}
 .scorebar{height:9px;background:#e6ebe7;border-radius:999px;overflow:hidden;min-width:70px}.scorebar i{display:block;height:100%;background:var(--green)}
@@ -156,7 +166,7 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 <div id="explorer"></div>
 </div></div>
 <h3>유튜브 강의</h3><p class="small">오프닝별 유명 유튜버 강의예요. 영상은 유튜브에서 재생됩니다.</p>
-<div class="grid" id="videoGrid"></div>
+<div class="video-grid" id="videoGrid"></div>
 </div></section>
 
 <section class="panel" id="panel-train"><div class="card">
@@ -166,7 +176,8 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 <option value="">전체</option><option value="mate">메이트</option><option value="fork">포크</option><option value="pin">핀</option>
 <option value="endgame">엔드게임</option><option value="sacrifice">희생</option><option value="advantage">우세</option><option value="crushing">압도</option></select></div>
 <div><label>모드</label><select id="pMode"><option value="normal">일반 퍼즐</option><option value="blind">블라인드 퍼즐</option><option value="attack">퍼즐 어택 (3분)</option><option value="visual">시각화 트레이닝</option><option value="coord">좌표 훈련</option><option value="endgame">엔드게임 연습</option></select></div></div>
-<div class="btn-row"><button class="btn" id="pNext">다음 퍼즐</button><button class="btn ghost" id="pHint">힌트</button><button class="btn ghost" id="pShow">정답 보기</button></div>
+<div class="btn-row"><button class="btn" id="pNext">다음 퍼즐</button><button class="btn ghost" id="pRestart">같은 과제 다시</button><button class="btn ghost" id="pHint">힌트</button><button class="btn ghost" id="pShow">정답 보기</button></div>
+<div><label>승격 기물</label><select id="pPromo"><option value="q">퀸</option><option value="r">룩</option><option value="b">비숍</option><option value="n">나이트</option></select></div>
 <p id="pInfo" class="small"></p>
 <h3>내 퍼즐 기록</h3><div id="pStats"></div>
 <h3>퍼즐 랭킹</h3><p class="small">이 브라우저 기록 기준이에요. 클럽 랭킹은 매칭 시스템과 공지에서 확인하세요.</p><div id="pRank"></div>
@@ -612,6 +623,20 @@ const LESSONS=[
  {name:"퀸즈 갬빗",desc:"c4 폰을 내주고 중앙을 차지하는 고전 오프닝입니다.",color:"w",moves:["d4","d5","c4","e6","Nc3","Nf6","Bg5","Be7","e3","O-O","Nf3","h6","Bh4","b6"]},
  {name:"이탈리안 게임",desc:"Bc4로 f7을 노리는 빠른 전개 오프닝입니다.",color:"w",moves:["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d3","a6","O-O","Ba7"]},
  {name:"킹스 인디언 디펜스",desc:"중앙을 내주고 피앙케토로 반격하는 역동적인 방어입니다.",color:"b",moves:["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2","e5"]},
+ {name:"루이 로페즈",desc:"Bb5로 e5 폰을 압박하는 고전 오프닝입니다.",color:"w",moves:["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7","Re1","b5","Bb3","d6","c3","O-O"]},
+ {name:"프렌치 디펜스",desc:"e6와 d5로 중앙을 막고 반격을 노립니다.",color:"b",moves:["e4","e6","d4","d5","Nc3","Nf6","e5","Nfd7","f4","c5","Nf3","Nc6","Be3","Qb6"]},
+ {name:"스칸디나비안 디펜스",desc:"d5로 바로 중앙에 도전합니다.",color:"b",moves:["e4","d5","exd5","Qxd5","Nc3","Qa5","d4","Nf6","Nf3","c6","Bc4","Bf5","Bd2","e6"]},
+ {name:"페트로프 디펜스",desc:"e5에 Nf6로 맞서는 단단한 방어입니다.",color:"b",moves:["e4","e5","Nf3","Nf6","Nxe5","d6","Nf3","Nxe4","d4","d5","Bd3","Nc6","O-O","Be7"]},
+ {name:"잉글리시 오프닝",desc:"c4로 측면에서 중앙을 압박합니다.",color:"w",moves:["c4","e5","Nc3","Nf6","g3","d5","cxd5","Nxd5","Bg2","Nb6","Nf3","Nc6","O-O","Be7"]},
+ {name:"슬라브 디펜스",desc:"c6로 d5 폰을 지키는 퀸즈 갬빗 방어입니다.",color:"b",moves:["d4","d5","c4","c6","Nf3","Nf6","Nc3","dxc4","a4","Bf5","e3","e6","Bxc4","Bb4"]},
+ {name:"비엔나 게임",desc:"Nc3로 시작해 f4 돌파를 노립니다.",color:"w",moves:["e4","e5","Nc3","Nf6","f4","d5","fxe5","Nxe4","Nf3","Be7","Qe2","Nxc3","dxc3","c5"]},
+ {name:"스코치 게임",desc:"d4로 중앙을 빨리 여는 오프닝입니다.",color:"w",moves:["e4","e5","Nf3","Nc6","d4","exd4","Nxd4","Nf6","Nc3","Bb4","Nxc6","bxc6","Bd3","d5"]},
+ {name:"더치 디펜스",desc:"f5로 e4 칸을 잡고 킹사이드 공격을 준비합니다.",color:"b",moves:["d4","f5","g3","Nf6","Bg2","e6","c4","d5","Nf3","c6","O-O","Bd6","b3","Qe7"]},
+ {name:"카탈란 오프닝",desc:"g3 피앙케토와 c4로 긴 대각선을 노립니다.",color:"w",moves:["d4","Nf6","c4","e6","g3","d5","Bg2","Be7","Nf3","O-O","O-O","dxc4","Qc2","a6"]},
+ {name:"님조 인디언",desc:"Bb4로 Nc3를 핀해 중앙을 통제합니다.",color:"b",moves:["d4","Nf6","c4","e6","Nc3","Bb4","e3","O-O","Bd3","d5","Nf3","c5","O-O","dxc4"]},
+ {name:"알레힌 디펜스",desc:"Nf6로 폰 전진을 유도해 약점을 노립니다.",color:"b",moves:["e4","Nf6","e5","Nd5","d4","d6","Nf3","dxe5","Nxe5","c6","Be2","Bf5","O-O","e6"]},
+ {name:"피르크 디펜스",desc:"중앙을 내주고 피앙케토로 반격합니다.",color:"b",moves:["e4","d6","d4","Nf6","Nc3","g6","Nf3","Bg7","Bc4","O-O","O-O","c6","a4","a5"]},
+ {name:"그륀펠트 디펜스",desc:"중앙을 내준 뒤 d5로 무너뜨립니다.",color:"b",moves:["d4","Nf6","c4","g6","Nc3","d5","cxd5","Nxd5","e4","Nxc3","bxc3","Bg7","Bc4","c5"]},
 ];
 const VIDEOS=[
  {opening:"시실리안 디펜스",channel:"GothamChess",title:"Play the Sicilian Defense like Beth Harmon",id:"65VWIFlc4C4"},
@@ -621,7 +646,7 @@ const VIDEOS=[
  {opening:"레티 오프닝",channel:"ChessMood",title:"Reti Opening: Explained by a Grandmaster",id:"gO277qxaRJ8"},
  {opening:"체크메이트 패턴",channel:"천명신화의 체스이야기",title:"[체스왕초보 탈출 강의 시리즈] 3강 체크메이트가 이루어지는 패턴을 익히자!",id:"MTSXM7Xazvc"},
 ];
-$("videoGrid").innerHTML=VIDEOS.map(v=>'<div class="mini"><span class="badge">'+esc(v.opening)+'</span><h3>'+esc(v.title)+'</h3><p>'+esc(v.channel)+'</p><div class="btn-row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'">유튜브에서 보기</a></div></div>').join("");
+$("videoGrid").innerHTML=VIDEOS.map(v=>'<a class="video-card" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'"><img loading="lazy" alt="" onerror="this.style.display='none'" src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg"><div class="vt"><b>'+esc(v.title)+'</b><span>'+esc(v.channel)+' · '+esc(v.opening)+'</span></div></a>').join("");
 let lChess=new Chess(),lIdx=0,lSel=null;
 $("lessonSel").innerHTML=LESSONS.map((l,i)=>'<option value="'+i+'">'+esc(l.name)+'</option>').join("");
 function lesson(){return LESSONS[+$("lessonSel").value];}
@@ -652,10 +677,14 @@ $("lessonHint").onclick=()=>{const L=lesson();if(lIdx<L.moves.length)$("lMsg").t
 // ---- training ----
 let puzzles=[],pCur=null,pChess=null,pIdx=0,pSel=null,pDone=false,attackEnd=0,coordTarget=null,visualTimer=null;
 const ENDGAMES=[
- {name:"룩 엔드게임",fen:"8/5k2/3p4/1p1Pp2p/pP2Pp1P/P4P1K/8/8 w - - 0 1"},
- {name:"퀸 대 폰",fen:"8/2P5/8/8/8/3k4/8/3K1Q2 w - - 0 1"},
- {name:"폰 엔드게임",fen:"8/8/4k3/8/3PK3/8/8/8 w - - 0 1"},
+ {name:"퀸 메이트 연습",goal:"win",desc:"킹과 퀸으로 체크메이트하세요.",fen:"8/8/8/8/8/3k4/8/3KQ3 w - - 0 1"},
+ {name:"룩 메이트 연습",goal:"win",desc:"킹과 룩으로 체크메이트하세요. 스테일메이트를 조심하세요.",fen:"8/8/8/8/8/3k4/8/3KR3 w - - 0 1"},
+ {name:"폰 승격 연습",goal:"win",desc:"폰을 승격시켜 이기세요.",fen:"8/8/4P3/8/8/3k4/8/3K4 w - - 0 1"},
+ {name:"룩 대 폰 승리",goal:"win",desc:"룩으로 폰을 막고 잡은 뒤 메이트하세요.",fen:"8/8/8/8/3p4/3k4/8/3K1R2 w - - 0 1"},
+ {name:"폰 엔딩 무승부 지키기",goal:"draw",desc:"이 폰 엔딩은 무승부가 목표예요. 지지 않게 지키세요.",fen:"8/8/4k3/8/3PK3/8/8/8 w - - 0 1"},
+ {name:"퀸 대 폰 무승부 지키기",goal:"draw",desc:"상대 퀸을 상대로 폰을 지켜 무승부를 만드세요.",fen:"8/2P5/8/8/8/8/3k4/3K1q2 w - - 0 1"},
 ];
+let pEndgame=null;
 async function loadPuzzles(){
  try{const r=await fetch("https://gosu-club-matching.khskhs1217.workers.dev/api/puzzles");
   const d=await r.json();puzzles=d.puzzles||[];}catch(e){puzzles=[];}
@@ -668,14 +697,16 @@ function renderPStats(){const s=pStats();
 function renderPuzzle(){
  if(!pChess)return;
  const mode=$("pMode").value;
- renderBoard($("pBoard"),pChess,{flip:pChess.turn()==="b"&&pIdx===0?true:(pCur&&pCur.flip),sel:pSel,hide:mode==="blind",
+ renderBoard($("pBoard"),pChess,{flip:mode==="endgame"?false:!!(pCur&&pCur.flip),sel:pSel,hide:mode==="blind",
   targets:pSel?pChess.moves({square:pSel,verbose:true}):[],onClick:sq=>{
    if(mode==="coord"){if(sq===coordTarget){$("pMsg").textContent="정답! "+sq;nextCoord();}else $("pMsg").textContent="아니에요. "+coordTarget+" 칸을 눌러 보세요.";return;}
    if(pDone)return;
    if(mode==="endgame"){
-    if(pSel){const m=pChess.move({from:pSel,to:sq,promotion:"q"});
-     if(m){pSel=null;renderPuzzle();setTimeout(()=>{const r=bestMove(pChess,3);if(r)pChess.move(r.move);renderPuzzle();},300);return;}}
-    const p=pChess.get(sq);pSel=p&&p.color==="w"?sq:null;renderPuzzle();return;
+    if(pSel){const m=pChess.move({from:pSel,to:sq,promotion:$("pPromo").value});
+     if(m){pSel=null;renderPuzzle();
+      if(checkEndgame())return;
+      setTimeout(()=>{if(pDone)return;const r=bestMove(pChess,3);if(r)pChess.move(r.move);renderPuzzle();checkEndgame();},300);return;}}
+    const p=pChess.get(sq);pSel=p&&p.color==="w"&&pChess.turn()==="w"?sq:null;renderPuzzle();return;
    }
    if(!pCur)return;
    if(pSel){const uci=pSel+sq;const want=pCur.solution[pIdx];
@@ -693,13 +724,34 @@ function renderPuzzle(){
   }});
  if(pCur)$("pInfo").innerHTML='<span class="badge">레이팅 '+(pCur.rating||"-")+'</span>'+(pCur.themes||[]).slice(0,4).map(t=>'<span class="badge">'+esc(t)+"</span>").join("");
 }
+function checkEndgame(){
+ if(!pChess||!pEndgame)return false;
+ const goal=pEndgame.goal;
+ if(pChess.in_checkmate()){
+  pDone=true;
+  const whiteWon=pChess.turn()==="b";
+  $("pMsg").textContent=whiteWon?"체크메이트! 백 승리예요. 과제 성공!":"체크메이트를 당했어요. 같은 과제 다시로 재도전해 보세요.";
+  return true;
+ }
+ if(pChess.in_stalemate()||pChess.in_draw()||pChess.insufficient_material()){
+  pDone=true;
+  $("pMsg").textContent=goal==="draw"?"무승부! 목표를 달성했어요.":"무승부가 됐어요. 이기는 과제였으니 다시 도전해 보세요.";
+  return true;
+ }
+ return false;
+}
+function startEndgame(e){
+ pEndgame=e;pChess=new Chess(e.fen);pCur=null;pDone=false;pSel=null;pIdx=0;
+ $("pMsg").textContent=e.name+" — "+e.desc+" (백으로 두세요)";
+ $("pInfo").innerHTML='<span class="badge">목표: '+(e.goal==="win"?"승리":"무승부")+'</span><span class="badge">백 차례</span>';
+ renderPuzzle();
+}
 function nextCoord(){coordTarget="abcdefgh"[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8));
  $("pMsg").textContent=coordTarget+" 칸을 눌러 보세요.";}
 async function nextPuzzle(){
  const mode=$("pMode").value;pDone=false;pSel=null;pIdx=0;
  if(mode==="coord"){pChess=new Chess();pCur=null;renderPuzzle();nextCoord();return;}
- if(mode==="endgame"){const e=ENDGAMES[Math.floor(Math.random()*ENDGAMES.length)];
-  pChess=new Chess(e.fen);pCur=null;$("pMsg").textContent=e.name+" — 백으로 이겨 보세요.";$("pInfo").textContent="";renderPuzzle();return;}
+ if(mode==="endgame"){startEndgame(ENDGAMES[Math.floor(Math.random()*ENDGAMES.length)]);return;}
  if(!puzzles.length)await loadPuzzles();
  const theme=$("pTheme").value;
  let pool=theme?puzzles.filter(p=>(p.themes||[]).some(t=>t.toLowerCase().includes(theme))):puzzles;
@@ -713,7 +765,8 @@ async function nextPuzzle(){
   visualTimer=setTimeout(()=>{renderBoard($("pBoard"),pChess,{flip:pCur.flip,hide:true,onClick:()=>{}});
    $("pMsg").textContent="기물을 가렸어요. 머릿속으로 계산해 보세요. 다음 퍼즐을 누르면 새局面이 나옵니다.";},5000);}
 }
-$("pNext").onclick=()=>{if($("pMode").value==="attack"&&!attackEnd)attackEnd=Date.now()+180000;nextPuzzle();};
+$("pNext").onclick=()=>{if($("pMode").value==="attack"&&!attackEnd)attackEnd=180000+Date.now();nextPuzzle();};
+$("pRestart").onclick=()=>{if($("pMode").value==="endgame"&&pEndgame)startEndgame(pEndgame);else nextPuzzle();};
 $("pMode").onchange=()=>{attackEnd=$("pMode").value==="attack"?Date.now()+180000:0;nextPuzzle();};
 $("pTheme").onchange=nextPuzzle;
 $("pHint").onclick=()=>{if(pCur&&pIdx<pCur.solution.length)$("pMsg").textContent="힌트: "+pCur.solution[pIdx].slice(0,2)+" 칸 기물을 보세요.";};
