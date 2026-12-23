@@ -1,10 +1,12 @@
-# 고수클럽 체스 친선 매칭
+# 고수 클럽 홈페이지와 체스 친선 매칭
 
-고수클럽 멤버를 위한 체스 친선 대국 매칭 사이트입니다.
-GitHub Pages 입구 페이지와, Muse에 의존하지 않는 독립 Cloudflare Worker 사이트 코드가 함께 들어 있습니다.
+체스닷컴 고수 클럽(오너 @ouverture-e, 설립 2025-08-17)의 홈페이지와, 멤버를 위한 체스 친선 대국 매칭 사이트입니다.
+GitHub Pages 홈페이지와, Muse에 의존하지 않는 독립 Cloudflare Worker 매칭 사이트 코드가 함께 들어 있습니다.
 
-- 독립 사이트: https://gosu-club-matching.khskhs1217.workers.dev/
-- GitHub 입구: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/
+- 클럽 홈페이지: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/
+- 매칭 시스템: https://gosu-club-matching.khskhs1217.workers.dev/
+- 행마법 카드 체스: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/game.html
+- 체스닷컴 클럽: https://www.chess.com/clubs/about/gosu-keulreob
 
 ## 기능
 
@@ -21,7 +23,8 @@ GitHub Pages 입구 페이지와, Muse에 의존하지 않는 독립 Cloudflare 
 
 - `src/worker.js` — Cloudflare Worker 하나로 UI와 API 제공
 - `migrations/0001_init.sql` — D1 데이터베이스 구조
-- `index.html` — GitHub Pages 입구 페이지
+- `index.html` — GitHub Pages 클럽 홈페이지 (매칭 시스템 버튼 포함)
+- `game.html` — 행마법 카드 체스 게임 (손패 5장, 2장 쓰고 2장 뽑기, 시너지 보너스, 유니콘 순간이동, AI/2인 대전)
 - `wrangler.toml` — Worker, D1, Workers AI, cron 설정
 
 ## 배포

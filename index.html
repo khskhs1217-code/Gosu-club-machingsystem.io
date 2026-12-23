@@ -3,37 +3,361 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>고수클럽 체스 친선 매칭</title>
-  <meta name="description" content="원하는 레이팅 조건과 특수 조건을 입력하면 조건이 맞는 고수클럽 멤버와 매칭해 드립니다.">
+  <title>고수 클럽 — GOSU CLUB</title>
+  <meta name="description" content="체스닷컴 고수 클럽 공식 홈페이지. 친선 매칭 시스템, 공지사항, 포럼, 회원 목표를 한곳에서 확인하세요.">
   <style>
-    :root { color-scheme: dark; --bg:#10131a; --card:#1a1f2b; --text:#f4f1e8; --muted:#b9bdc9; --accent:#e8c468; --accent-text:#211a08; }
-    * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(circle at top,#26314a 0,#10131a 55%); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
-    main { width:min(720px,100%); background:color-mix(in srgb,var(--card) 92%,transparent); border:1px solid #ffffff22; border-radius:24px; padding:clamp(28px,6vw,52px); box-shadow:0 24px 70px #0008; text-align:center; }
-    .piece { font-size:64px; line-height:1; color:var(--accent); }
-    h1 { margin:18px 0 12px; font-size:clamp(32px,7vw,52px); letter-spacing:-.04em; }
-    p { color:var(--muted); line-height:1.7; font-size:17px; }
-    ul { display:grid; gap:10px; margin:28px 0; padding:0; list-style:none; text-align:left; }
-    li { background:#ffffff0d; border:1px solid #ffffff14; border-radius:14px; padding:14px 16px; }
-    a.button { display:inline-block; margin-top:8px; padding:16px 28px; border-radius:999px; background:var(--accent); color:var(--accent-text); font-weight:800; font-size:18px; text-decoration:none; }
-    a.button:hover { filter:brightness(1.06); }
-    small { display:block; margin-top:20px; color:var(--muted); }
+    :root {
+      color-scheme: dark;
+      --bg: #050806;
+      --panel: #0b0f0d;
+      --card: #ffffff;
+      --ink: #0b0f0d;
+      --text: #f2fff9;
+      --muted: #a7b8b1;
+      --mint: #00ffd8;
+      --green: #10b981;
+      --green-dark: #059669;
+      --line: rgba(0, 255, 216, .45);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 480px at 50% -120px, rgba(0,255,216,.20), transparent 65%),
+        radial-gradient(700px 420px at 100% 30%, rgba(16,185,129,.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    a:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; border-radius: 8px; }
+    .wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(5,8,6,.86); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(0,255,216,.25);
+    }
+    .nav { display: flex; align-items: center; gap: 18px; padding: 14px 0; flex-wrap: wrap; }
+    .logo { font-weight: 900; letter-spacing: 1.5px; font-size: 19px; text-decoration: none; text-shadow: 0 0 12px rgba(0,255,216,.65); }
+    .logo span { color: var(--mint); }
+    .nav-links { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .nav-links a { text-decoration: none; font-size: 14px; font-weight: 700; color: var(--muted); padding: 8px 12px; border-radius: 999px; }
+    .nav-links a:hover { color: var(--text); background: rgba(0,255,216,.10); }
+    .nav-links a.nav-match {
+      color: var(--ink); background: linear-gradient(135deg, var(--mint), var(--green));
+      box-shadow: 0 0 18px rgba(0,255,216,.55); padding: 9px 18px;
+    }
+    .nav-links a.nav-match:hover { filter: brightness(1.12); color: var(--ink); }
+
+    .hero { position: relative; text-align: center; padding: clamp(56px, 10vw, 104px) 0 clamp(40px, 7vw, 72px); overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; inset: auto -10% -55% -10%; height: 320px;
+      background:
+        conic-gradient(rgba(0,255,216,.10) 25%, transparent 0 50%, rgba(0,255,216,.10) 0 75%, transparent 0);
+      background-size: 72px 72px;
+      transform: perspective(420px) rotateX(62deg);
+      mask-image: linear-gradient(to top, rgba(0,0,0,.8), transparent);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.8), transparent);
+      pointer-events: none;
+    }
+    .badge {
+      display: inline-block; padding: 7px 16px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--mint); font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+      background: rgba(0,255,216,.06); position: relative;
+    }
+    h1 {
+      margin: 22px 0 6px; font-size: clamp(52px, 11vw, 96px); line-height: 1.05; letter-spacing: .02em;
+      font-weight: 900; text-shadow: 0 0 26px rgba(0,255,216,.45); position: relative;
+    }
+    .hero .en { color: var(--mint); font-weight: 800; letter-spacing: 6px; font-size: clamp(13px, 2.6vw, 17px); text-transform: uppercase; position: relative; }
+    .hero p.lead { max-width: 640px; margin: 24px auto 0; color: var(--muted); font-size: clamp(16px, 2.6vw, 19px); position: relative; }
+    .hero p.lead strong { color: var(--text); }
+    .cta-row { margin-top: 36px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; position: relative; }
+    .btn-match {
+      display: inline-block; padding: 20px 44px; border-radius: 999px; text-decoration: none;
+      background: linear-gradient(135deg, var(--mint), var(--green)); color: var(--ink);
+      font-size: clamp(19px, 3.4vw, 24px); font-weight: 900; letter-spacing: .5px;
+      box-shadow: 0 0 34px rgba(0,255,216,.65), 0 14px 34px rgba(0,0,0,.45);
+      transition: transform .25s, filter .25s, box-shadow .25s;
+    }
+    .btn-match:hover { transform: scale(1.045); filter: brightness(1.13); box-shadow: 0 0 48px rgba(0,255,216,.9), 0 14px 34px rgba(0,0,0,.45); }
+    .btn-ghost {
+      display: inline-block; padding: 19px 32px; border-radius: 999px; text-decoration: none;
+      border: 1.5px solid var(--line); color: var(--text); font-size: 17px; font-weight: 800;
+      background: rgba(11,15,13,.7); transition: transform .25s, background .25s, border-color .25s;
+    }
+    .btn-ghost:hover { transform: scale(1.03); background: #12332d; border-color: #50ffa0; }
+    .hero .owner { margin-top: 30px; color: var(--muted); font-size: 14px; position: relative; }
+    .hero .owner b { color: var(--mint); }
+
+    section { padding: clamp(34px, 6vw, 58px) 0; }
+    .sec-head { text-align: center; margin-bottom: 30px; }
+    .sec-head .kicker { color: var(--mint); font-size: 12px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+    .sec-head h2 { margin: 8px 0 6px; font-size: clamp(28px, 5vw, 40px); font-weight: 900; letter-spacing: -.01em; }
+    .sec-head p { margin: 0 auto; max-width: 620px; color: var(--muted); }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .stat {
+      background: var(--card); color: var(--ink); border: 1px solid var(--mint); border-radius: var(--radius);
+      padding: 26px 18px; text-align: center; box-shadow: 0 0 18px rgba(0,255,216,.22);
+    }
+    .stat .num { font-size: clamp(30px, 5vw, 42px); font-weight: 900; color: var(--green-dark); line-height: 1.1; }
+    .stat .label { margin-top: 6px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #4a5568; text-transform: uppercase; }
+
+    .match-card {
+      background: linear-gradient(160deg, #0d1f1a, var(--panel) 55%);
+      border: 2px solid var(--mint); border-radius: 28px; padding: clamp(28px, 5vw, 48px);
+      box-shadow: 0 0 36px rgba(0,255,216,.30); text-align: center;
+    }
+    .match-card h2 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 40px); font-weight: 900; }
+    .match-card p { margin: 0 auto; max-width: 660px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 26px 0 32px; padding: 0; list-style: none; }
+    .chips li {
+      border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700;
+      background: rgba(0,255,216,.07); color: #d9fff4;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .link-card {
+      display: block; text-decoration: none; background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 24px 22px;
+      box-shadow: 0 0 14px rgba(0,255,216,.14);
+      transition: transform .25s, background .25s, border-color .25s, box-shadow .25s;
+    }
+    .link-card:hover { transform: translateY(-4px) scale(1.015); background: #12332d; border-color: #50ffa0; box-shadow: 0 0 24px rgba(80,255,160,.40); }
+    .link-card .icon { font-size: 30px; line-height: 1; }
+    .link-card h3 { margin: 14px 0 4px; font-size: 19px; font-weight: 900; }
+    .link-card .en { color: var(--mint); font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+    .link-card p { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; }
+
+    .milestone {
+      background: var(--card); color: var(--ink); border: 1px solid var(--mint); border-radius: 28px;
+      padding: clamp(26px, 5vw, 44px); box-shadow: 0 0 20px rgba(0,255,216,.22);
+    }
+    .milestone .now { text-align: center; font-size: clamp(17px, 3vw, 20px); font-weight: 800; }
+    .milestone .now b { color: var(--green-dark); font-size: 1.5em; }
+    .bar { height: 18px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 22px 0 8px; border: 1px solid #cbd5e0; }
+    .bar i { display: block; height: 100%; width: 66.7%; background: linear-gradient(90deg, var(--mint), var(--green)); border-radius: 999px; }
+    .bar-labels { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: #4a5568; }
+    .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 26px; padding: 0; list-style: none; }
+    .goals li {
+      text-align: center; border-radius: 16px; padding: 14px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800; font-size: 15px; background: var(--panel); color: #718096;
+    }
+    .goals li.done { color: #34d399; border: 1px solid rgba(52,211,153,.5); }
+    .goals li.next { color: var(--mint); border: 1.5px dashed var(--mint); }
+    .goals small { display: block; margin-top: 3px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+
+    .anthem {
+      background: var(--card); border: 1px solid var(--mint); border-radius: 28px;
+      padding: clamp(22px, 4vw, 36px); box-shadow: 0 0 20px rgba(0,255,216,.20); text-align: center;
+    }
+    .anthem .player { background: var(--panel); border: 1px solid var(--mint); border-radius: 18px; padding: 14px; box-shadow: inset 0 0 12px rgba(0,255,216,.2); }
+    .anthem iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; display: block; background: #000; }
+    .anthem .track { margin-top: 14px; color: var(--mint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; text-shadow: 0 0 6px rgba(0,255,216,.8); }
+
+    .join { text-align: center; }
+    .join .btn-match { font-size: clamp(18px, 3vw, 22px); padding: 18px 40px; }
+    footer { border-top: 1px solid rgba(0,255,216,.22); padding: 34px 0 44px; text-align: center; color: var(--muted); font-size: 14px; }
+    footer .terminal { color: #4a5568; font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-top: 14px; }
+    footer a { color: var(--mint); text-decoration: none; font-weight: 700; }
+
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 28px); }
+      .stats { grid-template-columns: 1fr; }
+      .nav { justify-content: center; }
+      .nav-links { margin-left: 0; justify-content: center; }
+      .btn-match, .btn-ghost { width: 100%; text-align: center; }
+      .cta-row { flex-direction: column; }
+    }
   </style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="#">♞ 고수 <span>클럽</span></a>
+      <nav class="nav-links" aria-label="주요 링크">
+        <a href="https://www.chess.com/club/gosu-keulreob/announcements">공지사항</a>
+        <a href="https://www.chess.com/clubs/forum/gosu-keulreob">포럼</a>
+        <a href="https://www.chess.com/clubs/members/gosu-keulreob">회원 목록</a>
+        <a href="game.html">🃏 카드 체스</a>
+        <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟️ 매칭 시스템</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <div class="piece" aria-hidden="true">♞</div>
-    <h1>고수클럽 체스 친선 매칭</h1>
-    <p>원하는 상대 레이팅과 특수 조건을 입력하세요.<br>조건이 서로 맞는 멤버끼리 자동으로 매칭해 드립니다.</p>
-    <ul>
-      <li>레이팅 조건 입력 — 예: 1800 미만, 1400–1800</li>
-      <li>특수 조건 입력 — 예: 시실리안 나이도프 연습</li>
-      <li>AI가 특수 조건이 실제로 맞는지 확인</li>
-      <li>매칭되면 양쪽에 알림</li>
-      <li>대기 신청과 확정 매칭의 취소 예약</li>
-    </ul>
-    <a class="button" href="https://gosu-club-matching.khskhs1217.workers.dev/?v=20261222c">매칭 시작하기</a>
-    <small>고수클럽 멤버 전용 친선 대국 매칭</small>
+    <div class="hero">
+      <div class="wrap">
+        <span class="badge">Est. Aug 17, 2025</span>
+        <h1>고수 클럽</h1>
+        <div class="en">Gosu Club</div>
+        <p class="lead">체스닷컴에서 모인 체스 클럽, <strong>고수 클럽</strong>입니다.<br>
+        원하는 상대와 조건이 맞는 친선 대국을 찾아 주는 매칭 시스템부터 공지, 포럼까지 한곳에서 만나 보세요.</p>
+        <div class="cta-row">
+          <a class="btn-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟️ 매칭 시스템 바로가기</a>
+          <a class="btn-ghost" href="game.html">🃏 행마법 카드 체스</a>
+          <a class="btn-ghost" href="https://www.chess.com/club/gosu-keulreob/join">🔗 클럽 가입하기</a>
+        </div>
+        <p class="owner">OWNER <b>@ouverture-e</b> · 회원 <b>200명</b> 달성</p>
+      </div>
+    </div>
+
+    <section aria-label="클럽 현황">
+      <div class="wrap stats">
+        <div class="stat"><div class="num">200+</div><div class="label">Members · 회원</div></div>
+        <div class="stat"><div class="num">2025.08.17</div><div class="label">Established · 설립</div></div>
+        <div class="stat"><div class="num">@ouverture-e</div><div class="label">Owner · 오너</div></div>
+      </div>
+    </section>
+
+    <section aria-label="매칭 시스템">
+      <div class="wrap">
+        <div class="match-card">
+          <h2>♟️ 친선 매칭 시스템</h2>
+          <p>원하는 상대 레이팅 조건과 특수 조건을 입력하면, AI가 조건의 의미를 확인해 서로 맞는 멤버끼리 자동으로 매칭해 드립니다. 매칭되면 양쪽에 알림이 가요.</p>
+          <ul class="chips">
+            <li>레이팅 조건 매칭</li>
+            <li>AI 특수 조건 확인</li>
+            <li>체스닷컴 본인 확인</li>
+            <li>시간 컨트롤별 레이팅</li>
+            <li>변형체스 매칭</li>
+            <li>대기 중 리체스 퍼즐</li>
+            <li>취소 예약</li>
+          </ul>
+          <a class="btn-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시작하기</a>
+        </div>
+      </div>
+    </section>
+
+
+    <section aria-label="행마법 카드 체스">
+      <div class="wrap">
+        <div class="match-card">
+          <h2>🃏 행마법 카드 체스</h2>
+          <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 클럽 전용 변형 체스입니다. 한 차례에 카드 2장을 써서 두 번 움직이고, 카드와 기물이 일치하면 시너지가 터져요. 유니콘 카드로 순간이동하고 상대 킹을 잡아 보세요.</p>
+          <ul class="chips">
+            <li>손패 5장 · 2장 쓰고 2장 뽑기</li>
+            <li>✨ 시너지 보너스</li>
+            <li>🦄 유니콘 순간이동</li>
+            <li>AI 대전 · 같은 기기 2인</li>
+          </ul>
+          <a class="btn-match" href="game.html">게임 플레이하기</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="핵심 링크">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Core Information</div>
+          <h2>📌 클럽 바로가기</h2>
+          <p>공지와 포럼 등 클럽 활동은 체스닷컴 클럽 페이지에서 이어집니다.</p>
+        </div>
+        <div class="grid">
+          <a class="link-card" href="https://www.chess.com/clubs/about/gosu-keulreob">
+            <div class="icon">ℹ️</div><h3>클럽에 대해</h3><div class="en">About</div>
+            <p>고수 클럽 소개와 기본 정보를 확인하세요.</p>
+          </a>
+          <a class="link-card" href="https://www.chess.com/club/gosu-keulreob/announcements">
+            <div class="icon">📢</div><h3>공지사항</h3><div class="en">News</div>
+            <p>클럽의 새 소식과 공지는 여기서 확인하세요.</p>
+          </a>
+          <a class="link-card" href="https://www.chess.com/clubs/forum/gosu-keulreob">
+            <div class="icon">💬</div><h3>포럼 디렉토리</h3><div class="en">Forums</div>
+            <p>멤버들과 이야기를 나누는 클럽 포럼입니다.</p>
+          </a>
+          <a class="link-card" href="https://www.chess.com/club/notes/gosu-keulreob">
+            <div class="icon">📝</div><h3>실시간 메모장</h3><div class="en">Notes</div>
+            <p>짧은 메모와 근황을 남기는 공간입니다.</p>
+          </a>
+          <a class="link-card" href="https://www.chess.com/clubs/members/gosu-keulreob">
+            <div class="icon">👥</div><h3>회원 목록</h3><div class="en">Members</div>
+            <p>함께하는 고수 클럽 멤버들을 만나 보세요.</p>
+          </a>
+          <a class="link-card" href="https://www.chess.com/ko/clubs/forum/view/keulreob-gyucig-18">
+            <div class="icon">📖</div><h3>클럽 규칙</h3><div class="en">Rules</div>
+            <p>즐거운 클럽 활동을 위한 규칙을 확인하세요.</p>
+          </a>
+          <a class="link-card" href="https://www.chess.com/ko/clubs/forum/view/keulreob-hongbo-poreom-3">
+            <div class="icon">📣</div><h3>홍보 포럼</h3><div class="en">Ad Forum</div>
+            <p>클럽 홍보와 소개 글을 올리는 포럼입니다.</p>
+          </a>
+          <a class="link-card" href="https://gosu-club-matching.khskhs1217.workers.dev/">
+            <div class="icon">♟️</div><h3>매칭 시스템</h3><div class="en">Matching</div>
+            <p>조건이 맞는 친선 대국 상대를 자동으로 찾아 드립니다.</p>
+          </a>
+          <a class="link-card" href="game.html">
+            <div class="icon">🃏</div><h3>행마법 카드 체스</h3><div class="en">Card Chess</div>
+            <p>행마법 카드와 시너지로 두는 클럽 전용 변형 체스 게임입니다.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="회원 목표">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Member Goals Milestones</div>
+          <h2>📊 회원 목표</h2>
+          <p>고수 클럽은 200명을 달성했어요. 다음 목표는 300명입니다.</p>
+        </div>
+        <div class="milestone">
+          <div class="now">현재 <b>200명</b> 달성 · 다음 목표 <b>300명</b></div>
+          <div class="bar" role="img" aria-label="회원 200명, 다음 목표 300명까지 약 67퍼센트"><i></i></div>
+          <div class="bar-labels"><span>200 달성</span><span>300 목표</span></div>
+          <ul class="goals">
+            <li class="done">🔓 10<small>Unlocked</small></li>
+            <li class="done">🔓 30<small>Unlocked</small></li>
+            <li class="done">🔓 50<small>Unlocked</small></li>
+            <li class="done">🔓 100<small>Unlocked</small></li>
+            <li class="done">🔓 200<small>Unlocked</small></li>
+            <li class="next">🎯 300<small>Next Goal</small></li>
+            <li>🔒 500<small>Locked</small></li>
+            <li>🔒 1000<small>Locked</small></li>
+            <li>🔒 1500<small>Locked</small></li>
+            <li>🔒 2000<small>Locked</small></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="클럽 앤섬">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Club Anthem Track</div>
+          <h2>🎵 클럽 앤섬</h2>
+        </div>
+        <div class="anthem">
+          <div class="player">
+            <iframe src="https://www.youtube.com/embed/qHDJSRlNhVs" title="The Weeknd - Blinding Lights" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            <div class="track">The specture</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="join" aria-label="클럽 가입">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">Join Us</div>
+          <h2>함께 두실래요?</h2>
+          <p>체스닷컴에서 고수 클럽에 가입하고 친선 매칭까지 바로 이용해 보세요.</p>
+        </div>
+        <a class="btn-match" href="https://www.chess.com/club/gosu-keulreob/join">🔗 고수 클럽 가입하기</a>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <div class="wrap">
+      <div>♞ 고수 클럽 · OWNER <a href="https://www.chess.com/member/ouverture-e">@ouverture-e</a> · EST AUG 17, 2025</div>
+      <div class="terminal">[ Network System Terminal // End ]</div>
+    </div>
+  </footer>
 </body>
 </html>
