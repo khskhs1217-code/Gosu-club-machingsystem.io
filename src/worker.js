@@ -61,6 +61,268 @@ function newVerifyCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   return "GOSU-" + [...bytes].map((b) => chars[b % chars.length]).join("");
 }
+// CHESS_ENGINE_START
+// Minimal legal chess engine shared by the Worker (server) and the page
+// (client). Lichess batch puzzles carry no FEN, only the source game PGN,
+// so the puzzle position is rebuilt by replaying the PGN with this engine.
+function chSqName(i) { return "abcdefgh"[i % 8] + (8 - Math.floor(i / 8)); }
+function chSqIdx(name) { return (8 - Number(name[1])) * 8 + "abcdefgh".indexOf(name[0]); }
+function chIsWhite(p) { return p && p === p.toUpperCase(); }
+function chParseFen(fen) {
+  const parts = String(fen || "").trim().split(/\s+/);
+  const rows = (parts[0] || "").split("/");
+  if (rows.length !== 8) return null;
+  const b = new Array(64).fill(null);
+  for (let r = 0; r < 8; r++) {
+    let f = 0;
+    for (const c of rows[r]) {
+      if (/\d/.test(c)) f += Number(c);
+      else { if (f > 7 || !"pnbrqkPNBRQK".includes(c)) return null; b[r * 8 + f] = c; f++; }
+    }
+    if (f !== 8) return null;
+  }
+  return {
+    b, turn: parts[1] === "b" ? "b" : "w",
+    castling: parts[2] && parts[2] !== "-" ? parts[2] : "",
+    ep: parts[3] && parts[3] !== "-" ? chSqIdx(parts[3]) : -1,
+    half: Number(parts[4]) || 0, full: Number(parts[5]) || 1,
+  };
+}
+function chFen(st) {
+  const rows = [];
+  for (let r = 0; r < 8; r++) {
+    let row = "", empty = 0;
+    for (let f = 0; f < 8; f++) {
+      const p = st.b[r * 8 + f];
+      if (!p) empty++;
+      else { if (empty) row += empty; empty = 0; row += p; }
+    }
+    if (empty) row += empty;
+    rows.push(row);
+  }
+  return rows.join("/") + " " + st.turn + " " + (st.castling || "-") + " " +
+    (st.ep >= 0 ? chSqName(st.ep) : "-") + " " + st.half + " " + st.full;
+}
+function chClone(st) { return { b: st.b.slice(), turn: st.turn, castling: st.castling, ep: st.ep, half: st.half, full: st.full }; }
+function chAttacked(st, sq, byWhite) {
+  const r = Math.floor(sq / 8), f = sq % 8, b = st.b;
+  const pawn = byWhite ? "P" : "p";
+  const pr = byWhite ? r + 1 : r - 1;
+  if (pr >= 0 && pr < 8) for (const df of [-1, 1]) {
+    const pf = f + df;
+    if (pf >= 0 && pf < 8 && b[pr * 8 + pf] === pawn) return true;
+  }
+  const knight = byWhite ? "N" : "n", king = byWhite ? "K" : "k";
+  for (const [dr, df] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+    const nr = r + dr, nf = f + df;
+    if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8 && b[nr * 8 + nf] === knight) return true;
+  }
+  for (let dr = -1; dr <= 1; dr++) for (let df = -1; df <= 1; df++) {
+    if (!dr && !df) continue;
+    const nr = r + dr, nf = f + df;
+    if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8 && b[nr * 8 + nf] === king) return true;
+  }
+  const slide = (dirs, types) => {
+    for (const [dr, df] of dirs) {
+      let nr = r + dr, nf = f + df;
+      while (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) {
+        const p = b[nr * 8 + nf];
+        if (p) { if (chIsWhite(p) === byWhite && types.includes(p.toLowerCase())) return true; break; }
+        nr += dr; nf += df;
+      }
+    }
+    return false;
+  };
+  return slide([[-1,0],[1,0],[0,-1],[0,1]], "rq") || slide([[-1,-1],[-1,1],[1,-1],[1,1]], "bq");
+}
+function chKingSq(st, white) { return st.b.indexOf(white ? "K" : "k"); }
+function chInCheck(st, white) { const k = chKingSq(st, white); return k >= 0 && chAttacked(st, k, !white); }
+function chPseudoMoves(st) {
+  const white = st.turn === "w", b = st.b, moves = [];
+  const own = (p) => p && chIsWhite(p) === white;
+  const foe = (p) => p && chIsWhite(p) !== white;
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if (!own(p)) continue;
+    const r = Math.floor(i / 8), f = i % 8, t = p.toLowerCase();
+    const add = (to, extra) => moves.push(Object.assign({ from: i, to, piece: p, capture: !!b[to] }, extra || {}));
+    if (t === "p") {
+      const dir = white ? -1 : 1, startRow = white ? 6 : 1, promoRow = white ? 0 : 7;
+      const pushPawn = (to, capture) => {
+        if (Math.floor(to / 8) === promoRow) for (const pr of ["q", "r", "b", "n"]) add(to, { promo: pr, capture });
+        else add(to, { capture });
+      };
+      const one = i + dir * 8;
+      if (one >= 0 && one < 64 && !b[one]) {
+        pushPawn(one, false);
+        const two = i + dir * 16;
+        if (r === startRow && !b[two]) add(two, { double: true });
+      }
+      for (const df of [-1, 1]) {
+        const nf = f + df, nr = r + dir;
+        if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+        const to = nr * 8 + nf;
+        if (foe(b[to])) pushPawn(to, true);
+        else if (to === st.ep) add(to, { capture: true, ep: true });
+      }
+    } else if (t === "n" || t === "k") {
+      const deltas = t === "n"
+        ? [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+        : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for (const [dr, df] of deltas) {
+        const nr = r + dr, nf = f + df;
+        if (nr < 0 || nr > 7 || nf < 0 || nf > 7) continue;
+        const to = nr * 8 + nf;
+        if (!own(b[to])) add(to);
+      }
+      if (t === "k") {
+        const home = white ? 60 : 4;
+        if (i === home && !chInCheck(st, white)) {
+          const rook = white ? "R" : "r";
+          const tryCastle = (right, rookSq, emptySqs, transitSq, destSq, side) => {
+            if (!st.castling.includes(right) || b[rookSq] !== rook) return;
+            if (emptySqs.some((s) => b[s])) return;
+            if (chAttacked(st, transitSq, !white) || chAttacked(st, destSq, !white)) return;
+            add(destSq, { castle: side });
+          };
+          if (white) {
+            tryCastle("K", 63, [61, 62], 61, 62, "K");
+            tryCastle("Q", 56, [57, 58, 59], 59, 58, "Q");
+          } else {
+            tryCastle("k", 7, [5, 6], 5, 6, "k");
+            tryCastle("q", 0, [1, 2, 3], 3, 2, "q");
+          }
+        }
+      }
+    } else {
+      const dirs = t === "r" ? [[-1,0],[1,0],[0,-1],[0,1]]
+        : t === "b" ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+        : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for (const [dr, df] of dirs) {
+        let nr = r + dr, nf = f + df;
+        while (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) {
+          const to = nr * 8 + nf;
+          if (own(b[to])) break;
+          add(to);
+          if (foe(b[to])) break;
+          nr += dr; nf += df;
+        }
+      }
+    }
+  }
+  return moves;
+}
+function chApplyMove(st, m) {
+  const ns = chClone(st), white = st.turn === "w";
+  const piece = ns.b[m.from];
+  if (m.ep) ns.b[Math.floor(m.from / 8) * 8 + (m.to % 8)] = null;
+  ns.b[m.to] = m.promo ? (white ? m.promo.toUpperCase() : m.promo) : piece;
+  ns.b[m.from] = null;
+  if (m.castle) {
+    const row = white ? 56 : 0;
+    if (m.to % 8 === 6) { ns.b[row + 5] = ns.b[row + 7]; ns.b[row + 7] = null; }
+    else { ns.b[row + 3] = ns.b[row + 0]; ns.b[row + 0] = null; }
+  }
+  let rights = ns.castling;
+  const drop = (chars) => { for (const c of chars) rights = rights.replace(c, ""); };
+  if (piece === "K") drop("KQ");
+  if (piece === "k") drop("kq");
+  const rookRights = { 63: "K", 56: "Q", 7: "k", 0: "q" };
+  if (rookRights[m.from]) drop(rookRights[m.from]);
+  if (rookRights[m.to]) drop(rookRights[m.to]);
+  ns.castling = rights;
+  ns.ep = m.double ? (m.from + m.to) / 2 : -1;
+  ns.half = piece.toLowerCase() === "p" || m.capture ? 0 : st.half + 1;
+  ns.full = st.full + (white ? 0 : 1);
+  ns.turn = white ? "b" : "w";
+  return ns;
+}
+function chLegalMoves(st) {
+  const white = st.turn === "w";
+  return chPseudoMoves(st).filter((m) => !chInCheck(chApplyMove(st, m), white));
+}
+function chMoveUci(m) { return chSqName(m.from) + chSqName(m.to) + (m.promo || ""); }
+function chFindUci(st, uci) {
+  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci || "")) return null;
+  return chLegalMoves(st).find((m) => chMoveUci(m) === uci) || null;
+}
+function chSanToMove(st, sanRaw) {
+  let san = String(sanRaw || "").replace(/[!?]+$/, "").replace(/[+#]$/, "");
+  if (!san) return null;
+  const legal = chLegalMoves(st);
+  if (san === "O-O" || san === "0-0") return legal.find((m) => m.castle && m.to % 8 === 6) || null;
+  if (san === "O-O-O" || san === "0-0-0") return legal.find((m) => m.castle && m.to % 8 === 2) || null;
+  let promo = null;
+  const pm = san.match(/=([QRBN])$/);
+  if (pm) { promo = pm[1].toLowerCase(); san = san.slice(0, -2); }
+  else if (/[a-h][18][QRBN]$/.test(san)) { promo = san.slice(-1).toLowerCase(); san = san.slice(0, -1); }
+  const dm = san.match(/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])$/);
+  if (!dm) return null;
+  const type = (dm[1] || "P").toLowerCase(), disFile = dm[2], disRank = dm[3], capture = !!dm[4], dest = chSqIdx(dm[5]);
+  const hits = legal.filter((m) =>
+    m.piece.toLowerCase() === type && m.to === dest &&
+    (m.promo || null) === promo &&
+    (!disFile || m.from % 8 === "abcdefgh".indexOf(disFile)) &&
+    (!disRank || Math.floor(m.from / 8) === 8 - Number(disRank)) &&
+    (!!m.capture === capture || type === "p"));
+  return hits.length === 1 ? hits[0] : null;
+}
+function chReplayPgn(pgn) {
+  let text = String(pgn || "")
+    .replace(/\{[^}]*\}/g, " ")
+    .replace(/;[^\n]*/g, " ");
+  let prev;
+  do { prev = text; text = text.replace(/\([^()]*\)/g, " "); } while (text !== prev);
+  const tokens = text.split(/\s+/).filter((t) =>
+    t && !/^\d+\.(\.\.)?$/.test(t) && !/^\$\d+$/.test(t) &&
+    !["1-0", "0-1", "1/2-1/2", "*"].includes(t));
+  let st = chParseFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+  let lastMove = null;
+  for (const tok of tokens) {
+    const clean = tok.replace(/^\d+\.+/, "");
+    if (!clean) continue;
+    const m = chSanToMove(st, clean);
+    if (!m) return null;
+    lastMove = chMoveUci(m);
+    st = chApplyMove(st, m);
+  }
+  if (!lastMove) return null;
+  return { fen: chFen(st), lastMove };
+}
+function chNormalizePuzzle(item) {
+  const p = item && item.puzzle ? item.puzzle : item;
+  if (!p || !p.id || !Array.isArray(p.solution) || !p.solution.length) return null;
+  let fen = p.fen || null, lastMove = p.lastMove || null;
+  if (!fen) {
+    const game = item && item.game ? item.game : null;
+    if (!game || !game.pgn) return null;
+    const replayed = chReplayPgn(game.pgn);
+    if (!replayed) return null;
+    fen = replayed.fen;
+    lastMove = replayed.lastMove;
+  }
+  let st = chParseFen(fen);
+  if (!st) return null;
+  for (const uci of p.solution) {
+    const m = chFindUci(st, uci);
+    if (!m) return null;
+    st = chApplyMove(st, m);
+  }
+  return {
+    id: String(p.id), rating: p.rating || null,
+    themes: Array.isArray(p.themes) ? p.themes : [],
+    fen, solution: p.solution.slice(), lastMove,
+    url: "https://lichess.org/training/" + encodeURIComponent(p.id),
+  };
+}
+// CHESS_ENGINE_END
+
+const CHESS_ENGINE_SOURCE = [chSqName, chSqIdx, chIsWhite, chParseFen, chFen, chClone,
+  chAttacked, chKingSq, chInCheck, chPseudoMoves, chApplyMove, chLegalMoves, chMoveUci,
+  chFindUci, chSanToMove, chReplayPgn, chNormalizePuzzle].map((f) => f.toString()).join("\n");
+const PZ_EMPTY_BOARD = Array.from({ length: 64 }, (_, i) =>
+  '<div class="pzSq ' + (((i % 8) + Math.floor(i / 8)) % 2 === 0 ? "light" : "dark") + '" aria-hidden="true"></div>').join("");
+
 async function deviceTokenHash(request) {
   const t = request.headers.get("x-device-token") || "";
   return t ? sha256("device:" + t) : "";
@@ -499,6 +761,34 @@ async function stateFor(env, me) {
   return out;
 }
 
+let puzzleCache = { at: 0, list: [] };
+// Real Lichess puzzles kept as a last-resort seed so the board always
+// renders even when the upstream API is rate-limiting this server.
+const PUZZLE_FALLBACK = [
+{"game":{"pgn":"d4 Nc6 Nf3 d6 g3 Bd7 Bg2 Nf6 c4 e5 O-O h5 Bg5 Be7 Nc3 Ng4 Bxe7 Qxe7 Nd5 Qd8 b4 h4 dxe5 Ncxe5 Nxe5 dxe5 h3 hxg3 fxg3 c6 hxg4 cxd5 Bxd5 Qg5 Bxf7+ Ke7 c5 Qe3+ Kg2 Bc6+ Bd5 Bxd5+ Qxd5"},"puzzle":{"id":"N8myE","rating":1502,"solution":["e3e2","f1f2","h8h2","g2h2","e2f2","d5g2","a8h8"],"themes":["endgame","attraction","deflection","veryLong","mateIn4","pin"]}},
+{"game":{"pgn":"d4 Nf6 Nf3 b6 e3 Bb7 Be2 e6 O-O d5 b3 Bd6 Bb2 Nbd7 Nbd2 O-O c4 Ne4 Rc1 f5 cxd5 exd5 Ne5 c5 f4 Ndf6 Nxe4 Nxe4 Bf3 Qe7 Qe2 a5 Rfd1 a4 dxc5 bxc5 bxa4 Rxa4 a3 c4 Bxe4 fxe4 Rb1 Bxa3 Bxa3 Rxa3 Rb6 Ba8 Rdb1 Qc5"},"puzzle":{"id":"MuV4H","rating":1546,"solution":["e5d7","c5e3","e2e3","a3e3","d7f8"],"themes":["crushing","fork","long","master","middlegame"]}},
+{"game":{"pgn":"e3 c5 c4 e6 Nc3 Nf6 d4 cxd4 exd4 d5 cxd5 exd5 Nf3 Nc6 Be2 Bb4 Bg5 Bxc3+ bxc3 O-O O-O Qd6 Re1 Ne4 Qb3 h6 Be3 b6 c4 dxc4 Bxc4 Na5 Qd3 Nf6 Ne5 Bb7 Bxh6 Be4 Qg3 Nh5 Nxf7 Qxg3 fxg3 Nxc4 Rxe4 Rxf7 Bg5 Nf6 Rf4 b5 Raf1 Raf8 a4 a6 axb5 axb5 Rf5 Nd6 R5f3 Nd5 Rxf7 Rxf7 Rxf7 Kxf7 Bd2 Ke6 Kf2 Ne4+ Ke2 Nxd2 Kxd2 Kf5 Kd3 g5 h3 g4 h4 b4 Kc4 Ke4 h5 Nf6 h6 b3 Kxb3 Kxd4 Kc2 Ke3 Kc3 Kf2 Kd4 Kxg3 Ke5 Nh7 Kf5 Kh4 Kg6 Ng5"},"puzzle":{"id":"qrBZO","rating":1308,"solution":["g2g3","h4g3","g6g5","g3f3","h6h7","g4g3","h7h8q"],"themes":["endgame","advancedPawn","crushing","promotion","knightEndgame","deflection","veryLong"]}},
+{"game":{"pgn":"e4 e6 Nf3 d5 exd5 exd5 d4 Nf6 c3 Bd6 Bd3 O-O O-O Bg4 h3 Bh5 Bg5 Nbd7 Nbd2 c5 dxc5 Nxc5 Bc2 Be7 Rc1 Qb6 Bxf6 Bxf6 Nb3 Ne4 Qxd5 Bxf3 Bxe4 Rad8 Qxb7"},"puzzle":{"id":"0t8F2","rating":1367,"solution":["b6b7","e4b7","f3b7"],"themes":["xRayAttack","advantage","short","middlegame"]}},
+{"game":{"pgn":"e4 c5 c3 e5 d4 cxd4 cxd4 d6 Nf3 Bg4 dxe5 Bxf3 gxf3 dxe5 Bb5+ Nc6 Qa4 Bb4+ Qxb4 Ne7 Nc3 O-O Bxc6 Nxc6 Qa4 Nd4 Qd1 Qf6 f4 exf4 Bxf4 Rad8 Qg4 h5 Qg5"},"puzzle":{"id":"1WMKY","rating":1503,"solution":["d4f3","e1e2","f3g5"],"themes":["short","crushing","fork","master","middlegame"]}}
+];
+async function puzzleCacheRead(env) {
+  if (puzzleCache.list.length) return puzzleCache;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS puzzle_cache (id INTEGER PRIMARY KEY CHECK (id = 1), at INTEGER NOT NULL, data TEXT NOT NULL)").run();
+    const row = await env.DB.prepare("SELECT at, data FROM puzzle_cache WHERE id = 1").first();
+    if (row) puzzleCache = { at: row.at, list: JSON.parse(row.data) };
+  } catch (e) {}
+  return puzzleCache;
+}
+async function puzzleCacheWrite(env, list) {
+  puzzleCache = { at: now(), list };
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS puzzle_cache (id INTEGER PRIMARY KEY CHECK (id = 1), at INTEGER NOT NULL, data TEXT NOT NULL)").run();
+    await env.DB.prepare("INSERT INTO puzzle_cache (id, at, data) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET at = excluded.at, data = excluded.data")
+      .bind(puzzleCache.at, JSON.stringify(list)).run();
+  } catch (e) {}
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   const method = request.method;
@@ -513,30 +803,32 @@ async function handleApi(request, env, url) {
   }
 
   if ((path === "/api/puzzles" || path === "/api/puzzle") && method === "GET") {
-    // Batch endpoint: one Lichess request yields up to 50 puzzles, so the
-    // client can queue them instead of hitting /api/puzzle/next (which is
-    // rate-limited per IP and quickly returns 429 from shared egress IPs).
-    try {
-      const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
-        headers: { "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; lichess puzzle)", "accept": "application/json" },
-      });
-      if (res.status === 429) return json({ error: "리체스 퍼즐 요청이 잠시 제한됐어요. 조금 뒤 다시 눌러 주세요." }, 429);
-      if (!res.ok) return json({ error: "리체스에서 퍼즐을 가져오지 못했어요. 다시 시도해 주세요." }, 502);
-      const d = await res.json();
-      const list = (Array.isArray(d && d.puzzles) ? d.puzzles : [])
-        .map((item) => (item && item.puzzle) || item)
-        .filter((pz) => pz && pz.id && pz.fen && Array.isArray(pz.solution) && pz.solution.length)
-        .map((pz) => ({
-          id: pz.id, rating: pz.rating || null, themes: Array.isArray(pz.themes) ? pz.themes : [],
-          fen: pz.fen, solution: pz.solution, lastMove: pz.lastMove || null,
-          url: "https://lichess.org/training/" + encodeURIComponent(pz.id),
-        }));
-      if (!list.length) return json({ error: "리체스 퍼즐 형식을 읽지 못했어요. 다시 시도해 주세요." }, 502);
-      if (path === "/api/puzzle") return json(list[Math.floor(Math.random() * list.length)]);
-      return json({ puzzles: list });
-    } catch (e) {
-      return json({ error: "리체스에 연결하지 못했어요. 다시 시도해 주세요." }, 502);
+    // Batch endpoint: one Lichess request yields up to 50 puzzles. Batch
+    // items carry no FEN, only the source game PGN, so positions are rebuilt
+    // by replaying the PGN (chNormalizePuzzle). The browser cannot call
+    // Lichess directly (no CORS), so this proxy caches in D1 and serves the
+    // last good batch (or a built-in seed) when upstream rate-limits us.
+    await puzzleCacheRead(env);
+    const fresh = puzzleCache.list.length && now() - puzzleCache.at < 10 * 60 * 1000;
+    if (!fresh) {
+      try {
+        const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
+          headers: { "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; lichess puzzle)", "accept": "application/json" },
+        });
+        if (res.ok) {
+          const d = await res.json();
+          const list = (Array.isArray(d && d.puzzles) ? d.puzzles : [])
+            .map((item) => chNormalizePuzzle(item)).filter(Boolean);
+          if (list.length) await puzzleCacheWrite(env, list);
+        }
+      } catch (e) { /* fall through to cache / seed below */ }
     }
+    const list = puzzleCache.list.length
+      ? puzzleCache.list
+      : PUZZLE_FALLBACK.map((item) => chNormalizePuzzle(item)).filter(Boolean);
+    if (!list.length) return json({ error: "리체스 퍼즐을 불러오지 못했어요. 다시 시도해 주세요." }, 502);
+    if (path === "/api/puzzle") return json(list[Math.floor(Math.random() * list.length)]);
+    return json({ puzzles: list, cached: fresh });
   }
 
   if (path.startsWith("/api/chess/") && method === "GET") {
@@ -781,7 +1073,7 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 .msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:7px 0;background:#ffffff12}.msg.mine{margin-left:auto;background:#e8c468;color:var(--dark)}
 .pzWrap{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.pzWrap{grid-template-columns:minmax(0,1fr)}}
 .pzBoardCol{min-width:0}.pzSide{min-width:0}.pzButtons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.pzButtons button{flex:0 1 auto}
-.pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:10px;overflow:hidden;border:3px solid #6f5138;box-shadow:0 10px 28px #00000055;touch-action:manipulation;background:#b58863}
+.pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:10px;overflow:hidden;border:3px solid #6f5138;box-shadow:0 10px 28px #00000055;touch-action:none;background:#b58863}
 .pzSq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;padding:0;border:0}
 .pzSq.light{background:#f0d9b5}.pzSq.dark{background:#b58863}
 .pzSq.last{background:#cdd26a}.pzSq.sel{background:#829769}.pzSq.hint{background:#7fa8c9}.pzSq.wrong{background:#e07a6a}
@@ -798,6 +1090,14 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 #pzInfo{margin-top:0;line-height:1.7;word-break:keep-all}#pzMsg{min-height:26px;margin:8px 0;font-weight:700;line-height:1.5}
 .pzPromoBtn{width:58px;height:58px;padding:4px}.pzPromoBtn img{width:100%;height:100%;display:block}
 @media(max-width:760px){.pzButtons button{flex:1 1 30%}.pzButtons .primary{flex:1 1 100%}}
+
+.pzSq{font:inherit;color:inherit}.pzSq:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;z-index:3}
+.pzTarget{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.pzTarget.move::after{content:"";width:30%;height:30%;border-radius:50%;background:#1a5c2e88}
+.pzTarget.capture::after{content:"";width:88%;height:88%;border-radius:50%;border:5px solid #1a5c2e99;box-sizing:border-box}
+#pzGhost{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:50}
+#pzGhost .pzPiece{width:100%;height:100%}
+.pzPromoBtn{position:relative}.pzPromoBtn .pzGlyph{font-size:34px}
 #notice{white-space:pre-wrap}.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.stats span{background:#ffffff10;border:1px solid var(--line);padding:7px 13px;border-radius:999px}
 </style></head><body><div class="wrap">
 <header><div class="piece">♞</div><h1>고수클럽 체스 친선 매칭</h1>
@@ -811,17 +1111,17 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 
 <section class="card"><h2>대기 중 퍼즐</h2>
 <div class="pzWrap">
-<div class="pzBoardCol"><div class="pzBoard" id="pzBoard" aria-label="체스 퍼즐 보드"></div><p class="small" id="pzTurn">퍼즐을 불러오는 중이에요…</p></div>
+<div class="pzBoardCol"><div class="pzBoard" id="pzBoard" aria-label="체스 퍼즐 보드">${PZ_EMPTY_BOARD}</div><div id="pzGhost" aria-hidden="true"></div><p class="small" id="pzTurn">퍼즐을 불러오는 중이에요…</p></div>
 <div class="pzSide">
 <p id="pzInfo" class="small">퍼즐을 불러오는 중이에요…</p>
 <p id="pzMsg"></p>
-<button class="primary" id="pzRetry" style="display:none;width:auto;padding:10px 22px;margin-top:0" onclick="loadPuzzle()">퍼즐 다시 불러오기</button>
+<button class="primary" id="pzRetry" style="display:none;width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">퍼즐 다시 불러오기</button>
 <div id="pzPromo" style="display:none;margin:8px 0"></div>
 <div class="pzButtons">
-<button class="ghost" onclick="pzHint()">힌트</button>
-<button class="ghost" onclick="pzShowSolution()">정답 보기</button>
-<button class="ghost" onclick="pzReset()">처음부터</button>
-<button class="primary" style="width:auto;padding:10px 22px;margin-top:0" onclick="loadPuzzle()">다음 퍼즐</button>
+<button class="ghost" onclick="if(window.pzHint)pzHint()">힌트</button>
+<button class="ghost" onclick="if(window.pzShowSolution)pzShowSolution()">정답 보기</button>
+<button class="ghost" onclick="if(window.pzReset)pzReset()">처음부터</button>
+<button class="primary" style="width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">다음 퍼즐</button>
 </div>
 <p class="small" id="pzStats"></p>
 <p class="small">퍼즐 출처: <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Lichess 퍼즐</a> · 기물을 눌러서(또는 끌어서) 움직이세요.</p>
@@ -860,6 +1160,9 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 </div>
 <p class="small" style="text-align:center">고수클럽 멤버 전용 친선 대국 매칭 · 신청 정보는 이 브라우저의 비밀 토큰으로 보호돼요.</p>
 </div>
+<script>
+setTimeout(function(){if(!window.__pzReady){var i=document.getElementById("pzInfo"),t=document.getElementById("pzTurn"),m=document.getElementById("pzMsg"),b=document.getElementById("pzRetry");if(i)i.textContent="퍼즐을 불러오지 못했어요.";if(t)t.textContent="퍼즐 보드를 불러오지 못했어요.";if(m)m.textContent="아래 버튼으로 다시 시도해 주세요. 계속 안 되면 페이지를 새로고침해 주세요.";if(b)b.style.display="inline-block"}},6000);
+</script>
 <script>
 var state={queue:[],activeMatches:[],stats:{},me:null,match:null,opponent:null,notifications:[],messages:[],record:null};
 var selectedTags={friendly:true};var targetId=null;var lastNotiCount=-1;
@@ -933,105 +1236,289 @@ async function refresh(){try{var c=cred();var url="/api/state?t="+Date.now()+(c?
  }catch(e){el("activeMatches").innerHTML="<p>진행 중 매칭을 불러오지 못했어요. 잠시 뒤 자동으로 다시 시도해요.</p>"}}
 async function heartbeat(){var c=cred();if(c&&state.me&&(state.me.status==="waiting"||state.me.status==="matched")){try{await fetch("/api/requests/"+c.requestId+"/heartbeat",{method:"POST",headers:headers(),body:"{}"})}catch(e){}}}
 
-var pz=null,pzBoard=[],pzTurn="w",pzStep=0,pzSel=null,pzLast=null,pzHintSq=null,pzWrongSq=null,pzDone=false,pzBusy=false,pzHintLevel=0,pzPendingPromo=null;
+
+try{renderTags()}catch(e){}try{reapplySilent()}catch(e){}refresh();setInterval(refresh,5000);setInterval(heartbeat,20000);
+function reapplySilent(){try{var f=JSON.parse(localStorage.getItem("gosuLastForm")||"null");if(f)fillForm(f)}catch(e){}}
+</script>
+<script>
+${CHESS_ENGINE_SOURCE}
+var pz=null,pzState=null,pzStep=0,pzSel=null,pzLast=null,pzHintSq=null,pzWrongSq=null,pzDone=false,pzBusy=false,pzHintLevel=0,pzPendingPromo=null,pzGen=0,pzRevealed=false,pzCounted=false,pzLoadSeq=0;
 var PZ_GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-var PZ_THEMES={mate:"메이트",mateIn1:"1수 메이트",mateIn2:"2수 메이트",mateIn3:"3수 메이트",mateIn4:"4수 메이트",mateIn5:"5수 메이트",fork:"포크",pin:"핀",skewer:"스큐어",discoveredAttack:"디스커버드 어택",doubleCheck:"더블 체크",sacrifice:"희생",deflection:"디플렉션",attraction:"유인",clearance:"클리어런스",interference:"인터피어런스",xRayAttack:"엑스레이",zugzwang:"추크츠방",endgame:"엔드게임",middlegame:"미들게임",opening:"오프닝",crushing:"압도",advantage:"우세",equality:"균형",short:"짧음",long:"김",veryLong:"매우 김",master:"마스터 대국",masterVsMaster:"마스터 대 마스터",superGM:"슈퍼 GM",oneMove:"한 수",quietMove:"조용한 수",defensiveMove:"수비수",attackingKing:"킹 공격",exposedKing:"노출된 킹",kingsideAttack:"킹사이드 공격",queensideAttack:"퀸사이드 공격",advancedPawn:"전진한 폰",promotion:"프로모션",underPromotion:"언더프로모션",enPassant:"앙파상",castling:"캐슬링",trappedPiece:"갇힌 기물",hangingPiece:"매달린 기물",capturingDefender:"수비자 제거",backRankMate:"백랭크 메이트",smotheredMate:"스머더드 메이트",anastasiaMate:"아나스타샤 메이트",arabianMate:"아라비안 메이트",bodenMate:"보덴 메이트",doubleBishopMate:"더블 비숍 메이트",dovetailMate:"도브테일 메이트",hookMate:"훅 메이트",killBoxMate:"킬박스 메이트",morphysMate:"모피 메이트",operaMate:"오페라 메이트",pillsburysMate:"필스버리 메이트",vukovicMate:"부코비치 메이트"};
+var PZ_THEMES={mate:"메이트",mateIn1:"1수 메이트",mateIn2:"2수 메이트",mateIn3:"3수 메이트",mateIn4:"4수 메이트",mateIn5:"5수 메이트",fork:"포크",pin:"핀",skewer:"스큐어",discoveredAttack:"디스커버드 어택",doubleCheck:"더블 체크",sacrifice:"희생",deflection:"디플렉션",attraction:"유인",clearance:"클리어런스",interference:"인터피어런스",xRayAttack:"엑스레이",zugzwang:"추크츠방",endgame:"엔드게임",middlegame:"미들게임",opening:"오프닝",crushing:"압도",advantage:"우세",equality:"균형",short:"짧음",long:"김",veryLong:"매우 김",master:"마스터 대국",masterVsMaster:"마스터 대 마스터",superGM:"슈퍼 GM",oneMove:"한 수",quietMove:"조용한 수",defensiveMove:"수비수",attackingKing:"킹 공격",exposedKing:"노출된 킹",kingsideAttack:"킹사이드 공격",queensideAttack:"퀸사이드 공격",advancedPawn:"전진한 폰",promotion:"프로모션",underPromotion:"언더프로모션",enPassant:"앙파상",castling:"캐슬링",trappedPiece:"갇힌 기물",hangingPiece:"매달린 기물",capturingDefender:"수비자 제거",backRankMate:"백랭크 메이트",smotheredMate:"스머더드 메이트",anastasiaMate:"아나스타샤 메이트",arabianMate:"아라비안 메이트",bodenMate:"보덴 메이트",doubleBishopMate:"더블 비숍 메이트",dovetailMate:"도브테일 메이트",hookMate:"훅 메이트",killBoxMate:"킬박스 메이트",morphysMate:"모피 메이트",operaMate:"오페라 메이트",pillsburysMate:"필스버리 메이트",vukovicMate:"부코비치 메이트",knightEndgame:"나이트 엔드게임",pawnEndgame:"폰 엔드게임",rookEndgame:"룩 엔드게임",queenEndgame:"퀸 엔드게임",bishopEndgame:"비숍 엔드게임",queenRookEndgame:"퀸룩 엔드게임",intermezzo:"인터메조",zwischenzug:"츠비셴추크"};
+function pzEl(id){return document.getElementById(id)}
+function pzEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pzStats(){try{return JSON.parse(localStorage.getItem("gosuPuzzleStats")||"{}")}catch(e){return{}}}
-function pzSaveStats(st){localStorage.setItem("gosuPuzzleStats",JSON.stringify(st));renderPzStats()}
-function renderPzStats(){var st=pzStats();el("pzStats").textContent="맞힌 퍼즐 "+(st.solved||0)+"개 · 연속 정답 "+(st.streak||0)+" · 최고 연속 "+(st.best||0)}
-function sqName(f,r){return "abcdefgh"[f]+(8-r)}
-function sqIdx(name){return{name:name,f:"abcdefgh".indexOf(name[0]),r:8-Number(name[1])}}
-function parseFen(fen){var parts=fen.split(" ");var rows=parts[0].split("/");pzBoard=[];for(var r=0;r<8;r++){var row=[];var s=rows[r]||"";for(var i=0;i<s.length;i++){var c=s[i];if(/\\d/.test(c)){for(var k=0;k<Number(c);k++)row.push(null)}else row.push(c)}while(row.length<8)row.push(null);pzBoard.push(row)}pzTurn=parts[1]==="b"?"b":"w"}
-function applyUci(uci){var from=sqIdx(uci.slice(0,2)),to=sqIdx(uci.slice(2,4));var piece=pzBoard[from.r][from.f];if(!piece)return;
- if(piece.toLowerCase()==="p"&&from.f!==to.f&&!pzBoard[to.r][to.f])pzBoard[from.r][to.f]=null;
- pzBoard[to.r][to.f]=uci[4]?(piece===piece.toUpperCase()?uci[4].toUpperCase():uci[4]):piece;
- pzBoard[from.r][from.f]=null;
- if(piece.toLowerCase()==="k"&&Math.abs(to.f-from.f)===2){var rf=to.f>from.f?7:0,rt=to.f>from.f?5:3;pzBoard[from.r][rt]=pzBoard[from.r][rf];pzBoard[from.r][rf]=null}
- pzTurn=pzTurn==="w"?"b":"w";pzLast=[uci.slice(0,2),uci.slice(2,4)]}
-function renderPuzzle(){var board=el("pzBoard");if(!pz){var empty="";for(var r=0;r<8;r++)for(var f=0;f<8;f++)empty+='<div class="pzSq '+(((f+r)%2===0)?"light":"dark")+'"><span></span></div>';board.innerHTML=empty;return}
- var flip=pz.solver==="b";var html="";
- for(var ri=0;ri<8;ri++)for(var fi=0;fi<8;fi++){var r=flip?7-ri:ri,f=flip?7-fi:fi;var name=sqName(f,r);var piece=pzBoard[r][f];
+function pzSaveStats(st){try{localStorage.setItem("gosuPuzzleStats",JSON.stringify(st))}catch(e){}renderPzStats()}
+function renderPzStats(){var st=pzStats();pzEl("pzStats").textContent="맞힌 퍼즐 "+(st.solved||0)+"개 · 연속 정답 "+(st.streak||0)+" · 최고 연속 "+(st.best||0)}
+function pzSetMsg(t){pzEl("pzMsg").textContent=t}
+function pzPieceHtml(piece){
+ var white=piece===piece.toUpperCase();
+ return '<span class="pzPiece"><span class="pzGlyph '+(white?"pzWhite":"pzBlack")+'">'+PZ_GLYPH[piece.toLowerCase()]+'</span><img alt="" draggable="false" src="https://lichess1.org/assets/piece/cburnett/'+(white?"w":"b")+piece.toUpperCase()+'.svg" onload="this.previousElementSibling.style.display=\\'none\\'" onerror="this.remove()"></span>';
+}
+function pzLegalFrom(name){
+ if(!pzState||!name)return[];
+ var idx=chSqIdx(name);
+ return chLegalMoves(pzState).filter(function(m){return m.from===idx});
+}
+function renderPuzzle(){
+ var board=pzEl("pzBoard");
+ if(!pz||!pzState){
+  var empty="";
+  for(var r=0;r<8;r++)for(var f=0;f<8;f++)empty+='<div class="pzSq '+(((f+r)%2===0)?"light":"dark")+'" aria-hidden="true"></div>';
+  board.innerHTML=empty;
+  return;
+ }
+ var flip=pz.solver==="b";
+ var targets={};
+ if(pzSel)pzLegalFrom(pzSel).forEach(function(m){targets[chSqName(m.to)]=m.capture?"capture":"move"});
+ var html="";
+ for(var ri=0;ri<8;ri++)for(var fi=0;fi<8;fi++){
+  var r=flip?7-ri:ri,f=flip?7-fi:fi;
+  var name=chSqName(r*8+f),piece=pzState.b[r*8+f];
   var cls="pzSq "+(((f+r)%2===0)?"light":"dark");
-  if(pzSel===name)cls+=" sel";else if(pzWrongSq===name)cls+=" wrong";else if(pzHintSq===name)cls+=" hint";else if(pzLast&&pzLast.indexOf(name)>=0)cls+=" last";
-  var glyph=piece?PZ_GLYPH[piece.toLowerCase()]:"";var white=piece&&piece===piece.toUpperCase();var pcls=piece?(white?"pzWhite":"pzBlack"):"";
-  var pieceHtml=piece?'<span class="pzPiece"><span class="pzGlyph '+pcls+'">'+glyph+'</span><img alt="" draggable="false" src="https://lichess1.org/assets/piece/cburnett/'+(white?"w":"b")+piece.toUpperCase()+'.svg" onerror="this.remove()"></span>':"";
-  html+='<div class="'+cls+'" data-sq="'+name+'" aria-label="'+name+'" draggable="'+(piece?"true":"false")+'" onclick="pzClick(\\''+name+'\\')" ondragstart="pzDragStart(event,\\''+name+'\\')" ondragover="event.preventDefault()" ondrop="pzDrop(event,\\''+name+'\\')">'+(fi===0?'<span class="coord coordRank">'+(8-r)+"</span>":"")+(ri===7?'<span class="coord coordFile">'+"abcdefgh"[f]+"</span>":"")+pieceHtml+"</div>"}
+  if(pzSel===name)cls+=" sel";
+  else if(pzWrongSq===name)cls+=" wrong";
+  else if(pzHintSq===name)cls+=" hint";
+  else if(pzLast&&pzLast.indexOf(name)>=0)cls+=" last";
+  var target=targets[name]?'<span class="pzTarget '+targets[name]+'"></span>':"";
+  html+='<button type="button" class="'+cls+'" data-sq="'+name+'" aria-label="'+name+(piece?" "+piece:"")+'">'
+   +(fi===0?'<span class="coord coordRank">'+(8-r)+"</span>":"")
+   +(ri===7?'<span class="coord coordFile">'+"abcdefgh"[f]+"</span>":"")
+   +target+(piece?pzPieceHtml(piece):"")+"</button>";
+ }
  board.innerHTML=html;
- el("pzTurn").innerHTML=pzDone?"퍼즐 완료!":('<span class="pzDot '+(pz.solver==="w"?"white":"black")+'"></span>'+(pz.solver==="w"?"백":"흑")+" 차례예요. 최선의 수를 찾으세요.")}
-function pzSetMsg(t){el("pzMsg").textContent=t}
-var pzQueue=[],pzRefilling=false;
+ var inCheck=chInCheck(pzState,pz.solver==="w");
+ pzEl("pzTurn").innerHTML=pzDone?"퍼즐 완료!":('<span class="pzDot '+(pz.solver==="w"?"white":"black")+'"></span>'+(pz.solver==="w"?"백":"흑")+" 차례예요. 최선의 수를 찾으세요."+(inCheck?" (체크!)":""));
+}
+var pzQueue=[],pzRefillPromise=null;
 function pzRecent(){try{var a=JSON.parse(localStorage.getItem("gosuPuzzleRecent")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function pzRemember(id){try{var a=pzRecent().filter(function(x){return x!==id});a.push(id);localStorage.setItem("gosuPuzzleRecent",JSON.stringify(a.slice(-100)))}catch(e){}}
-function pzNormalize(item){var p=item&&item.puzzle?item.puzzle:item;if(!p||!p.id||!p.fen||!Array.isArray(p.solution)||!p.solution.length)return null;
- return{id:p.id,rating:p.rating||null,themes:Array.isArray(p.themes)?p.themes:[],fen:p.fen,solution:p.solution,lastMove:p.lastMove||null,url:p.url||("https://lichess.org/training/"+encodeURIComponent(p.id))}}
+function pzFetchJson(url,ms){
+ var ctrl=("AbortController" in window)?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){ctrl.abort()},ms||9000):null;
+ return fetch(url,{headers:{"accept":"application/json"},cache:"no-store",signal:ctrl?ctrl.signal:undefined})
+  .then(function(r){if(timer)clearTimeout(timer);return r})
+  .catch(function(e){if(timer)clearTimeout(timer);throw e});
+}
+var PZ_FALLBACK=[
+{"game":{"pgn":"d4 Nc6 Nf3 d6 g3 Bd7 Bg2 Nf6 c4 e5 O-O h5 Bg5 Be7 Nc3 Ng4 Bxe7 Qxe7 Nd5 Qd8 b4 h4 dxe5 Ncxe5 Nxe5 dxe5 h3 hxg3 fxg3 c6 hxg4 cxd5 Bxd5 Qg5 Bxf7+ Ke7 c5 Qe3+ Kg2 Bc6+ Bd5 Bxd5+ Qxd5"},"puzzle":{"id":"N8myE","rating":1502,"solution":["e3e2","f1f2","h8h2","g2h2","e2f2","d5g2","a8h8"],"themes":["endgame","attraction","deflection","veryLong","mateIn4","pin"]}},
+{"game":{"pgn":"d4 Nf6 Nf3 b6 e3 Bb7 Be2 e6 O-O d5 b3 Bd6 Bb2 Nbd7 Nbd2 O-O c4 Ne4 Rc1 f5 cxd5 exd5 Ne5 c5 f4 Ndf6 Nxe4 Nxe4 Bf3 Qe7 Qe2 a5 Rfd1 a4 dxc5 bxc5 bxa4 Rxa4 a3 c4 Bxe4 fxe4 Rb1 Bxa3 Bxa3 Rxa3 Rb6 Ba8 Rdb1 Qc5"},"puzzle":{"id":"MuV4H","rating":1546,"solution":["e5d7","c5e3","e2e3","a3e3","d7f8"],"themes":["crushing","fork","long","master","middlegame"]}},
+{"game":{"pgn":"e3 c5 c4 e6 Nc3 Nf6 d4 cxd4 exd4 d5 cxd5 exd5 Nf3 Nc6 Be2 Bb4 Bg5 Bxc3+ bxc3 O-O O-O Qd6 Re1 Ne4 Qb3 h6 Be3 b6 c4 dxc4 Bxc4 Na5 Qd3 Nf6 Ne5 Bb7 Bxh6 Be4 Qg3 Nh5 Nxf7 Qxg3 fxg3 Nxc4 Rxe4 Rxf7 Bg5 Nf6 Rf4 b5 Raf1 Raf8 a4 a6 axb5 axb5 Rf5 Nd6 R5f3 Nd5 Rxf7 Rxf7 Rxf7 Kxf7 Bd2 Ke6 Kf2 Ne4+ Ke2 Nxd2 Kxd2 Kf5 Kd3 g5 h3 g4 h4 b4 Kc4 Ke4 h5 Nf6 h6 b3 Kxb3 Kxd4 Kc2 Ke3 Kc3 Kf2 Kd4 Kxg3 Ke5 Nh7 Kf5 Kh4 Kg6 Ng5"},"puzzle":{"id":"qrBZO","rating":1308,"solution":["g2g3","h4g3","g6g5","g3f3","h6h7","g4g3","h7h8q"],"themes":["endgame","advancedPawn","crushing","promotion","knightEndgame","deflection","veryLong"]}},
+{"game":{"pgn":"e4 e6 Nf3 d5 exd5 exd5 d4 Nf6 c3 Bd6 Bd3 O-O O-O Bg4 h3 Bh5 Bg5 Nbd7 Nbd2 c5 dxc5 Nxc5 Bc2 Be7 Rc1 Qb6 Bxf6 Bxf6 Nb3 Ne4 Qxd5 Bxf3 Bxe4 Rad8 Qxb7"},"puzzle":{"id":"0t8F2","rating":1367,"solution":["b6b7","e4b7","f3b7"],"themes":["xRayAttack","advantage","short","middlegame"]}},
+{"game":{"pgn":"e4 c5 c3 e5 d4 cxd4 cxd4 d6 Nf3 Bg4 dxe5 Bxf3 gxf3 dxe5 Bb5+ Nc6 Qa4 Bb4+ Qxb4 Ne7 Nc3 O-O Bxc6 Nxc6 Qa4 Nd4 Qd1 Qf6 f4 exf4 Bxf4 Rad8 Qg4 h5 Qg5"},"puzzle":{"id":"1WMKY","rating":1503,"solution":["d4f3","e1e2","f3g5"],"themes":["short","crushing","fork","master","middlegame"]}}
+];
 async function pzFetchBatch(){
- // Direct browser-to-Lichess batch fetch first (CORS is open, and the
- // user's own IP is far less likely to be rate-limited than a shared
- // server egress IP). One request returns up to 50 puzzles.
- try{var r=await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50",{headers:{"accept":"application/json"},cache:"no-store"});
-  if(r.ok){var d=await r.json();var list=(d.puzzles||[]).map(pzNormalize).filter(Boolean);if(list.length)return list}}catch(e){}
- var r2=await fetch("/api/puzzles?t="+Date.now(),{cache:"no-store"});var d2=await r2.json();
- if(!r2.ok)throw new Error(d2.error||"퍼즐을 불러오지 못했어요.");
- var list2=(d2.puzzles||[]).map(pzNormalize).filter(Boolean);
- if(!list2.length)throw new Error("퍼즐을 불러오지 못했어요.");
- return list2}
-async function pzRefill(){if(pzRefilling)return;pzRefilling=true;
- try{var list=await pzFetchBatch();var recent=pzRecent();
+ try{
+  var r=await pzFetchJson("/api/puzzles?t="+Date.now());
+  var d=null;try{d=await r.json()}catch(e){}
+  if(r.ok){
+   var list=((d&&d.puzzles)||[]).map(chNormalizePuzzle).filter(Boolean);
+   if(list.length)return list;
+  }
+ }catch(e){}
+ var seed=PZ_FALLBACK.map(chNormalizePuzzle).filter(Boolean);
+ if(seed.length)return seed;
+ throw new Error("퍼즐을 불러오지 못했어요.");
+}
+function pzRefill(){
+ if(pzRefillPromise)return pzRefillPromise;
+ pzRefillPromise=(async function(){
+  var list=await pzFetchBatch();
   for(var i=list.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=list[i];list[i]=list[j];list[j]=t}
   var queued={};pzQueue.forEach(function(p){queued[p.id]=1});if(pz)queued[pz.id]=1;
+  var recent=pzRecent();
   var fresh=list.filter(function(p){return !queued[p.id]&&recent.indexOf(p.id)<0});
   pzQueue=pzQueue.concat(fresh.length?fresh:list.filter(function(p){return !queued[p.id]}));
- }catch(e){pzRefilling=false;if(!pzQueue.length)throw e;return}
- pzRefilling=false}
-async function loadPuzzle(){pzBusy=true;pzSetMsg("");el("pzInfo").textContent="퍼즐을 불러오는 중이에요…";el("pzTurn").textContent="퍼즐을 불러오는 중이에요…";el("pzRetry").style.display="none";if(!pz)renderPuzzle();
- try{if(!pzQueue.length)await pzRefill();
+ })();
+ var p=pzRefillPromise;
+ p.then(function(){if(pzRefillPromise===p)pzRefillPromise=null},function(){if(pzRefillPromise===p)pzRefillPromise=null});
+ return p;
+}
+async function loadPuzzle(){
+ var seq=++pzLoadSeq;
+ pzGen++;pzBusy=true;pzPendingPromo=null;pzEl("pzPromo").style.display="none";
+ pzSetMsg("");pzEl("pzInfo").textContent="퍼즐을 불러오는 중이에요…";pzEl("pzTurn").textContent="퍼즐을 불러오는 중이에요…";
+ pzEl("pzRetry").style.display="none";
+ if(!pz)renderPuzzle();
+ try{
+  if(!pzQueue.length)await pzRefill();
+  if(seq!==pzLoadSeq)return;
   var d=pzQueue.shift();
   if(!d)throw new Error("퍼즐을 불러오지 못했어요.");
   pzRemember(d.id);
   if(pzQueue.length<5)pzRefill().catch(function(){});
-  pz=d;pz.solver=d.fen.split(" ")[1]==="b"?"b":"w";parseFen(d.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzPendingPromo=null;el("pzPromo").style.display="none";
+  pz=d;pz.solver=d.fen.split(" ")[1]==="b"?"b":"w";
+  pzState=chParseFen(d.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzRevealed=false;pzCounted=false;
   pzLast=d.lastMove?[d.lastMove.slice(0,2),d.lastMove.slice(2,4)]:null;
   var themes=(d.themes||[]).map(function(t){return PZ_THEMES[t]||t}).join(", ");
-  el("pzInfo").innerHTML="퍼즐 레이팅 <b>"+esc(d.rating||"?")+"</b>"+(themes?" · 테마: "+esc(themes):"")+' · <a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">리체스에서 보기</a>';
+  pzEl("pzInfo").innerHTML="퍼즐 레이팅 <b>"+pzEsc(d.rating||"?")+"</b>"+(themes?" · 테마: "+pzEsc(themes):"")+' · <a href="'+pzEsc(d.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">리체스에서 보기</a>';
   renderPuzzle();renderPzStats();
- }catch(e){pz=null;renderPuzzle();el("pzInfo").textContent="퍼즐을 불러오지 못했어요.";el("pzTurn").textContent="";pzSetMsg((e.message||"퍼즐을 불러오지 못했어요.")+" 아래 버튼으로 다시 시도해 주세요.");el("pzRetry").style.display="inline-block"}
- pzBusy=false}
-function pzReset(){if(!pz)return;parseFen(pz.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzPendingPromo=null;el("pzPromo").style.display="none";pzLast=pz.lastMove?[pz.lastMove.slice(0,2),pz.lastMove.slice(2,4)]:null;pzSetMsg("처음부터 다시 풀어 보세요.");renderPuzzle()}
-function pzPieceAt(name){var s=sqIdx(name);return pzBoard[s.r][s.f]}
+ }catch(e){
+  if(seq!==pzLoadSeq)return;
+  pz=null;pzState=null;renderPuzzle();
+  pzEl("pzInfo").textContent="퍼즐을 불러오지 못했어요.";pzEl("pzTurn").textContent="퍼즐 보드를 불러오지 못했어요.";
+  pzSetMsg(((e&&e.message)||"퍼즐을 불러오지 못했어요.")+" 아래 버튼으로 다시 시도해 주세요.");
+  pzEl("pzRetry").style.display="inline-block";
+ }
+ if(seq===pzLoadSeq)pzBusy=false;
+}
+function pzReset(){
+ if(!pz)return;
+ pzGen++;pzBusy=false;pzState=chParseFen(pz.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzPendingPromo=null;
+ pzEl("pzPromo").style.display="none";
+ pzLast=pz.lastMove?[pz.lastMove.slice(0,2),pz.lastMove.slice(2,4)]:null;
+ pzSetMsg("처음부터 다시 풀어 보세요.");renderPuzzle();
+}
+function pzPieceAt(name){return pzState?{p:pzState.b[chSqIdx(name)]}.p:null}
 function pzIsMine(name){var piece=pzPieceAt(name);if(!piece)return false;return pz.solver==="w"?piece===piece.toUpperCase():piece!==piece.toUpperCase()}
-function pzClick(name){if(!pz||pzDone||pzBusy||pzPendingPromo)return;
- if(pzSel&&pzSel!==name){var from=pzSel;pzSel=null;pzTryMove(from,name);return}
- pzSel=pzIsMine(name)?name:null;renderPuzzle()}
-function pzDragStart(e,name){if(!pz||pzDone||pzBusy||!pzIsMine(name)){e.preventDefault();return}pzSel=name;e.dataTransfer.setData("text/plain",name)}
-function pzDrop(e,name){e.preventDefault();var from=e.dataTransfer.getData("text/plain")||pzSel;pzSel=null;if(from&&from!==name)pzTryMove(from,name);else renderPuzzle()}
-function pzTryMove(from,to){var expected=pz.solution[pzStep];if(!expected)return;
- var piece=pzPieceAt(from);var promoRank=pz.solver==="w"?"8":"1";
- if(piece&&piece.toLowerCase()==="p"&&to[1]===promoRank&&expected.slice(0,4)===from+to&&expected[4]){
-  pzPendingPromo={from:from,to:to};var box=el("pzPromo");box.style.display="block";
-  box.innerHTML="프로모션 기물을 고르세요. "+["q","r","b","n"].map(function(x){return '<button class="ghost pzPromoBtn" aria-label="'+x+'" onclick="pzPromo(\\''+x+'\\')"><img alt="" src="https://lichess1.org/assets/piece/cburnett/'+(pz.solver==="w"?"w":"b")+x.toUpperCase()+'.svg" onerror="this.remove()">'+PZ_GLYPH[x]+"</button>"}).join(" ");
-  return}
- pzJudge(from+to)}
-function pzPromo(x){var p=pzPendingPromo;pzPendingPromo=null;el("pzPromo").style.display="none";if(p)pzJudge(p.from+p.to+x)}
-function pzJudge(uci){var expected=pz.solution[pzStep];
- if(uci!==expected){pzWrongSq=uci.slice(2,4);var st=pzStats();st.streak=0;pzSaveStats(st);pzSetMsg("아니에요. 다시 생각해 보세요.");renderPuzzle();
-  setTimeout(function(){pzWrongSq=null;renderPuzzle()},900);return}
- pzHintSq=null;pzHintLevel=0;applyUci(uci);pzStep++;renderPuzzle();
- if(pzStep>=pz.solution.length){pzFinish(true);return}
+function pzTryMove(from,to){
+ if(!pz||pzDone||pzBusy||pzPendingPromo)return;
+ if(pzIsMine(to)&&to!==from){pzSel=to;renderPuzzle();return}
+ var moves=pzLegalFrom(from).filter(function(m){return chSqName(m.to)===to});
+ if(!moves.length){
+  pzSel=null;pzSetMsg("그 수는 둘 수 없어요. 합법적인 수를 골라 주세요.");renderPuzzle();return;
+ }
+ if(moves.length>1){
+  pzPendingPromo={from:from,to:to};
+  var box=pzEl("pzPromo");box.style.display="block";
+  box.innerHTML="프로모션 기물을 고르세요. "+["q","r","b","n"].map(function(x){
+   return '<button type="button" class="ghost pzPromoBtn" aria-label="프로모션 '+x+'" onclick="pzPromo(\\''+x+'\\')"><span class="pzGlyph '+(pz.solver==="w"?"pzWhite":"pzBlack")+'">'+PZ_GLYPH[x]+'</span><img alt="" src="https://lichess1.org/assets/piece/cburnett/'+(pz.solver==="w"?"w":"b")+x.toUpperCase()+'.svg" onload="this.previousElementSibling.style.display=\\'none\\'" onerror="this.remove()"></button>';
+  }).join(" ");
+  pzSetMsg("프로모션 기물을 고르세요.");
+  return;
+ }
+ pzJudge(chMoveUci(moves[0]));
+}
+function pzPromo(x){var p=pzPendingPromo;pzPendingPromo=null;pzEl("pzPromo").style.display="none";if(p)pzJudge(p.from+p.to+x)}
+function pzJudge(uci){
+ var expected=pz.solution[pzStep];
+ var move=chFindUci(pzState,uci);
+ if(!move){pzSetMsg("그 수는 둘 수 없어요.");renderPuzzle();return}
+ var nextState=chApplyMove(pzState,move);
+ var mates=chInCheck(nextState,pz.solver!=="w")&&chLegalMoves(nextState).length===0;
+ if(uci!==expected&&!mates){
+  var gen=pzGen;
+  pzWrongSq=uci.slice(2,4);
+  var st=pzStats();if(st.streak){st.streak=0;pzSaveStats(st)}
+  pzSetMsg("아니에요. 다시 생각해 보세요.");renderPuzzle();
+  setTimeout(function(){if(gen===pzGen){pzWrongSq=null;renderPuzzle()}},900);
+  return;
+ }
+ pzHintSq=null;pzHintLevel=0;pzSel=null;pzState=nextState;pzLast=[uci.slice(0,2),uci.slice(2,4)];pzStep++;
+ renderPuzzle();
+ if(mates||pzStep>=pz.solution.length){pzFinish();return}
  pzSetMsg("좋아요! 상대 응수를 기다리세요.");pzBusy=true;
- setTimeout(function(){applyUci(pz.solution[pzStep]);pzStep++;pzBusy=false;renderPuzzle();
-  if(pzStep>=pz.solution.length)pzFinish(true);else pzSetMsg("계속하세요. 다음 최선의 수는?")},550)}
-function pzFinish(counted){pzDone=true;renderPuzzle();
- if(counted){var st=pzStats();st.solved=(st.solved||0)+1;st.streak=(st.streak||0)+1;st.best=Math.max(st.best||0,st.streak);pzSaveStats(st)}
- pzSetMsg("정답이에요! 다음 퍼즐을 눌러 계속 풀 수 있어요.")}
-function pzHint(){if(!pz||pzDone||pzBusy)return;var expected=pz.solution[pzStep];if(!expected)return;
- pzHintLevel++;pzHintSq=pzHintLevel===1?expected.slice(0,2):expected.slice(2,4);
- pzSetMsg(pzHintLevel===1?"힌트: 표시된 기물을 움직이세요.":"힌트: 표시된 칸으로 가세요.");renderPuzzle()}
-function pzShowSolution(){if(!pz||pzDone||pzBusy)return;var st=pzStats();st.streak=0;pzSaveStats(st);pzBusy=true;pzSetMsg("정답 수순을 보여 드릴게요.");
- var iv=setInterval(function(){if(pzStep>=pz.solution.length){clearInterval(iv);pzBusy=false;pzDone=true;renderPuzzle();pzSetMsg("정답을 다 봤어요. 다음 퍼즐로 넘어가 보세요.");return}
-  applyUci(pz.solution[pzStep]);pzStep++;renderPuzzle()},700)}
-
-try{renderPuzzle()}catch(e){}try{renderTags()}catch(e){}try{reapplySilent()}catch(e){}refresh();loadPuzzle();try{renderPzStats()}catch(e){}setInterval(refresh,5000);setInterval(heartbeat,20000);
-function reapplySilent(){try{var f=JSON.parse(localStorage.getItem("gosuLastForm")||"null");if(f)fillForm(f)}catch(e){}}
+ var gen2=pzGen;
+ setTimeout(function(){
+  if(gen2!==pzGen)return;
+  var reply=chFindUci(pzState,pz.solution[pzStep]);
+  if(reply){pzState=chApplyMove(pzState,reply);pzLast=[pz.solution[pzStep].slice(0,2),pz.solution[pzStep].slice(2,4)]}
+  pzStep++;pzBusy=false;renderPuzzle();
+  if(pzStep>=pz.solution.length)pzFinish();
+  else pzSetMsg(chInCheck(pzState,pz.solver==="w")?"체크예요! 다음 최선의 수는?":"계속하세요. 다음 최선의 수는?");
+ },550);
+}
+function pzFinish(){
+ pzDone=true;pzBusy=false;renderPuzzle();
+ if(!pzRevealed&&!pzCounted){
+  pzCounted=true;
+  var st=pzStats();st.solved=(st.solved||0)+1;st.streak=(st.streak||0)+1;st.best=Math.max(st.best||0,st.streak);pzSaveStats(st);
+ }
+ pzSetMsg("정답이에요! 다음 퍼즐을 눌러 계속 풀 수 있어요.");
+}
+function pzHint(){
+ if(!pz||pzDone||pzBusy||pzPendingPromo)return;
+ var expected=pz.solution[pzStep];if(!expected)return;
+ pzHintLevel=Math.min(3,pzHintLevel+1);
+ pzHintSq=pzHintLevel===1?expected.slice(0,2):expected.slice(2,4);
+ pzSetMsg(pzHintLevel===1?"힌트: 표시된 기물을 움직이세요.":pzHintLevel===2?"힌트: 표시된 칸으로 가세요.":"힌트: "+expected.slice(0,2)+"에서 "+expected.slice(2,4)+"로 움직이세요.");
+ renderPuzzle();
+}
+function pzShowSolution(){
+ if(!pz||pzDone||pzBusy)return;
+ pzRevealed=true;
+ var st=pzStats();if(st.streak){st.streak=0;pzSaveStats(st)}
+ pzBusy=true;pzSel=null;pzSetMsg("정답 수순을 보여 드릴게요.");renderPuzzle();
+ var gen=pzGen;
+ var iv=setInterval(function(){
+  if(gen!==pzGen){clearInterval(iv);return}
+  if(pzStep>=pz.solution.length){
+   clearInterval(iv);pzBusy=false;pzDone=true;renderPuzzle();
+   pzSetMsg("정답을 다 봤어요. 다음 퍼즐로 넘어가 보세요.");return;
+  }
+  var move=chFindUci(pzState,pz.solution[pzStep]);
+  if(move){pzState=chApplyMove(pzState,move);pzLast=[pz.solution[pzStep].slice(0,2),pz.solution[pzStep].slice(2,4)]}
+  pzStep++;renderPuzzle();
+ },700);
+}
+// Pointer input: click-to-move and drag (mouse + touch) in one path.
+var pzDrag=null;
+function pzSquareFromEvent(e){
+ var t=document.elementFromPoint(e.clientX,e.clientY);
+ while(t&&!(t.dataset&&t.dataset.sq))t=t.parentElement;
+ return t?t.dataset.sq:null;
+}
+function pzGhostShow(piece,x,y){
+ var g=pzEl("pzGhost");
+ g.innerHTML=pzPieceHtml(piece);g.style.display="flex";
+ g.style.left=x+"px";g.style.top=y+"px";
+}
+function pzGhostHide(){pzEl("pzGhost").style.display="none"}
+function pzPointerDown(e){
+ if(!pz||pzDone||pzBusy||pzPendingPromo)return;
+ var sqEl=e.target.closest?e.target.closest("[data-sq]"):null;
+ if(!sqEl)return;
+ var name=sqEl.dataset.sq;
+ e.preventDefault();
+ if(pzSel&&name!==pzSel&&!pzIsMine(name)){
+  var from=pzSel;pzSel=null;pzTryMove(from,name);return;
+ }
+ if(pzIsMine(name)){
+  var wasSel=pzSel===name;
+  pzSel=name;renderPuzzle();
+  pzDrag={from:name,x:e.clientX,y:e.clientY,dragging:false,wasSel:wasSel,piece:pzPieceAt(name)};
+  try{pzEl("pzBoard").setPointerCapture(e.pointerId)}catch(err){}
+ }else{
+  pzSel=null;renderPuzzle();
+ }
+}
+function pzPointerMove(e){
+ if(!pzDrag)return;
+ if(!pzDrag.dragging&&Math.hypot(e.clientX-pzDrag.x,e.clientY-pzDrag.y)>7)pzDrag.dragging=true;
+ if(pzDrag.dragging){e.preventDefault();pzGhostShow(pzDrag.piece,e.clientX,e.clientY)}
+}
+function pzPointerUp(e){
+ if(!pzDrag)return;
+ var drag=pzDrag;pzDrag=null;pzGhostHide();
+ if(drag.dragging){
+  var name=pzSquareFromEvent(e);
+  if(name&&name!==drag.from){pzSel=null;pzTryMove(drag.from,name)}
+  else renderPuzzle();
+ }else if(drag.wasSel){
+  pzSel=null;renderPuzzle();
+ }
+}
+function pzInit(){
+ var board=pzEl("pzBoard");
+ board.addEventListener("pointerdown",pzPointerDown);
+ board.addEventListener("pointermove",pzPointerMove);
+ board.addEventListener("pointerup",pzPointerUp);
+ board.addEventListener("pointercancel",function(){pzDrag=null;pzGhostHide()});
+ board.addEventListener("contextmenu",function(e){e.preventDefault()});
+ board.addEventListener("click",function(e){
+  if(e.detail!==0)return; // keyboard activation only; pointer handled above
+  var sqEl=e.target.closest?e.target.closest("[data-sq]"):null;
+  if(!sqEl||!pz||pzDone||pzBusy||pzPendingPromo)return;
+  var name=sqEl.dataset.sq;
+  if(pzSel&&name!==pzSel&&!pzIsMine(name)){var from=pzSel;pzSel=null;pzTryMove(from,name);return}
+  pzSel=pzIsMine(name)&&(pzSel!==name)?name:null;renderPuzzle();
+ });
+ window.__pzReady=true;
+ try{renderPuzzle()}catch(e){}
+ try{renderPzStats()}catch(e){}
+ loadPuzzle();
+}
+pzInit();
 </script></body></html>`;
 
 export default {

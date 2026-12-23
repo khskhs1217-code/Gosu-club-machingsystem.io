@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS puzzle_cache (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  at INTEGER NOT NULL,
+  data TEXT NOT NULL
+);
