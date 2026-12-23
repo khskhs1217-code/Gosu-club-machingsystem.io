@@ -68,6 +68,15 @@ section{padding:clamp(30px,5vw,48px) 0}
 .goals li.done{background:var(--tint);color:var(--green-dark);border-color:#c4ddcd}
 .goals li.next{background:#fff;color:var(--green-dark);border:1.5px dashed var(--green)}
 .goals small{display:block;margin-top:3px;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.mini-card{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;transition:border-color .2s,background .2s}
+a.mini-card:hover{border-color:var(--green);background:#fbfdfb}
+.mini-card h3{margin:10px 0 6px;font-size:18px;font-weight:800}
+.mini-card p{margin:0;color:var(--muted);font-size:14.5px}
+.mini-card .status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em}
+.mini-card .status.play{background:var(--green);color:#fff}
+.mini-card .status.soon{background:#eef1ee;color:var(--muted)}
+.mini-card.soon{opacity:.78}
 .anthem{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,4vw,32px)}
 .anthem iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;display:block;background:#000}
 .anthem .track{margin-top:14px;color:var(--muted);font-weight:700;text-align:center}
@@ -85,8 +94,7 @@ footer .terminal{display:none}
  <a href="https://www.chess.com/club/gosu-keulreob/announcements">공지사항</a>
  <a href="https://www.chess.com/clubs/forum/gosu-keulreob">포럼</a>
  <a href="https://www.chess.com/clubs/members/gosu-keulreob">회원 목록</a>
- <a href="game.html">카드 체스</a>
- <a href="detective.html">치팅 탐지</a>
+ <a href="#mini-games">미니 게임</a>
  <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
  </nav>
  </div>
@@ -143,7 +151,8 @@ footer .terminal{display:none}
  <h2>행마법 카드 체스</h2>
  <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 클럽 전용 변형 체스입니다. 한 차례에 카드 2장을 써서 두 번 움직이고, 카드와 기물이 일치하면 시너지가 터져요. 유니콘 카드로 순간이동하고 상대 킹을 잡아 보세요.</p>
  <ul class="chips">
- <li>손패 5장 · 2장 쓰고 2장 뽑기</li>
+ <li>각자 80장 덱 · 손패 5장</li>
+ <li>2장 쓰고 2장 뽑기</li>
  <li>시너지 보너스</li>
  <li>유니콘 유니콘 순간이동</li>
  <li>AI 대전 · 같은 기기 2인</li>
@@ -166,6 +175,134 @@ footer .terminal{display:none}
  <li>난이도 상승</li>
  </ul>
  <a class="btn-match" href="detective.html">탐지 시작하기</a>
+ </div>
+ </div>
+ </section>
+
+
+ <section id="mini-games" aria-label="미니 게임">
+ <div class="wrap">
+ <div class="sec-head">
+ <div class="kicker">Mini Games</div>
+ <h2>미니 게임</h2>
+ <p>지금 플레이할 수 있는 항목과 앞으로 추가될 아이디어를 한곳에 모았습니다.</p>
+ </div>
+ <div class="mini-grid">
+ <a class="mini-card" href="game.html">
+ <span class="status play">플레이 가능</span>
+ <h3>행마법 카드 체스</h3>
+ <p>행마법 카드를 아무 기물에나 붙여 두 번 움직이고 시너지를 노립니다.</p>
+ </a>
+ <a class="mini-card" href="detective.html">
+ <span class="status play">플레이 가능</span>
+ <h3>치팅 탐지</h3>
+ <p>엔진 일치율과 시간 단서를 읽고 치팅 여부를 판정합니다.</p>
+ </a>
+ <div class="mini-card soon" aria-label="레이팅 주식 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>레이팅 주식</h3>
+ <p>선수 레이팅이 오를지 내릴지 포인트를 걸고 순위를 겨룹니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="포탈 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>포탈 체스</h3>
+ <p>포탈 칸으로 들어가 반대쪽 포탈로 튀어나와 뒤를 노립니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="합체 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>합체 체스</h3>
+ <p>자기 기물 둘을 합쳐 두 행마를 모두 가진 기물을 만듭니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="보드 접기 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>보드 접기</h3>
+ <p>몇 수마다 보드 가장자리가 접혀 중앙 싸움이 치열해집니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="수 예약 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>수 예약 체스</h3>
+ <p>내 수가 몇 수 뒤에 실행되게 예약하는 심리전을 펼칩니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="감염 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>감염 체스</h3>
+ <p>잡힌 기물이 죽지 않고 잡은 쪽 색으로 바뀌어 남습니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="중력 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>중력 체스</h3>
+ <p>라운드마다 기물이 아래로 떨어져 진형이 계속 무너집니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="거울 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>거울 체스</h3>
+ <p>내 기물이 움직이면 상대의 같은 기물도 거울처럼 따라 움직입니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="지뢰 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>지뢰 체스</h3>
+ <p>몰래 심은 지뢰를 밟으면 기물과 주변이 함께 폭발합니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="기물 도둑 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>기물 도둑</h3>
+ <p>잡은 기물을 손패로 가져와 원하는 때 내 기물로 소환합니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="날씨 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>날씨 체스</h3>
+ <p>비와 안개 같은 날씨가 기물 행마를 바꿉니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="기물 경매 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>기물 경매 체스</h3>
+ <p>포인트로 기물을 경매해 자기 진영을 직접 구성합니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="안개 체스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>안개 체스</h3>
+ <p>상대 기물이 내 기물의 시야에 들어올 때만 보입니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="보스 킹 협동전 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>보스 킹 협동전</h3>
+ <p>두 명이 한 팀으로 체력이 많은 거대 킹과 AI 기물을 상대합니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="블런더 룰렛 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>블런더 룰렛</h3>
+ <p>낮은 확률로 기물이 미끄러져 진지한 판이 뒤집힙니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="퍼즐 레이스 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>퍼즐 레이스</h3>
+ <p>같은 퍼즐을 동시에 풀어 먼저 맞히는 사람이 이깁니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="체스 방송 키우기 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>체스 방송 키우기</h3>
+ <p>콘텐츠를 골라 시청자와 구독자를 키우는 스트리머 육성입니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="오프닝 키우기 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>오프닝 키우기</h3>
+ <p>오프닝을 펫처럼 키우고 다른 오프닝과 대결시킵니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="클럽 운영 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>클럽 운영</h3>
+ <p>회원을 모집하고 이벤트를 열어 클럽을 크게 키웁니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="대회 원정 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>대회 원정</h3>
+ <p>무작위 상대와 이벤트를 넘으며 강화 카드를 고르는 원정입니다.</p>
+ </div>
+ <div class="mini-card soon" aria-label="기물 공장 준비 중">
+ <span class="status soon">준비 중</span>
+ <h3>기물 공장</h3>
+ <p>폰을 생산하고 합성해 퀸까지 만드는 방치형 공장입니다.</p>
+ </div>
  </div>
  </div>
  </section>
