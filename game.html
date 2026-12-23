@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>행마법 카드 체스 — 고수 클럽</title>
-<meta name="description" content="행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 고수 클럽 카드 체스 게임. 시너지를 터뜨리고 상대 킹을 잡으세요.">
+<meta name="description" content="행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 고수 클럽 카드 체스. 시너지를 터뜨리고 상대 킹을 잡으세요.">
 <style>
   :root{
     color-scheme:dark;
@@ -148,7 +148,7 @@
     </div>
 
     <div class="panel">
-      <div class="controls" role="group" aria-label="게임 모드">
+      <div class="controls" role="group" aria-label="대전 모드">
         <button class="btn active" id="mode-ai" type="button">🤖 AI 대전</button>
         <button class="btn secondary" id="mode-2p" type="button">👥 같은 기기 2인</button>
         <button class="btn secondary" id="restart" type="button">↻ 다시 시작</button>
@@ -234,7 +234,7 @@ function newGame(){
   };
   for(const c of ["w","b"]) drawCards(c, HAND_START, true);
   selCard = -1; selSq = null; aiBusy = false;
-  addLog("새 게임 시작! 백부터 카드 2장을 써서 두 번 움직이세요.");
+  addLog("새 대국 시작! 백부터 카드 2장을 써서 두 번 움직이세요.");
   render();
 }
 function drawCards(color, n, silent){
@@ -452,7 +452,7 @@ function render(){
   const humanTurn = !S.winner && (mode==="2p" || S.turn==="w");
   if(S.winner){
     $("status").textContent = `👑 ${S.winner==="w"?"백":"흑"} 승리!`;
-    $("hint").textContent = "다시 시작 버튼으로 새 게임을 시작하세요.";
+    $("hint").textContent = "다시 시작 버튼으로 새 대국을 시작하세요.";
   } else {
     $("status").innerHTML = `${S.turn==="w"?"백":"흑"} 차례 <span class="moves">${"●".repeat(S.movesLeft)}${"○".repeat(MOVES_PER_TURN-S.movesLeft)}</span> <span style="color:var(--muted);font-size:14px">${S.turnNo}번째 턴</span>`;
     $("hint").textContent = aiBusy ? "AI가 생각 중이에요…"

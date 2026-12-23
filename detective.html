@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>치팅 탐지 — 고수 클럽</title>
+<meta name="description" content="가상의 선수 사건 단서를 보고 치팅, 정상, 증거 부족을 판정하는 고수 클럽 치팅 탐지.">
+<style>
+  :root{color-scheme:dark;--bg:#101014;--panel:#1d1d24;--panel2:#26262f;--text:#f4f4f2;--muted:#b8b8c0;--mint:#00ffd8;--green:#81b64c;--gold:#e8c468;--red:#e5534b;--amber:#e8a13c;--blue:#4f9dde}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 50% -140px,rgba(0,255,216,.13),transparent 65%),var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.55}
+  a{color:inherit} button{font-family:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+  .wrap{width:min(1080px,100% - 32px);margin:0 auto}
+  header{border-bottom:1px solid rgba(0,255,216,.25);background:rgba(10,14,12,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}
+  .nav{display:flex;align-items:center;gap:14px;padding:13px 0;flex-wrap:wrap}
+  .logo{font-weight:900;letter-spacing:1.5px;text-decoration:none;text-shadow:0 0 12px rgba(0,255,216,.6)}
+  .logo span{color:var(--mint)}
+  .nav-links{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .nav-links a{text-decoration:none;font-size:14px;font-weight:700;color:var(--muted);padding:8px 12px;border-radius:999px}
+  .nav-links a:hover{color:var(--text);background:rgba(0,255,216,.1)}
+  .nav-links a.nav-match{color:#0b0f0d;background:linear-gradient(135deg,var(--mint),#10b981);box-shadow:0 0 16px rgba(0,255,216,.5);padding:9px 18px}
+  .title{padding:30px 0 4px;text-align:center}
+  .title h1{margin:0;font-size:clamp(32px,6vw,52px);font-weight:900;text-shadow:0 0 22px rgba(0,255,216,.4)}
+  .title p{margin:8px auto 0;color:var(--muted);max-width:700px}
+  .scorebar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:22px 0 4px}
+  .score{background:var(--panel);border:1px solid #ffffff1c;border-radius:16px;padding:16px;text-align:center}
+  .score .num{font-size:26px;font-weight:900;color:var(--mint)}
+  .score .label{color:var(--muted);font-size:12.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+  .case{margin:20px 0 44px;background:var(--panel);border:1px solid #ffffff1c;border-radius:20px;padding:clamp(20px,4vw,34px);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .case-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:1px dashed #ffffff2a;padding-bottom:18px}
+  .avatar{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:34px;background:var(--panel2);border:1px solid rgba(0,255,216,.4);flex:none}
+  .case-head h2{margin:0;font-size:24px}
+  .case-head .sub{color:var(--muted);font-size:14px}
+  .level{margin-left:auto;text-align:right}
+  .level .lv{font-weight:900;color:var(--gold);font-size:18px}
+  .level .sub{color:var(--muted);font-size:13px}
+  .context{margin:18px 0 4px;background:#17171e;border:1px solid #ffffff17;border-radius:14px;padding:14px 18px;color:var(--muted);font-size:15px}
+  .context b{color:var(--text)}
+  .clues{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+  .clue{background:var(--panel2);border:1px solid #ffffff17;border-radius:16px;padding:16px 18px}
+  .clue .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .clue .name{font-weight:900;font-size:15px}
+  .clue .value{font-weight:900;font-size:21px;color:var(--mint);white-space:nowrap}
+  .clue .desc{color:var(--muted);font-size:13px;margin-top:2px;min-height:38px}
+  .bar{height:12px;border-radius:999px;background:#121218;overflow:hidden;margin-top:10px;border:1px solid #ffffff14}
+  .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--green),var(--gold),var(--red));background-size:240px 100%}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;font-weight:700;margin-top:5px}
+  .verdict{margin-top:26px}
+  .verdict h3{margin:0 0 12px;font-size:19px}
+  .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .choice{border:2px solid #ffffff24;background:var(--panel2);color:var(--text);border-radius:16px;padding:18px 12px;font-size:18px;font-weight:900;transition:transform .15s,border-color .15s,box-shadow .15s}
+  .choice small{display:block;font-size:13px;color:var(--muted);font-weight:700;margin-top:4px}
+  .choice:hover{transform:translateY(-3px)}
+  .choice.sel[data-v="cheat"]{border-color:var(--red);box-shadow:0 0 20px rgba(229,83,75,.45)}
+  .choice.sel[data-v="clean"]{border-color:var(--green);box-shadow:0 0 20px rgba(129,182,76,.45)}
+  .choice.sel[data-v="unknown"]{border-color:var(--amber);box-shadow:0 0 20px rgba(232,161,60,.45)}
+  .confidence{display:flex;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap}
+  .confidence label{font-weight:900}
+  .confidence input[type=range]{flex:1;min-width:180px;accent-color:var(--mint);height:28px}
+  .confidence .pct{font-weight:900;color:var(--mint);font-size:20px;min-width:64px;text-align:right}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .btn{border:0;border-radius:12px;padding:15px 26px;font-weight:900;font-size:16px;background:linear-gradient(135deg,var(--mint),#10b981);color:#052e24;box-shadow:0 0 22px rgba(0,255,216,.4);transition:filter .2s,transform .1s}
+  .btn:hover{filter:brightness(1.1)} .btn:active{transform:translateY(2px)}
+  .btn.secondary{background:var(--panel2);color:var(--text);box-shadow:none;border:1px solid #ffffff26}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .result{margin-top:24px;border-radius:16px;padding:20px 22px;display:none}
+  .result.show{display:block}
+  .result.correct{background:rgba(129,182,76,.14);border:1.5px solid var(--green)}
+  .result.wrong{background:rgba(229,83,75,.13);border:1.5px solid var(--red)}
+  .result h3{margin:0 0 8px;font-size:21px}
+  .result ul{margin:10px 0 0;padding-left:20px;color:var(--muted)}
+  .result li{margin:4px 0}
+  .result b{color:var(--text)}
+  details.rules{margin:0 0 44px;background:var(--panel);border:1px solid #ffffff1c;border-radius:16px;padding:16px 20px}
+  details.rules summary{cursor:pointer;font-weight:900}
+  details.rules ul{margin:10px 0 4px;padding-left:20px;color:var(--muted);font-size:14.5px}
+  details.rules b{color:var(--text)}
+  footer{border-top:1px solid #ffffff1a;padding:26px 0 40px;text-align:center;color:var(--muted);font-size:14px}
+  footer a{color:var(--mint);text-decoration:none;font-weight:800}
+  @media (max-width:720px){
+    .scorebar{grid-template-columns:repeat(2,1fr)}
+    .choices{grid-template-columns:1fr}
+    .level{margin-left:0;text-align:left}
+    .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="./">♞ 고수 <span>클럽</span></a>
+    <nav class="nav-links" aria-label="주요 링크">
+      <a href="./">클럽 홈페이지</a>
+      <a href="game.html">🃏 행마법 카드 체스</a>
+      <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟️ 매칭 시스템</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="title">
+    <h1>🕵️ 치팅 탐지</h1>
+    <p>가상의 선수 사건 단서를 보고 <b>치팅</b>, <b>정상</b>, <b>증거 부족</b> 중 하나로 판정하세요. 확신도를 높게 걸수록 맞혔을 때 점수가 커지고, 틀렸을 때 잃는 점수도 커집니다. 모든 선수는 가상의 인물입니다.</p>
+  </div>
+
+  <div class="scorebar" aria-label="탐정 기록">
+    <div class="score"><div class="num" id="s-score">0</div><div class="label">점수</div></div>
+    <div class="score"><div class="num" id="s-streak">0</div><div class="label">연속 정답</div></div>
+    <div class="score"><div class="num" id="s-acc">-</div><div class="label">정확도</div></div>
+    <div class="score"><div class="num" id="s-rank">견습 탐정</div><div class="label">탐정 등급</div></div>
+  </div>
+
+  <section class="case" aria-label="사건 파일">
+    <div class="case-head">
+      <div class="avatar" id="c-avatar">♞</div>
+      <div>
+        <h2 id="c-name">사건 준비 중</h2>
+        <div class="sub" id="c-sub"></div>
+      </div>
+      <div class="level">
+        <div class="lv" id="c-level">난이도 1</div>
+        <div class="sub" id="c-no">사건 #1</div>
+      </div>
+    </div>
+    <div class="context" id="c-context"></div>
+    <div class="clues" id="c-clues"></div>
+
+    <div class="verdict">
+      <h3>탐정의 판정은?</h3>
+      <div class="choices" role="group" aria-label="판정 선택">
+        <button type="button" class="choice" data-v="cheat">🚨 치팅<small>엔진 도움을 쓴 정황이 뚜렷하다</small></button>
+        <button type="button" class="choice" data-v="clean">✅ 정상<small>실력과 준비로 설명된다</small></button>
+        <button type="button" class="choice" data-v="unknown">❓ 증거 부족<small>단서가 애매하거나 표본이 적다</small></button>
+      </div>
+      <div class="confidence">
+        <label for="conf">확신도</label>
+        <input type="range" id="conf" min="50" max="100" step="5" value="70">
+        <span class="pct" id="conf-pct">70%</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="submit" disabled>판정 제출</button>
+        <button type="button" class="btn secondary" id="next" disabled>다음 사건 →</button>
+      </div>
+      <div class="result" id="result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <details class="rules">
+    <summary>📖 단서 읽는 법</summary>
+    <ul>
+      <li><b>엔진 일치율</b>이 높고 <b>평균 센티폰 손실</b>이 낮을수록 엔진 수와 가깝게 둔 것입니다. 다만 오프닝 준비가 깊은 정상 선수도 높을 수 있어요.</li>
+      <li><b>수당 시간 일관성</b>이 지나치게 일정하면(어려운 수에서도, 쉬운 수에서도 같은 시간) 의심스럽습니다.</li>
+      <li><b>레이팅 급상승</b>은 실력 향상, 새 계정, 오프라인 강자일 수도 있어 단독으로는 증거가 약합니다.</li>
+      <li><b>블런더율</b>이 거의 0이면 인간답지 않지만, 표본이 적으면 우연일 수 있습니다.</li>
+      <li>단서가 서로 엇갈리거나 <b>표본 경기 수</b>가 적으면 '증거 부족'이 정답일 때가 많습니다.</li>
+      <li>난이도가 오르면 단서가 애매해집니다. 확신도는 근거가 강할 때만 높이 거세요.</li>
+    </ul>
+  </details>
+</main>
+
+<footer>
+  <div class="wrap">♞ 고수 클럽 · <a href="./">클럽 홈페이지</a> · <a href="game.html">행마법 카드 체스</a> · <a href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></div>
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const rand = (a,b) => a + Math.random()*(b-a);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+// approx normal sample
+function gauss(mu, sd){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random();
+  return mu + sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+
+// metric definitions: key, name, unit, desc, display range, suspicious direction (+1 high is suspicious, -1 low is suspicious)
+const METRICS = [
+  {k:"match", name:"엔진 일치율", unit:"%", desc:"엔진 1순위 수와 일치한 비율. 높을수록 의심스러워요.", lo:35, hi:95, dir:1, fmt:v=>v.toFixed(0)+"%"},
+  {k:"acpl", name:"평균 센티폰 손실", unit:"", desc:"수마다 잃은 평가값 평균. 낮을수록 엔진에 가까워요.", lo:5, hi:90, dir:-1, fmt:v=>v.toFixed(0)},
+  {k:"time", name:"수당 시간 일관성", unit:"%", desc:"거의 같은 시간(5~15초)에 둔 수의 비율. 지나치게 일정하면 의심스러워요.", lo:10, hi:95, dir:1, fmt:v=>v.toFixed(0)+"%"},
+  {k:"gain", name:"30일 레이팅 상승", unit:"", desc:"최근 30일 레이팅 변화. 급상승은 단독으로는 약한 증거예요.", lo:-60, hi:420, dir:1, fmt:v=>(v>=0?"+":"")+v.toFixed(0)},
+  {k:"blunder", name:"블런더율", unit:"%", desc:"치명적 실수 비율. 거의 0이면 인간답지 않아요.", lo:0, hi:9, dir:-1, fmt:v=>v.toFixed(1)+"%"},
+  {k:"novelty", name:"오프닝 신수 비율", unit:"%", desc:"데이터베이스에 없는 오프닝 수를 둔 비율. 준비의 흔적일 수 있어요.", lo:0, hi:60, dir:-1, fmt:v=>v.toFixed(0)+"%"},
+  {k:"perf", name:"상위 레이팅 상대 성적", unit:"%", desc:"자기보다 200점 이상 높은 상대에게 거둔 승률.", lo:15, hi:90, dir:1, fmt:v=>v.toFixed(0)+"%"}
+];
+// center/sd per truth class at difficulty 1; difficulty shrinks separation toward the middle
+const PROFILES = {
+  cheat:   {match:[82,5], acpl:[14,5], time:[78,9], gain:[260,90], blunder:[0.5,0.4], novelty:[6,4], perf:[68,9], games:[60,160]},
+  clean:   {match:[56,7], acpl:[46,13], time:[34,11], gain:[35,55], blunder:[3.4,1.2], novelty:[22,10], perf:[38,9], games:[60,180]},
+  unknown: {match:[68,8], acpl:[28,10], time:[55,14], gain:[140,110], blunder:[1.7,0.9], novelty:[13,8], perf:[54,11], games:[7,18]}
+};
+const MID = {match:68, acpl:30, time:55, gain:145, blunder:1.9, novelty:14, perf:53};
+const CONTEXTS = {
+  cheat: [
+    "온라인 대회에서 우승했지만, 오프라인 대회에서는 같은 레이팅대 선수들에게 연패했습니다.",
+    "화면 공유 검수 요청에 응하지 않았고, 경기 중 자주 자리를 비우는 모습이 신고됐습니다.",
+    "복잡한 중반局面에서도 거의 같은 속도로 수를 두는 장면이 여러 번 포착됐습니다."
+  ],
+  clean: [
+    "오프라인 대회에서도 비슷한 성적을 꾸준히 내고 있는 선수입니다.",
+    "수개월간 같은 오프닝을 깊이 준비한 흔적이 포럼 글과 복기 노트에 남아 있습니다.",
+    "화면 공유 검수를 통과했고, 시간 압박 상황에서 실수가 늘어나는 인간적인 패턴이 보입니다."
+  ],
+  unknown: [
+    "계정을 만든 지 얼마 되지 않아 표본 경기가 적습니다.",
+    "최근 오프닝을 크게 바꿨고, 코치와 집중 훈련 중이라는 본인 설명이 있습니다.",
+    "일부 경기 기록이 누락돼 전체 그림을 보기 어렵습니다."
+  ]
+};
+const AVATARS = ["♞","♟","♜","♝","♛","🦄","🐴","🦉"];
+const CONTROLS = ["래피드 10+0","블리츠 3+2","블리츠 5+0","래피드 15+10","불릿 1+0"];
+
+let record = JSON.parse(localStorage.getItem("gosu-detective") || '{"score":0,"streak":0,"best":0,"solved":0,"correct":0}');
+let current = null, selected = null, answered = false;
+
+function difficulty(){ return clamp(1 + Math.floor(record.solved/4), 1, 6); }
+function suspicion(m){
+  // 0..1 aggregate from metrics
+  let s = 0;
+  for(const d of METRICS){
+    let t = clamp((m[d.k]-d.lo)/(d.hi-d.lo), 0, 1);
+    if(d.dir<0) t = 1-t;
+    s += t;
+  }
+  return s / METRICS.length;
+}
+function genCase(){
+  const diff = difficulty();
+  const truth = ["cheat","clean","unknown"][Math.floor(Math.random()*3)];
+  const shrink = 1 - (diff-1)*0.11; // higher difficulty: profiles move toward middle
+  let m, tries = 0;
+  do {
+    m = {};
+    for(const d of METRICS){
+      const [mu, sd] = PROFILES[truth][d.k];
+      const center = MID[d.k] + (mu - MID[d.k]) * shrink;
+      m[d.k] = clamp(gauss(center, sd*(1+(diff-1)*0.12)), d.lo, d.hi);
+    }
+    tries++;
+    const s = suspicion(m);
+    const ok = truth==="cheat" ? s > 0.62-(diff-1)*0.02
+             : truth==="clean" ? s < 0.40+(diff-1)*0.02
+             : s > 0.40 && s < 0.66;
+    if(ok || tries>60) break;
+  } while(true);
+  const [gLo,gHi] = PROFILES[truth].games;
+  const games = Math.round(rand(gLo,gHi));
+  const rating = Math.round(rand(1250,2450)/10)*10;
+  return {
+    truth, metrics:m, games, rating, diff,
+    name: "선수 " + String.fromCharCode(65+Math.floor(Math.random()*26)) + "-" + Math.floor(rand(1000,9999)),
+    avatar: AVATARS[Math.floor(Math.random()*AVATARS.length)],
+    control: CONTROLS[Math.floor(Math.random()*CONTROLS.length)],
+    context: CONTEXTS[truth][Math.floor(Math.random()*CONTEXTS[truth].length)],
+    suspicion: suspicion(m)
+  };
+}
+function rank(){
+  const s = record.score;
+  return s>=2500?"전설의 탐정":s>=1500?"수석 탐정":s>=900?"베테랑 탐정":s>=450?"탐정":s>=150?"조수 탐정":"견습 탐정";
+}
+function renderScore(){
+  $("s-score").textContent = record.score;
+  $("s-streak").textContent = record.streak + (record.best>1?` (최고 ${record.best})`:"");
+  $("s-acc").textContent = record.solved ? Math.round(record.correct/record.solved*100)+"%" : "-";
+  $("s-rank").textContent = rank();
+}
+function renderCase(){
+  current = genCase(); selected = null; answered = false;
+  $("c-avatar").textContent = current.avatar;
+  $("c-name").textContent = current.name + " 사건";
+  $("c-sub").textContent = `레이팅 ${current.rating} · ${current.control} · 최근 ${current.games}경기 분석`;
+  $("c-level").textContent = "난이도 " + current.diff;
+  $("c-no").textContent = "사건 #" + (record.solved+1);
+  $("c-context").innerHTML = "<b>사건 개요:</b> " + current.context;
+  $("c-clues").innerHTML = METRICS.map(d => {
+    const v = current.metrics[d.k];
+    const pct = clamp((v-d.lo)/(d.hi-d.lo)*100, 2, 100);
+    const fill = d.dir>0 ? pct : 100-pct; // bar length = suspiciousness
+    return `<div class="clue">
+      <div class="top"><span class="name">${d.name}</span><span class="value">${d.fmt(v)}</span></div>
+      <div class="desc">${d.desc}</div>
+      <div class="bar"><i style="width:${fill.toFixed(0)}%"></i></div>
+      <div class="scale"><span>정상 쪽</span><span>의심 쪽</span></div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".choice").forEach(b=>{ b.classList.remove("sel"); b.disabled=false; });
+  $("submit").disabled = true; $("next").disabled = true;
+  $("result").className = "result"; $("result").innerHTML = "";
+  renderScore();
+}
+function explain(){
+  const m = current.metrics, notes = [];
+  const push = (cond, text) => { if(cond) notes.push(text); };
+  push(m.match>=72, `엔진 일치율 <b>${m.match.toFixed(0)}%</b>로 매우 높습니다.`);
+  push(m.match<=62, `엔진 일치율 <b>${m.match.toFixed(0)}%</b>로 인간 선수 범위입니다.`);
+  push(m.acpl<=20, `평균 센티폰 손실 <b>${m.acpl.toFixed(0)}</b>으로 엔진급 정확도입니다.`);
+  push(m.acpl>=36, `평균 센티폰 손실 <b>${m.acpl.toFixed(0)}</b>으로 인간적인 실수가 보입니다.`);
+  push(m.time>=65, `수당 시간이 <b>${m.time.toFixed(0)}%</b>나 일정해 기계적인 패턴입니다.`);
+  push(m.time<=45, `수당 시간 분포가 자연스럽습니다(<b>${m.time.toFixed(0)}%</b>).`);
+  push(m.gain>=180, `30일 레이팅 상승 <b>+${m.gain.toFixed(0)}</b>으로 급격합니다.`);
+  push(m.blunder<=1, `블런더율 <b>${m.blunder.toFixed(1)}%</b>로 거의 실수가 없습니다.`);
+  push(m.blunder>=2.4, `블런더율 <b>${m.blunder.toFixed(1)}%</b>로 인간다운 실수가 있습니다.`);
+  push(m.novelty>=18, `오프닝 신수 비율 <b>${m.novelty.toFixed(0)}%</b>로 준비의 흔적이 보입니다.`);
+  push(m.perf>=60, `상위 레이팅 상대 승률 <b>${m.perf.toFixed(0)}%</b>로 이례적입니다.`);
+  push(current.games<20, `표본이 <b>${current.games}경기</b>뿐이라 단정하기 어렵습니다.`);
+  if(!notes.length) notes.push("단서들이 서로 엇갈려 한쪽으로 단정하기 어렵습니다.");
+  return notes.slice(0,5);
+}
+document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => {
+  if(answered) return;
+  selected = b.dataset.v;
+  document.querySelectorAll(".choice").forEach(x=>x.classList.toggle("sel", x===b));
+  $("submit").disabled = false;
+}));
+$("conf").addEventListener("input", e => $("conf-pct").textContent = e.target.value + "%");
+$("submit").addEventListener("click", () => {
+  if(!selected || answered) return;
+  answered = true;
+  const conf = +$("conf").value;
+  const correct = selected === current.truth;
+  const truthName = {cheat:"치팅", clean:"정상", unknown:"증거 부족"}[current.truth];
+  let delta;
+  if(correct){
+    delta = 60 + Math.round((conf-50)*1.6) + (current.diff-1)*15;
+    record.streak++; record.best = Math.max(record.best, record.streak); record.correct++;
+  } else {
+    delta = -(30 + Math.round((conf-50)*1.2));
+    record.streak = 0;
+  }
+  record.score = Math.max(0, record.score + delta);
+  record.solved++;
+  localStorage.setItem("gosu-detective", JSON.stringify(record));
+  const r = $("result");
+  r.className = "result show " + (correct?"correct":"wrong");
+  r.innerHTML = `<h3>${correct?"🎯 정답입니다!":"❌ 아쉽네요."} 정답은 '${truthName}' · ${delta>=0?"+":""}${delta}점</h3>
+    <div>의심 지수 <b>${Math.round(current.suspicion*100)}%</b> · 표본 <b>${current.games}경기</b> · 난이도 ${current.diff}</div>
+    <ul>${explain().map(n=>`<li>${n}</li>`).join("")}</ul>`;
+  document.querySelectorAll(".choice").forEach(b=>b.disabled=true);
+  $("submit").disabled = true; $("next").disabled = false;
+  renderScore();
+});
+$("next").addEventListener("click", renderCase);
+renderCase();
+window.Detective = { get current(){return current;}, genCase, suspicion, difficulty };
+</script>
+</body>
+</html>

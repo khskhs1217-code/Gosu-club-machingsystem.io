@@ -6,6 +6,7 @@ GitHub Pages 홈페이지와, Muse에 의존하지 않는 독립 Cloudflare Work
 - 클럽 홈페이지: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/
 - 매칭 시스템: https://gosu-club-matching.khskhs1217.workers.dev/
 - 행마법 카드 체스: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/game.html
+- 치팅 탐지: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/detective.html
 - 체스닷컴 클럽: https://www.chess.com/clubs/about/gosu-keulreob
 
 ## 기능
@@ -24,7 +25,8 @@ GitHub Pages 홈페이지와, Muse에 의존하지 않는 독립 Cloudflare Work
 - `src/worker.js` — Cloudflare Worker 하나로 UI와 API 제공
 - `migrations/0001_init.sql` — D1 데이터베이스 구조
 - `index.html` — GitHub Pages 클럽 홈페이지 (매칭 시스템 버튼 포함)
-- `game.html` — 행마법 카드 체스 게임 (손패 5장, 2장 쓰고 2장 뽑기, 시너지 보너스, 유니콘 순간이동, AI/2인 대전)
+- `game.html` — 행마법 카드 체스 (손패 5장, 2장 쓰고 2장 뽑기, 시너지 보너스, 유니콘 순간이동, AI/2인 대전)
+- `detective.html` — 치팅 탐지 (가상 사건 단서 판정, 확신도, 탐정 등급)
 - `wrangler.toml` — Worker, D1, Workers AI, cron 설정
 
 ## 배포
