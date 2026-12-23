@@ -137,7 +137,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
 <main class="wrap">
  <div class="title">
  <h1>행마법 카드 체스</h1>
- <p>각자 80장 덱에서 손패 5장으로 시작합니다. 한 차례에 카드 <b>2장</b>을 써서 두 번 움직이고, 끝나면 <b>2장</b>을 뽑습니다. 카드와 기물이 일치하면 <b>시너지</b>가 터져 보너스 카드를 얻어요.</p>
+ <p>각자 80장 덱에서 손패 5장으로 시작합니다. 한 차례에 카드 <b>2장</b>을 써서 두 번 움직이고, 끝나면 <b>2장</b>을 뽑습니다. 백 첫 차례만 1장, 초반 3라운드는 킹을 잡을 수 없어요. 카드와 기물이 일치하면 <b>시너지</b>가 터져 보너스 카드를 얻어요.</p>
  </div>
 
  <div class="layout">
@@ -151,8 +151,23 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
  <div class="controls" role="group" aria-label="대전 모드">
  <button class="btn active" id="mode-ai" type="button">AI 대전</button>
  <button class="btn secondary" id="mode-2p" type="button">같은 기기 2인</button>
+ <button class="btn secondary" id="mode-online" type="button">온라인 대전</button>
  <button class="btn secondary" id="restart" type="button">↻ 다시 시작</button>
  <button class="btn secondary" id="flip" type="button">⇅ 보드 뒤집기</button>
+ </div>
+ <div id="online-panel" hidden>
+ <div class="controls" style="margin-top:0">
+ <input id="online-name" type="text" maxlength="30" placeholder="닉네임" style="flex:1;min-width:120px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit">
+ <button class="btn" id="online-quick" type="button">빠른 매칭</button>
+ <button class="btn secondary" id="online-create" type="button">초대 코드 방</button>
+ </div>
+ <div class="controls">
+ <input id="online-code" type="text" maxlength="12" placeholder="초대 코드" style="flex:1;min-width:120px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;text-transform:uppercase">
+ <button class="btn secondary" id="online-join" type="button">코드로 입장</button>
+ <button class="btn secondary" id="online-resign" type="button" hidden>기권</button>
+ <button class="btn secondary" id="online-leave" type="button" hidden>나가기</button>
+ </div>
+ <div class="hint" id="online-status" style="min-height:24px"></div>
  </div>
  <div class="status" id="status"></div>
  <div class="hint" id="hint"></div>
@@ -173,7 +188,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
  <ul>
  <li><b>시작:</b>표준 배치로 시작하고, 각자 자기 덱에서 손패 <b>5장</b>을 뽑습니다.</li>
  <li><b>차례:</b>자기 차례에 손패 카드 <b>2장</b>을 써서 기물을 두 번 움직입니다. 2장을 모두 쓰면 덱에서 <b>2장</b>을 새로 뽑고 턴이 넘어갑니다. 덱이 비면 버린 카드를 섞어 재사용합니다.</li>
- <li><b>덱 구성:</b>각 플레이어 덱은 총 <b>80장</b>입니다. 폰 34 · 나이트 12 · 비숍 10 · 룩 10 · 킹 7 · 퀸 6 · 유니콘 1장입니다. 카드는 아무 자기 기물에나 붙여 그 행마로 움직이고, 쓰면 버립니다.</li>
+ <li><b>덱 구성:</b>각 플레이어 덱은 총 <b>80장</b>입니다. 폰 36 · 나이트 13 · 비숍 7 · 룩 10 · 킹 7 · 퀸 6 · 유니콘 1장입니다. 카드는 아무 자기 기물에나 붙여 그 행마로 움직이고, 쓰면 버립니다.</li>
  <li><b>패 교체:</b>차례 시작에 손패 카드로 움직일 수 있는 기물이 하나도 없을 때만 <b>패 5장 모두 버리고 새로 뽑기</b>를 쓸 수 있습니다. 패를 버리고 5장을 새로 뽑은 뒤 턴이 넘어갑니다. 첫 번째 카드는 썼지만 두 번째로 움직일 수 없으면, 두 번째 이동만 건너뛰고 쓴 카드 수만큼 뽑은 뒤 턴이 넘어갑니다.</li>
  <li><b>시너지:</b>카드 행마와 기물 종류가 일치하면(예: 나이트 카드로 나이트 이동) 시너지가 발동합니다. <b>유니콘 카드는 어느 기물에 써도 시너지</b>입니다. 밸런스를 위해 보너스는 한 차례에 최대 1장이며, 손패는 최대 6장까지만 늘어납니다.</li>
  <li><b>폰 행마:</b>앞으로 1칸, 시작 랭크에서는 2칸, 대각선 앞으로 잡기. 폰 기물이 마지막 랭크에 닿으면 퀸으로 승격합니다.</li>
@@ -181,6 +196,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
  <li><b>캐슬링:</b>킹 카드로 킹 기물을 두 칸 움직일 때만 할 수 있습니다. 킹이나 해당 룩이 어떤 카드로든 한 번 움직이면 그쪽 캐슬링 권리를 잃습니다. 체크 제한은 없습니다.</li>
  <li><b>유니콘 카드:</b>빈 칸 어디든 순간이동합니다. 기물은 잡을 수 없습니다.</li>
  <li><b>승리:</b>상대 킹을 잡으면 그 즉시 승리합니다. 체크 제한은 없습니다.</li>
+ <li><b>밸런스:</b>백은 첫 차례에 카드 <b>1장</b>만 씁니다(선공 보정). 또 초반 <b>3라운드</b> 동안은 킹을 잡을 수 없습니다. 비숍 카드는 덱에 7장뿐이라 뽑기 운이 결과를 흔들어요.</li>
  
  </ul>
  </details>
@@ -208,7 +224,8 @@ const CARD_DESC = {
  u:"빈 칸 어디든 순간이동 · 잡기 금지"
 };
 const RARITY = {p:"흔함",n:"보통",b:"보통",r:"보통",k:"귀함",q:"매우 귀함",u:"전설"};
-const DECK_COMP = {p:34,n:12,b:10,r:10,k:7,q:6,u:1};
+const DECK_COMP = {p:36,n:13,b:7,r:10,k:7,q:6,u:1};
+const PROTECT_ROUNDS = 3; // 초반 3라운드 킹 잡기 금지
 const HAND_START = 5, HAND_MAX = 6, MOVES_PER_TURN = 2, SYNERGY_BONUS_MAX = 1;
 const START = [
  "rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"
@@ -219,6 +236,9 @@ let mode = "ai"; // "ai" | "2p"
 let flipped = false;
 let selCard = -1, selSq = null; // selected card index, selected square [r,c]
 let aiBusy = false;
+let onlineMode = false;
+let online = { gameId:null, token:null, color:null, queueId:null, status:null, version:0, whiteName:null, blackName:null, code:null, poll:null, busy:false };
+const CARD_API = "https://gosu-club-matching.khskhs1217.workers.dev";
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function newDeck(){ const d=[]; for(const t in DECK_COMP) for(let i=0;i<DECK_COMP[t];i++) d.push(t); return shuffle(d); }
@@ -228,7 +248,7 @@ function freshBoard(){
 function newGame(){
  S = {
  board: freshBoard(),
- turn: "w", movesLeft: MOVES_PER_TURN, usedThisTurn: 0, synergyThisTurn: 0, turnNo: 1,
+ turn: "w", movesLeft: 1, usedThisTurn: 0, synergyThisTurn: 0, turnNo: 1,
  castling: {w:{k:true,q:true}, b:{k:true,q:true}},
  players: {
  w:{hand:[], deck:newDeck(), discard:[], captured:[]},
@@ -238,7 +258,7 @@ function newGame(){
  };
  for(const c of ["w","b"]) drawCards(c, HAND_START, true);
  selCard = -1; selSq = null; aiBusy = false;
- addLog("새 대국 시작! 백부터 카드 2장을 써서 두 번 움직이세요.");
+ addLog("새 대국 시작! 백은 첫 차례에 카드 1장만 씁니다. 초반 3라운드는 킹을 잡을 수 없어요.");
  render();
 }
 function drawCards(color, n, silent){
@@ -260,7 +280,7 @@ function sqName(r,c){ return "abcdefgh"[c] + (8-r); }
 function legalTargets(board, r, c, card){
  const piece = board[r][c]; if(!piece) return [];
  const out = [];
- const push = (rr,cc) => { if(inBoard(rr,cc)){ const t=board[rr][cc]; if(!t || t.c!==piece.c) out.push([rr,cc]); } };
+ const push = (rr,cc) => { if(inBoard(rr,cc)){ const t=board[rr][cc]; if(t && t.t==="k" && S && S.turnNo<=PROTECT_ROUNDS) return; if(!t || t.c!==piece.c) out.push([rr,cc]); } };
  if(card === "u"){
  for(let rr=0;rr<8;rr++) for(let cc=0;cc<8;cc++) if(!board[rr][cc]) out.push([rr,cc]);
  return out;
@@ -274,7 +294,7 @@ function legalTargets(board, r, c, card){
  }
  for(const dc of [-1,1]){
  const rr=r+dir, cc=c+dc;
- if(inBoard(rr,cc) && board[rr][cc] && board[rr][cc].c!==piece.c) out.push([rr,cc]);
+ if(inBoard(rr,cc) && board[rr][cc] && board[rr][cc].c!==piece.c && !(board[rr][cc].t==="k" && S && S.turnNo<=PROTECT_ROUNDS)) out.push([rr,cc]);
  }
  return out;
  }
@@ -394,7 +414,7 @@ function replaceHand(){
  return true;
 }
 function passMove(){
- if(S.winner || S.usedThisTurn !== 1 || anyLegalMove(S.turn)) return false;
+ if(S.winner || S.usedThisTurn !== 1 || S.movesLeft !== 1 || anyLegalMove(S.turn)) return false;
  addLog(`${S.turn==="w"?"백":"흑"} 두 번째로 움직일 수 있는 카드가 없어 두 번째 이동을 건너뜁니다.`);
  S.movesLeft = 0;
  finishTurn();
@@ -422,6 +442,29 @@ function aiChooseMove(color){
  }
  });
  if(!options.length) return null;
+ // King safety: penalize moves that leave our king capturable next turn
+ // (opponent hand is unknown, so assume they may hold the needed card).
+ if(S.turnNo>PROTECT_ROUNDS){
+  for(const o of options){
+   const savedBoard=S.board;
+   const nb=savedBoard.map(row=>row.slice());
+   const piece=nb[o.from[0]][o.from[1]];
+   nb[o.to[0]][o.to[1]]=(piece.t==="p"&&(o.to[0]===0||o.to[0]===7))?{t:"q",c:piece.c}:piece;
+   nb[o.from[0]][o.from[1]]=null;
+   S.board=nb;
+   const enemy=color==="w"?"b":"w";
+   let danger=false;
+   for(const card of ["p","n","b","r","q","k"]){
+    for(let r=0;r<8&&!danger;r++)for(let c=0;c<8;c++){
+     const q=nb[r][c];
+     if(q&&q.c===enemy&&legalTargets(nb,r,c,card).some(([tr,tc])=>nb[tr][tc]&&nb[tr][tc].t==="k"&&nb[tr][tc].c===color)){danger=true;break;}
+    }
+    if(danger)break;
+   }
+   S.board=savedBoard;
+   if(danger)o.score-=4000;
+  }
+ }
  options.sort((a,b)=>b.score-a.score);
  const top = options.slice(0, Math.min(3, options.length));
  return top[Math.floor(Math.random()*top.length)];
@@ -444,6 +487,146 @@ function maybeAI(){
  setTimeout(step, 750);
 }
 
+
+// ---- 온라인 대전 (서버 권위) ----
+function onlineSave(){
+ try{
+  if(online.token) localStorage.setItem("gosu-card-online", JSON.stringify({gameId:online.gameId,token:online.token,color:online.color,queueId:online.queueId,name:$("online-name").value}));
+  else localStorage.removeItem("gosu-card-online");
+ }catch(e){}
+}
+function onlineStatusMsg(msg){ const el=$("online-status"); if(el) el.textContent=msg||""; }
+async function cardApi(path, opts={}){
+ const headers={"content-type":"application/json"};
+ if(online.token) headers.authorization="Bearer "+online.token;
+ const res=await fetch(CARD_API+path,{method:opts.method||"GET",headers,body:opts.body?JSON.stringify(opts.body):undefined});
+ let data={}; try{ data=await res.json(); }catch(e){}
+ if(!res.ok) throw new Error(data.error||"서버 오류가 났어요.");
+ return data;
+}
+function applyOnlineState(pub){
+ online.gameId=pub.gameId; online.color=pub.color; online.status=pub.status;
+ online.version=pub.version; online.whiteName=pub.whiteName; online.blackName=pub.blackName; online.code=pub.code;
+ flipped = pub.color==="b";
+ const enemy = pub.color==="w"?"b":"w";
+ const mk=(hand,deck,discard,captured)=>({hand,deck:Array(deck).fill("p"),discard:Array(discard).fill("p"),captured:captured.slice()});
+ S={
+  board:pub.board, turn:pub.turn, movesLeft:pub.movesLeft, usedThisTurn:pub.usedThisTurn,
+  synergyThisTurn:0, turnNo:pub.turnNo, castling:pub.castling,
+  players:{}, winner:pub.winner, lastMove:pub.lastMove, log:[]
+ };
+ S.players[pub.color]=mk(pub.myHand.slice(),pub.myDeckCount,pub.myDiscardCount,pub.myCaptured);
+ S.players[enemy]=mk(Array(pub.enemyHandCount).fill("?"),pub.enemyDeckCount,pub.enemyDiscardCount,pub.enemyCaptured);
+ selCard=-1; selSq=null; aiBusy=false;
+ $("log").innerHTML="";
+ for(const line of pub.log) addLog(line.replace(/</g,"&lt;"));
+ $("online-resign").hidden = !(pub.status==="active" && !pub.winner);
+ $("online-leave").hidden = false;
+ onlineStatusMsg(pub.status==="waiting" ? `초대 코드 ${pub.code||""} — 상대를 기다리는 중이에요.`
+  : pub.winner ? "대국이 끝났어요."
+  : pub.turn===pub.color ? "내 차례예요." : "상대 차례예요. 기다려 주세요.");
+ onlineSave();
+ render();
+}
+function onlinePollStart(){
+ onlinePollStop();
+ online.poll=setInterval(async()=>{
+  if(!onlineMode || online.busy) return;
+  try{
+   if(online.gameId){
+    const d=await cardApi("/api/card/games/"+online.gameId);
+    if(d.state && d.state.version!==online.version) applyOnlineState(d.state);
+   }else if(online.queueId){
+    const d=await cardApi("/api/card/queue/"+online.queueId);
+    if(d.state){ applyOnlineState(d.state); showBanner("매칭됐어요!"); }
+   }
+  }catch(e){ /* 일시 오류는 다음 폴링에서 복구 */ }
+ },1500);
+}
+function onlinePollStop(){ if(online.poll){ clearInterval(online.poll); online.poll=null; } }
+function onlineEnter(){
+ onlineMode=true; mode="online";
+ $("online-panel").hidden=false;
+ render();
+ onlinePollStart();
+}
+function onlineLeave(clearSaved=true){
+ onlinePollStop(); onlineMode=false;
+ online={gameId:null,token:null,color:null,queueId:null,status:null,version:0,whiteName:null,blackName:null,code:null,poll:null,busy:false};
+ if(clearSaved) onlineSave();
+ $("online-panel").hidden=true;
+ $("online-resign").hidden=true; $("online-leave").hidden=true;
+ onlineStatusMsg("");
+}
+async function onlineQuick(){
+ try{
+  online.busy=true; onlineStatusMsg("상대를 찾는 중이에요…");
+  const name=$("online-name").value.trim()||"익명";
+  const d=await cardApi("/api/card/queue",{method:"POST",body:{nickname:name}});
+  online.token=d.token; online.queueId=d.queueId; onlineSave();
+  if(d.state){ applyOnlineState(d.state); showBanner("매칭됐어요!"); }
+  else onlineStatusMsg("상대를 기다리는 중이에요. 이 화면을 열어 두세요.");
+ }catch(e){ onlineStatusMsg(e.message); }
+ finally{ online.busy=false; }
+}
+async function onlineCreate(){
+ try{
+  online.busy=true;
+  const name=$("online-name").value.trim()||"익명";
+  const d=await cardApi("/api/card/rooms",{method:"POST",body:{nickname:name}});
+  online.token=d.token; online.queueId=null;
+  applyOnlineState(d.state);
+  onlineStatusMsg(`초대 코드 ${d.code} — 친구에게 알려 주세요. 상대를 기다리는 중이에요.`);
+ }catch(e){ onlineStatusMsg(e.message); }
+ finally{ online.busy=false; }
+}
+async function onlineJoin(){
+ try{
+  online.busy=true;
+  const name=$("online-name").value.trim()||"익명";
+  const code=$("online-code").value.trim().toUpperCase();
+  if(!code){ onlineStatusMsg("초대 코드를 입력해 주세요."); return; }
+  const d=await cardApi("/api/card/rooms/join",{method:"POST",body:{nickname:name,code}});
+  online.token=d.token; online.queueId=null;
+  applyOnlineState(d.state);
+  showBanner("대국 시작!");
+ }catch(e){ onlineStatusMsg(e.message); }
+ finally{ online.busy=false; }
+}
+async function onlineAction(action, body){
+ if(online.busy || !online.gameId) return;
+ try{
+  online.busy=true;
+  const d=await cardApi("/api/card/games/"+online.gameId+"/"+action,{method:"POST",body:body||{}});
+  if(d.state) applyOnlineState(d.state);
+ }catch(e){
+  onlineStatusMsg(e.message);
+  try{ const d=await cardApi("/api/card/games/"+online.gameId); if(d.state) applyOnlineState(d.state); }catch(_){}
+ }finally{ online.busy=false; }
+}
+async function onlineResume(){
+ let saved=null;
+ try{ saved=JSON.parse(localStorage.getItem("gosu-card-online")||"null"); }catch(e){}
+ if(!saved || !saved.token) return false;
+ online.token=saved.token; online.gameId=saved.gameId; online.queueId=saved.queueId; online.color=saved.color;
+ if(saved.name) $("online-name").value=saved.name;
+ onlineEnter();
+ try{
+  if(online.gameId){
+   const d=await cardApi("/api/card/games/"+online.gameId);
+   if(d.state){ applyOnlineState(d.state); onlineStatusMsg("이전 대국으로 돌아왔어요."); return true; }
+  }else if(online.queueId){
+   const d=await cardApi("/api/card/queue/"+online.queueId);
+   if(d.state){ applyOnlineState(d.state); return true; }
+   onlineStatusMsg("매칭 대기 중이에요.");
+   return true;
+  }
+ }catch(e){
+  onlineLeave(true);
+ }
+ return false;
+}
+
 // ---- rendering ----
 const $ = id =>document.getElementById(id);
 function addLog(html){ S.log.push(html); const el=$("log"); if(el){ const d=document.createElement("div"); d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; } }
@@ -462,7 +645,9 @@ function capturedHtml(color){
 }
 function playerBar(color){
  const isAI = mode==="ai" && color==="b";
- const name = (color==="w"?"백":"흑") + (isAI?" · AI":"");
+ const onlineName = onlineMode ? (color==="w"?online.whiteName:online.blackName) : null;
+ const name = onlineMode ? ((onlineName||"상대 대기 중") + (color===online.color?" (나)":"") + " · " + (color==="w"?"백":"흑"))
+  : (color==="w"?"백":"흑") + (isAI?" · AI":"");
  const turnMark = !S.winner && S.turn===color ? " ● 차례" : "";
  return `<div class="avatar">${color==="w"?"♔":"♚"}</div>
  <div><div class="who">${name}${turnMark}</div><div class="sub">손패 ${S.players[color].hand.length}장 · 덱 ${S.players[color].deck.length}장</div></div>
@@ -499,13 +684,15 @@ function render(){
  animateLast();
 
  // status + hint
- const humanTurn = !S.winner && (mode==="2p" || S.turn==="w");
+ const humanTurn = !S.winner && (onlineMode ? (online.status==="active" && S.turn===online.color) : (mode==="2p" || S.turn==="w"));
  if(S.winner){
  $("status").textContent = ` ${S.winner==="w"?"백":"흑"} 승리!`;
  $("hint").textContent = "다시 시작 버튼으로 새 대국을 시작하세요.";
  } else {
  $("status").innerHTML = `${S.turn==="w"?"백":"흑"} 차례 <span class="moves">${"●".repeat(S.movesLeft)}${"○".repeat(MOVES_PER_TURN-S.movesLeft)}</span> <span style="color:var(--muted);font-size:14px">${S.turnNo}번째 턴</span>`;
  $("hint").textContent = aiBusy ? "AI가 생각 중이에요…"
+ : onlineMode && online.status==="waiting" ? "상대가 들어오면 자동으로 시작돼요. 초대 코드를 알려 주세요."
+ : humanTurn && S.turnNo===1 && S.turn==="w" && S.usedThisTurn===0 ? "백 첫 차례라 카드 1장만 씁니다. 초반 3라운드는 킹을 잡을 수 없어요."
  : humanTurn && !anyLegalMove(S.turn) ? (S.usedThisTurn===0 ? "손패로 움직일 수 있는 기물이 없어요. 패를 모두 버리고 새로 뽑을 수 있습니다." : "두 번째로 움직일 수 있는 카드가 없어요. 두 번째 이동을 건너뛰세요.")
  : selCard<0 && !selSq ? "카드와 움직일 기물을 고르세요. 카드 행마와 기물이 일치하면 시너지!"
  : selCard<0 ? "이제 쓸 카드를 고르세요."
@@ -513,14 +700,15 @@ function render(){
  : targets.length ? (syn ? " 시너지 이동! 표시된 칸을 누르면 보너스 카드를 얻어요." : "표시된 칸을 눌러 이동하세요.")
  : "이 카드로는 이 기물이 움직일 수 없어요. 다른 카드나 기물을 고르세요.";
  }
- const P = S.players[S.turn];
+ const displayColor = onlineMode ? online.color : S.turn;
+ const P = S.players[displayColor];
  $("deck-info").innerHTML =
  `<span>내 덱 <b>${P.deck.length}</b>장</span><span>버린 카드 <b>${P.discard.length}</b>장</span>` +
- `<span>상대 손패 <b>${S.players[S.turn==="w"?"b":"w"].hand.length}</b>장</span>` +
+ `<span>상대 손패 <b>${S.players[displayColor==="w"?"b":"w"].hand.length}</b>장</span>` +
  (S.synergyThisTurn?`<span>이번 차례 시너지 <b>${S.synergyThisTurn}</b>회</span>`:"");
- $("hand-title").textContent = mode==="ai" ? (S.turn==="w"?"내 손패":"AI 손패") : `${S.turn==="w"?"백":"흑"} 손패`;
+ $("hand-title").textContent = onlineMode ? "내 손패" : mode==="ai" ? (S.turn==="w"?"내 손패":"AI 손패") : `${S.turn==="w"?"백":"흑"} 손패`;
  $("hand-count").textContent = `${P.hand.length}장 / 최대 ${HAND_MAX}장`;
- const hideHand = mode==="ai" && S.turn==="b";
+ const hideHand = !onlineMode && mode==="ai" && S.turn==="b";
  $("hand").innerHTML = P.hand.map((card,i) =>hideHand
  ? `<div class="card back" aria-label="AI 카드">♞</div>`
  : `<button type="button" class="card${i===selCard?" sel":""}" data-type="${card}" data-i="${i}" ${humanTurn?"":"disabled"}>
@@ -536,12 +724,30 @@ function render(){
  }));
  $("replace-hand").textContent = `패 ${P.hand.length}장 모두 버리고 새로 뽑기`;
  $("replace-hand").disabled = !(humanTurn && !aiBusy && S.usedThisTurn===0 && !anyLegalMove(S.turn));
- $("pass").disabled = !(humanTurn && !aiBusy && S.usedThisTurn===1 && !anyLegalMove(S.turn));
+ $("pass").disabled = !(humanTurn && !aiBusy && S.usedThisTurn===1 && S.movesLeft===1 && !anyLegalMove(S.turn));
  $("mode-ai").className = "btn" + (mode==="ai"?" active":" secondary");
  $("mode-2p").className = "btn" + (mode==="2p"?" active":" secondary");
+ $("mode-online").className = "btn" + (onlineMode?" active":" secondary");
 }
 function onSquare(r,c){
  if(S.winner || aiBusy) return;
+ if(onlineMode){
+  if(online.status!=="active" || S.turn!==online.color || online.busy) return;
+  const p0=S.board[r][c];
+  const t0=currentTargets();
+  if(selCard>=0 && selSq && t0.some(([tr,tc])=>tr===r&&tc===c)){
+   const card=S.players[online.color].hand[selCard];
+   const from=selSq.slice();
+   selCard=-1; selSq=null;
+   onlineAction("move",{card,from,to:[r,c]});
+   return;
+  }
+  if(p0 && p0.c===online.color){
+   selSq=(selSq && selSq[0]===r && selSq[1]===c)?null:[r,c];
+   render();
+  }
+  return;
+ }
  if(mode==="ai" && S.turn!=="w") return;
  const p = S.board[r][c];
  const targets = currentTargets();
@@ -554,12 +760,25 @@ function onSquare(r,c){
  render();
  }
 }
-$("restart").addEventListener("click", newGame);
+$("restart").addEventListener("click", () => { if(onlineMode){ onlineLeave(true); mode="ai"; } newGame(); });
 $("flip").addEventListener("click", () => { flipped=!flipped; render(); });
-$("replace-hand").addEventListener("click", replaceHand);
-$("pass").addEventListener("click", passMove);
-$("mode-ai").addEventListener("click", () => { mode="ai"; flipped=false; newGame(); });
-$("mode-2p").addEventListener("click", () => { mode="2p"; newGame(); });
+$("replace-hand").addEventListener("click", () => { if(onlineMode) onlineAction("replace"); else replaceHand(); });
+$("pass").addEventListener("click", () => { if(onlineMode) onlineAction("pass"); else passMove(); });
+$("mode-ai").addEventListener("click", () => { onlineLeave(false); mode="ai"; flipped=false; newGame(); });
+$("mode-2p").addEventListener("click", () => { onlineLeave(false); mode="2p"; newGame(); });
+$("mode-online").addEventListener("click", async () => {
+ if(onlineMode) return;
+ const resumed = await onlineResume();
+ if(!resumed){ onlineEnter(); onlineStatusMsg("빠른 매칭을 누르거나 초대 코드 방을 만드세요."); }
+});
+$("online-quick").addEventListener("click", onlineQuick);
+$("online-create").addEventListener("click", onlineCreate);
+$("online-join").addEventListener("click", onlineJoin);
+$("online-resign").addEventListener("click", () => onlineAction("resign"));
+$("online-leave").addEventListener("click", async () => {
+ if(online.queueId && !online.gameId){ try{ await cardApi("/api/card/queue/"+online.queueId+"/cancel",{method:"POST",body:{}}); }catch(e){} }
+ onlineLeave(true); mode="ai"; flipped=false; newGame();
+});
 
 let _animKey="",_skipAnim=false;
 function animateLast(){
@@ -632,7 +851,8 @@ $("themeToggle").addEventListener("click",()=>{
  applyThemeLabel();});
 applyThemeLabel();
 newGame();
-window.CardChess = { get state(){return S;}, legalTargets, applyMove, endMove, replaceHand, passMove, anyLegalMove, drawCards, newGame, aiChooseMove, isSynergy, DECK_COMP, HAND_START, HAND_MAX };
+window.CardChess = { get state(){return S;}, legalTargets, applyMove, endMove, replaceHand, passMove, anyLegalMove, drawCards, newGame, aiChooseMove, isSynergy, DECK_COMP, HAND_START, HAND_MAX, PROTECT_ROUNDS };
+onlineResume();
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}

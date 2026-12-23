@@ -950,6 +950,341 @@ async function handleAuth(request,env,url,body){
   return json({error:"찾을 수 없는 주소예요."},404);
 }
 
+// ---- 행마법 카드 체스 온라인 대전 (서버 권위) ----
+// 덱/손패는 서버만 알고, 상대 손패는 장수만 공개합니다. 이동 합법성은 서버가 검증합니다.
+const CARD_DECK_COMP = { p: 36, n: 13, b: 7, r: 10, k: 7, q: 6, u: 1 };
+const CARD_NAME = { k: "킹", q: "퀸", r: "룩", b: "비숍", n: "나이트", p: "폰", u: "유니콘" };
+const CARD_PROTECT_ROUNDS = 3; // 초반 3라운드 킹 잡기 금지 (선공 필승 연계 방지)
+function cardShuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function cardNewDeck() {
+  const d = [];
+  for (const t in CARD_DECK_COMP) for (let i = 0; i < CARD_DECK_COMP[t]; i++) d.push(t);
+  return cardShuffle(d);
+}
+function cardSq(r, c) { return "abcdefgh"[c] + (8 - r); }
+function cardNewState() {
+  const start = ["rnbqkbnr", "pppppppp", "........", "........", "........", "........", "PPPPPPPP", "RNBQKBNR"];
+  const st = {
+    board: start.map((row) => [...row].map((ch) => ch === "." ? null : { t: ch.toLowerCase(), c: ch === ch.toUpperCase() ? "w" : "b" })),
+    turn: "w", movesLeft: 1, usedThisTurn: 0, synergyThisTurn: 0, turnNo: 1,
+    castling: { w: { k: true, q: true }, b: { k: true, q: true } },
+    players: {
+      w: { hand: [], deck: cardNewDeck(), discard: [], captured: [] },
+      b: { hand: [], deck: cardNewDeck(), discard: [], captured: [] },
+    },
+    winner: null, winReason: null, lastMove: null, log: ["온라인 대국 시작! 백은 첫 차례에 카드 1장만 씁니다."],
+  };
+  cardDraw(st, "w", 5); cardDraw(st, "b", 5);
+  return st;
+}
+function cardDraw(st, color, n) {
+  const P = st.players[color]; let drawn = 0;
+  while (drawn < n && P.hand.length < 6) {
+    if (!P.deck.length) {
+      if (!P.discard.length) break;
+      P.deck = cardShuffle(P.discard.splice(0));
+      st.log.push((color === "w" ? "백" : "흑") + " 덱을 다시 섞었습니다.");
+    }
+    P.hand.push(P.deck.pop()); drawn++;
+  }
+  return drawn;
+}
+function cardTargets(st, r, c, card) {
+  const piece = st.board[r] && st.board[r][c];
+  if (!piece) return [];
+  const out = [];
+  const inB = (rr, cc) => rr >= 0 && rr < 8 && cc >= 0 && cc < 8;
+  const push = (rr, cc) => {
+    if (!inB(rr, cc)) return;
+    const t = st.board[rr][cc];
+    if (t && t.c === piece.c) return;
+    if (t && t.t === "k" && st.turnNo <= CARD_PROTECT_ROUNDS) return; // 초반 킹 보호
+    out.push([rr, cc]);
+  };
+  if (card === "u") {
+    for (let rr = 0; rr < 8; rr++) for (let cc = 0; cc < 8; cc++) if (!st.board[rr][cc]) out.push([rr, cc]);
+    return out;
+  }
+  if (card === "p") {
+    const dir = piece.c === "w" ? -1 : 1;
+    const startRow = piece.c === "w" ? 6 : 1;
+    if (inB(r + dir, c) && !st.board[r + dir][c]) {
+      out.push([r + dir, c]);
+      if (r === startRow && !st.board[r + 2 * dir][c]) out.push([r + 2 * dir, c]);
+    }
+    for (const dc of [-1, 1]) {
+      const rr = r + dir, cc = c + dc;
+      if (inB(rr, cc) && st.board[rr][cc] && st.board[rr][cc].c !== piece.c) push(rr, cc);
+    }
+    return out;
+  }
+  if (card === "n") {
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) push(r + dr, c + dc);
+    return out;
+  }
+  if (card === "k") {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) push(r + dr, c + dc);
+    const home = piece.c === "w" ? 7 : 0;
+    if (piece.t === "k" && r === home && c === 4) {
+      const rights = st.castling[piece.c];
+      const rookAt = (cc) => { const q = st.board[home][cc]; return q && q.t === "r" && q.c === piece.c; };
+      if (rights.k && rookAt(7) && !st.board[home][5] && !st.board[home][6]) out.push([home, 6]);
+      if (rights.q && rookAt(0) && !st.board[home][3] && !st.board[home][2] && !st.board[home][1]) out.push([home, 2]);
+    }
+    return out;
+  }
+  const dirs = card === "b" ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+    : card === "r" ? [[-1,0],[1,0],[0,-1],[0,1]]
+    : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  for (const [dr, dc] of dirs) {
+    let rr = r + dr, cc = c + dc;
+    while (inB(rr, cc)) {
+      const t = st.board[rr][cc];
+      if (!t) out.push([rr, cc]);
+      else { push(rr, cc); break; }
+      rr += dr; cc += dc;
+    }
+  }
+  return out;
+}
+function cardAnyLegal(st, color) {
+  for (const card of new Set(st.players[color].hand))
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const p = st.board[r][c];
+      if (p && p.c === color && cardTargets(st, r, c, card).length) return true;
+    }
+  return false;
+}
+function cardFinishTurn(st) {
+  const color = st.turn;
+  const bonus = Math.min(st.synergyThisTurn, 1);
+  const drawn = cardDraw(st, color, st.usedThisTurn + bonus);
+  if (drawn) st.log.push(`${color === "w" ? "백" : "흑"} 카드 ${drawn}장 뽑음${bonus ? ` (시너지 보너스 ${bonus}장 포함)` : ""}.`);
+  st.turn = color === "w" ? "b" : "w";
+  st.movesLeft = 2; st.usedThisTurn = 0; st.synergyThisTurn = 0;
+  if (st.turn === "w") st.turnNo++;
+  st.log = st.log.slice(-80);
+}
+function cardApplyMove(st, color, card, from, to) {
+  if (st.winner) return "이미 끝난 대국이에요.";
+  if (st.turn !== color) return "상대 차례예요.";
+  const P = st.players[color];
+  const idx = P.hand.indexOf(card);
+  if (idx < 0) return "그 카드가 손패에 없어요.";
+  const [r, c] = from, [tr, tc] = to;
+  const piece = st.board[r] && st.board[r][c];
+  if (!piece || piece.c !== color) return "자기 기물만 움직일 수 있어요.";
+  if (!cardTargets(st, r, c, card).some(([rr, cc]) => rr === tr && cc === tc)) return "그 카드로는 거기로 움직일 수 없어요.";
+  const captured = st.board[tr][tc];
+  const synergy = card === "u" || card === piece.t;
+  const home = color === "w" ? 7 : 0;
+  const castling = card === "k" && piece.t === "k" && r === home && c === 4 && tr === home && Math.abs(tc - c) === 2;
+  P.hand.splice(idx, 1); P.discard.push(card);
+  st.board[tr][tc] = piece; st.board[r][c] = null;
+  if (castling) {
+    const rf = tc === 6 ? 7 : 0, rt = tc === 6 ? 5 : 3;
+    st.board[home][rt] = st.board[home][rf]; st.board[home][rf] = null;
+  }
+  if (piece.t === "k") st.castling[color] = { k: false, q: false };
+  if (piece.t === "r" && r === home && c === 7) st.castling[color].k = false;
+  if (piece.t === "r" && r === home && c === 0) st.castling[color].q = false;
+  if (captured && captured.t === "r") {
+    const eh = captured.c === "w" ? 7 : 0;
+    if (tr === eh && tc === 7) st.castling[captured.c].k = false;
+    if (tr === eh && tc === 0) st.castling[captured.c].q = false;
+  }
+  let promoted = false;
+  if (piece.t === "p" && (tr === 0 || tr === 7)) { piece.t = "q"; promoted = true; }
+  if (captured) P.captured.push(captured.t);
+  st.lastMove = { from, to };
+  const who = color === "w" ? "백" : "흑";
+  st.log.push(`${who} · ${CARD_NAME[card]} 카드로 ${CARD_NAME[piece.t]} ${cardSq(r, c)}${captured ? "×" : "→"}${cardSq(tr, tc)}` +
+    (castling ? " 캐슬링!" : "") + (captured ? ` (${CARD_NAME[captured.t]} 잡음)` : "") + (promoted ? " 퀸 승격!" : "") + (synergy ? " 시너지!" : ""));
+  if (synergy) st.synergyThisTurn++;
+  if (captured && captured.t === "k") {
+    st.winner = color; st.winReason = "king";
+    st.log.push(`${who}이(가) 상대 킹을 잡아 승리했습니다!`);
+    return null;
+  }
+  st.movesLeft--; st.usedThisTurn++;
+  if (st.movesLeft <= 0) cardFinishTurn(st);
+  return null;
+}
+async function ensureCardTables(env) {
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS card_queue (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, nickname TEXT NOT NULL, game_id TEXT, color TEXT, created_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS card_games (id TEXT PRIMARY KEY, code TEXT UNIQUE, status TEXT NOT NULL, state TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, white_token_hash TEXT, black_token_hash TEXT, white_name TEXT, black_name TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+  ]);
+}
+function cardPublicState(row, color) {
+  const st = JSON.parse(row.state);
+  const enemy = color === "w" ? "b" : "w";
+  return {
+    gameId: row.id, code: row.code || null, status: row.status, version: row.version,
+    color, whiteName: row.white_name, blackName: row.black_name,
+    board: st.board, turn: st.turn, movesLeft: st.movesLeft, usedThisTurn: st.usedThisTurn,
+    turnNo: st.turnNo, castling: st.castling, winner: st.winner, winReason: st.winReason,
+    lastMove: st.lastMove, log: st.log.slice(-40),
+    myHand: st.players[color].hand,
+    myDeckCount: st.players[color].deck.length, myDiscardCount: st.players[color].discard.length,
+    myCaptured: st.players[color].captured,
+    enemyHandCount: st.players[enemy].hand.length,
+    enemyDeckCount: st.players[enemy].deck.length, enemyDiscardCount: st.players[enemy].discard.length,
+    enemyCaptured: st.players[enemy].captured,
+    protectRounds: CARD_PROTECT_ROUNDS,
+  };
+}
+async function cardSaveGame(env, row, st) {
+  const res = await env.DB.prepare("UPDATE card_games SET state=?, status=?, version=version+1, updated_at=? WHERE id=? AND version=?")
+    .bind(JSON.stringify(st), st.winner ? "finished" : row.status, now(), row.id, row.version).run();
+  return !!(res.meta && res.meta.changes);
+}
+async function cardGameFor(env, request, gameId) {
+  const h = request.headers.get("authorization") || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+  if (!token || !gameId) return null;
+  const th = await sha256("card:" + token);
+  const row = await env.DB.prepare("SELECT * FROM card_games WHERE id=?").bind(gameId).first();
+  if (!row) return null;
+  if (row.white_token_hash === th) return { row, color: "w" };
+  if (row.black_token_hash === th) return { row, color: "b" };
+  return null;
+}
+function cardInviteCode() {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return [...bytes].map((b) => chars[b % chars.length]).join("");
+}
+async function handleCard(request, env, url, body) {
+  const path = url.pathname, method = request.method;
+  await ensureCardTables(env);
+  const nickname = () => clean(body.nickname, 30) || "익명";
+  if (path === "/api/card/queue" && method === "POST") {
+    await env.DB.prepare("DELETE FROM card_queue WHERE game_id IS NULL AND created_at<?").bind(now() - 10 * 60 * 1000).run();
+    const token = newToken(), th = await sha256("card:" + token);
+    const waiting = await env.DB.prepare("SELECT * FROM card_queue WHERE game_id IS NULL ORDER BY created_at ASC LIMIT 1").first();
+    const queueId = uid();
+    if (!waiting) {
+      await env.DB.prepare("INSERT INTO card_queue (id, token_hash, nickname, created_at) VALUES (?,?,?,?)")
+        .bind(queueId, th, nickname(), now()).run();
+      return json({ waiting: true, queueId, token });
+    }
+    const gameId = uid();
+    const creatorWhite = crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 0;
+    const myColor = creatorWhite ? "b" : "w";
+    const st = cardNewState();
+    await env.DB.prepare("INSERT INTO card_games (id, code, status, state, version, white_token_hash, black_token_hash, white_name, black_name, created_at, updated_at) VALUES (?,NULL,'active',?,1,?,?,?,?,?,?)")
+      .bind(gameId, JSON.stringify(st),
+        creatorWhite ? waiting.token_hash : th, creatorWhite ? th : waiting.token_hash,
+        creatorWhite ? waiting.nickname : nickname(), creatorWhite ? nickname() : waiting.nickname,
+        now(), now()).run();
+    await env.DB.prepare("UPDATE card_queue SET game_id=?, color=? WHERE id=?")
+      .bind(gameId, creatorWhite ? "w" : "b", waiting.id).run();
+    await env.DB.prepare("INSERT INTO card_queue (id, token_hash, nickname, game_id, color, created_at) VALUES (?,?,?,?,?,?)")
+      .bind(queueId, th, nickname(), gameId, myColor, now()).run();
+    const row = await env.DB.prepare("SELECT * FROM card_games WHERE id=?").bind(gameId).first();
+    return json({ waiting: false, queueId, token, state: cardPublicState(row, myColor) });
+  }
+  const qm = path.match(/^\/api\/card\/queue\/([^/]+)(\/cancel)?$/);
+  if (qm) {
+    const h = request.headers.get("authorization") || "";
+    const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+    const th = await sha256("card:" + token);
+    const q = await env.DB.prepare("SELECT * FROM card_queue WHERE id=? AND token_hash=?").bind(qm[1], th).first();
+    if (!q) return json({ error: "대기 정보를 찾지 못했어요." }, 404);
+    if (qm[2] && method === "POST") {
+      if (!q.game_id) await env.DB.prepare("DELETE FROM card_queue WHERE id=?").bind(q.id).run();
+      return json({ ok: true, matched: !!q.game_id });
+    }
+    if (method === "GET") {
+      if (!q.game_id) return json({ waiting: true });
+      const row = await env.DB.prepare("SELECT * FROM card_games WHERE id=?").bind(q.game_id).first();
+      if (!row) return json({ waiting: true });
+      return json({ waiting: false, state: cardPublicState(row, q.color) });
+    }
+  }
+  if (path === "/api/card/rooms" && method === "POST") {
+    const token = newToken(), th = await sha256("card:" + token);
+    const gameId = uid(), code = cardInviteCode();
+    const creatorWhite = crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 0;
+    const st = cardNewState();
+    await env.DB.prepare("INSERT INTO card_games (id, code, status, state, version, white_token_hash, black_token_hash, white_name, black_name, created_at, updated_at) VALUES (?,?,'waiting',?,1,?,?,?,?,?,?)")
+      .bind(gameId, code, JSON.stringify(st),
+        creatorWhite ? th : null, creatorWhite ? null : th,
+        creatorWhite ? nickname() : null, creatorWhite ? null : nickname(),
+        now(), now()).run();
+    const row = await env.DB.prepare("SELECT * FROM card_games WHERE id=?").bind(gameId).first();
+    return json({ token, code, state: cardPublicState(row, creatorWhite ? "w" : "b") });
+  }
+  if (path === "/api/card/rooms/join" && method === "POST") {
+    const code = clean(body.code, 12).toUpperCase();
+    const row = await env.DB.prepare("SELECT * FROM card_games WHERE code=?").bind(code).first();
+    if (!row) return json({ error: "그 초대 코드의 방을 찾지 못했어요." }, 404);
+    if (row.status !== "waiting") return json({ error: "이미 시작됐거나 끝난 방이에요." }, 409);
+    const token = newToken(), th = await sha256("card:" + token);
+    const color = row.white_token_hash ? "b" : "w";
+    const res = await env.DB.prepare(color === "w"
+      ? "UPDATE card_games SET white_token_hash=?, white_name=?, status='active', version=version+1, updated_at=? WHERE id=? AND status='waiting'"
+      : "UPDATE card_games SET black_token_hash=?, black_name=?, status='active', version=version+1, updated_at=? WHERE id=? AND status='waiting'")
+      .bind(th, nickname(), now(), row.id).run();
+    if (!(res.meta && res.meta.changes)) return json({ error: "이미 시작됐거나 끝난 방이에요." }, 409);
+    const fresh = await env.DB.prepare("SELECT * FROM card_games WHERE id=?").bind(row.id).first();
+    return json({ token, state: cardPublicState(fresh, color) });
+  }
+  const gm = path.match(/^\/api\/card\/games\/([^/]+)(\/(move|replace|pass|resign))?$/);
+  if (gm) {
+    const auth = await cardGameFor(env, request, gm[1]);
+    if (!auth) return json({ error: "대국 정보를 찾지 못했어요." }, 404);
+    const { row, color } = auth;
+    if (method === "GET" && !gm[2]) return json({ state: cardPublicState(row, color) });
+    if (method !== "POST") return json({ error: "찾을 수 없는 주소예요." }, 404);
+    if (row.status === "waiting") return json({ error: "상대가 아직 들어오지 않았어요." }, 409);
+    const st = JSON.parse(row.state);
+    const action = gm[3];
+    if (action === "resign") {
+      if (st.winner) return json({ state: cardPublicState(row, color) });
+      st.winner = color === "w" ? "b" : "w"; st.winReason = "resign";
+      st.log.push(`${color === "w" ? "백" : "흑"} 기권. ${st.winner === "w" ? "백" : "흑"} 승리!`);
+    } else if (action === "move") {
+      const card = clean(body.card, 2);
+      const from = Array.isArray(body.from) ? body.from.map(Number) : [];
+      const to = Array.isArray(body.to) ? body.to.map(Number) : [];
+      if (!"pnbrqku".includes(card) || from.length !== 2 || to.length !== 2 ||
+          ![...from, ...to].every((n) => Number.isInteger(n) && n >= 0 && n < 8))
+        return json({ error: "이동 정보가 올바르지 않아요." }, 400);
+      const err = cardApplyMove(st, color, card, from, to);
+      if (err) return json({ error: err, state: cardPublicState(row, color) }, 400);
+    } else if (action === "replace") {
+      if (st.winner || st.turn !== color || st.usedThisTurn !== 0 || cardAnyLegal(st, color))
+        return json({ error: "지금은 패를 교체할 수 없어요." }, 400);
+      const P = st.players[color];
+      const count = P.hand.length;
+      P.discard.push(...P.hand.splice(0));
+      const drawn = cardDraw(st, color, 5);
+      st.log.push(`${color === "w" ? "백" : "흑"} 움직일 수 있는 카드가 없어 패 ${count}장을 모두 버리고 ${drawn}장을 새로 뽑았습니다. 턴이 넘어갑니다.`);
+      st.movesLeft = 0;
+      cardFinishTurn(st);
+    } else if (action === "pass") {
+      if (st.winner || st.turn !== color || st.usedThisTurn !== 1 || st.movesLeft !== 1 || cardAnyLegal(st, color))
+        return json({ error: "지금은 건너뛸 수 없어요." }, 400);
+      st.log.push(`${color === "w" ? "백" : "흑"} 두 번째로 움직일 수 있는 카드가 없어 두 번째 이동을 건너뜁니다.`);
+      st.movesLeft = 0;
+      cardFinishTurn(st);
+    }
+    if (!(await cardSaveGame(env, row, st)))
+      return json({ error: "대국 상태가 바뀌었어요. 새로고침해 주세요." }, 409);
+    const fresh = await env.DB.prepare("SELECT * FROM card_games WHERE id=?").bind(row.id).first();
+    return json({ state: cardPublicState(fresh, color) });
+  }
+  return json({ error: "찾을 수 없는 주소예요." }, 404);
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   const method = request.method;
@@ -959,6 +1294,7 @@ async function handleApi(request, env, url) {
   }
   if (method === "OPTIONS") return json({ ok: true });
   if (path.startsWith("/api/auth/")) return handleAuth(request, env, url, body);
+  if (path.startsWith("/api/card/")) return handleCard(request, env, url, body);
 
   if (path === "/api/state" && method === "GET") {
     const me = await authRequest(env, request, url.searchParams.get("requestId"));
