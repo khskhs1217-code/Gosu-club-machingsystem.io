@@ -93,20 +93,23 @@ a.mini-card:hover{border-color:var(--green);background:#fbfdfb}
 .join .sec-head{text-align:center}
 footer .terminal{display:none}
 @media (max-width:640px){.wrap{width:calc(100% - 28px)}.stats{grid-template-columns:1fr}.nav{justify-content:center}.nav-links{margin-left:0;justify-content:center}.btn-match,.btn-ghost{width:100%;text-align:center}.cta-row{flex-direction:column}}
+html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--ink:#e8ede9;--muted:#a7b3aa;--green:#3f9e63;--green-dark:#7fc79a;--tint:#243028;--line:#333d35}
+html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
+.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer;font:inherit;font-size:14px}
 </style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head>
 <body>
  <header>
  <div class="wrap nav">
  <a class="logo" href="#">♞ 고수 <span>클럽</span></a>
  <nav class="nav-links" aria-label="주요 링크">
- <a href="https://www.chess.com/club/gosu-keulreob/announcements">공지사항</a>
- <a href="https://www.chess.com/clubs/forum/gosu-keulreob">포럼</a>
- <a href="https://www.chess.com/clubs/members/gosu-keulreob">회원 목록</a>
- <a href="tools.html">분석·학습·훈련</a>
+ <a href="tools.html">도구</a>
+ <a href="tools.html#prep">상대 준비</a>
  <a href="#mini-games">미니 게임</a>
  <a href="#tournaments">대회 일정</a>
- <a href="tools.html#account">회원가입</a>
+ <a href="tools.html#settings">설정</a>
+ <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
  <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
  </nav>
  </div>
@@ -467,16 +470,48 @@ footer .terminal{display:none}
  <footer>
  <div class="wrap">
  <div>♞ 고수 클럽 · OWNER <a href="https://www.chess.com/member/ouverture-e">@ouverture-e</a> · EST AUG 17, 2025</div>
- <div class="terminal">[ Network System Terminal // End ]</div>
  </div>
  </footer>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
-let deferredInstall=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;
- document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});});
-document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
- if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.hidden=true;}));
+(function(){
+ const KEY="gosu-install-dismissed";
+ const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+ let dismissed=false;try{dismissed=localStorage.getItem(KEY)==="1";}catch(e){}
+ const section=document.getElementById("install-app");
+ function hideInstall(){if(section)section.style.display="none";
+  document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=true;});}
+ if(standalone||dismissed)hideInstall();
+ if(section&&!standalone&&!dismissed){
+  const close=document.createElement("button");close.type="button";close.textContent="닫기";
+  close.className="theme-btn";close.style.marginTop="14px";
+  close.addEventListener("click",()=>{try{localStorage.setItem(KEY,"1");}catch(e){}hideInstall();});
+  section.querySelector(".wrap").appendChild(close);
+ }
+ let deferredInstall=null;
+ window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();
+  if(standalone||dismissed)return;
+  deferredInstall=e;
+  document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});
+ });
+ document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
+  if(!deferredInstall)return;
+  deferredInstall.prompt();
+  const choice=await deferredInstall.userChoice;
+  deferredInstall=null;
+  try{localStorage.setItem(KEY,"1");}catch(e){}
+  hideInstall();
+ }));
+ window.addEventListener("appinstalled",()=>{
+  try{localStorage.setItem(KEY,"1");}catch(e){}
+  hideInstall();
+ });
+})();
 </script>
+<script>(function(){var b=document.getElementById("themeToggle");if(!b)return;
+function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
+b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
+document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
 </body>
 </html>

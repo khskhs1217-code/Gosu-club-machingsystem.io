@@ -46,7 +46,7 @@ button{font-family:inherit;cursor:pointer}
 .captured{margin-left:auto;font-size:20px;letter-spacing:1px;min-height:26px;text-align:right}
 .captured .diff{font-size:13px;color:var(--muted);font-weight:800;margin-left:6px}
 .board-frame{background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:16px;box-shadow:0 2px 10px rgba(25,45,35,.06)}
-.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,640px);aspect-ratio:1/1;margin:0 auto;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;position:relative}
 .sq{position:relative;display:grid;place-items:center;border:0;padding:0;background:#eaeed2;font-size:clamp(30px,7.2vw,54px);line-height:1}
 .sq.dark{background:#739552}
 .sq .coord{position:absolute;font-size:11px;font-weight:800;pointer-events:none}
@@ -57,10 +57,15 @@ button{font-family:inherit;cursor:pointer}
 .piece{pointer-events:none;transform:translateY(-2px)}
 .piece.w{color:#fff;text-shadow:0 1px 0 #555,0 0 3px #0009,1px 0 0 #777,-1px 0 0 #777}
 .piece.b{color:#111;text-shadow:0 1px 0 #ffffff55,0 0 3px #0006}
-.sq.sel{box-shadow:inset 0 0 0 4px var(--green-dark)}
-.sq.last{filter:brightness(1.1) saturate(1.2)}
-.sq.target::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,60,30,.35);pointer-events:none}
-.sq.capture::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(20,60,30,.4);pointer-events:none}
+.sq.sel{box-shadow:inset 0 0 0 100px rgba(246,246,105,.75)}
+.sq.hover{box-shadow:inset 0 0 0 4px rgba(255,255,255,.9),inset 0 0 0 7px rgba(31,92,57,.65)}
+.sq img.piece{width:96%;height:96%;pointer-events:none;will-change:transform;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.sq img.piece.anim{transition:transform .18s ease}
+.sq.drag-src img.piece{opacity:.35}
+.drag-ghost{position:fixed;z-index:999;pointer-events:none;transform:translate(-50%,-58%) scale(1.12);filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.sq.last{background:#f6f669}.sq.dark.last{background:#baca2b}
+.sq.target::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,60,30,.28);pointer-events:none;z-index:2}
+.sq.capture::after{content:"";position:absolute;inset:2%;border-radius:50%;border:5px solid rgba(20,60,30,.32);pointer-events:none;z-index:2}
 .sq.synergy-target::after{background:rgba(217,164,32,.55)}
 .sq.capture.synergy-target::after{background:transparent;border-color:rgba(190,140,20,.8)}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(25,45,35,.05)}
@@ -110,7 +115,12 @@ details.rules b{color:var(--ink)}
 .banner.win{background:var(--green-dark);white-space:normal;max-width:92vw}
 @media (max-width:900px){.layout{grid-template-columns:1fr}.card{width:calc(33.333% - 7px);min-width:92px}}
 @media (max-width:480px){.wrap{width:calc(100% - 20px)}.card{width:calc(50% - 5px)}.board-frame{padding:5px}.panel{padding:16px 14px}}
+html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--ink:#e8ede9;--muted:#a7b3aa;--green:#3f9e63;--green-dark:#2e7d4f;--tint:#243028;--line:#333d35}
+html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .btn.secondary{background:#171c18}
+html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#171c18}
 </style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head>
 <body>
 <header>
@@ -118,7 +128,7 @@ details.rules b{color:var(--ink)}
  <a class="logo" href="./">♞ 고수 <span>클럽</span></a>
  <nav class="nav-links" aria-label="주요 링크">
  <a href="./">클럽 홈페이지</a>
- <a href="https://www.chess.com/club/gosu-keulreob/announcements">공지사항</a>
+ <a href="tools.html">도구</a><button id="themeToggle" type="button" style="border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700">다크 모드</button>
  <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
  </nav>
  </div>
@@ -483,10 +493,10 @@ function render(){
  if(S.lastMove && ((S.lastMove.from[0]===r&&S.lastMove.from[1]===c)||(S.lastMove.to[0]===r&&S.lastMove.to[1]===c))) cls.push("last");
  if(targetSet.has(r+","+c)){ cls.push(p?"capture":"target"); if(syn) cls.push("synergy-target"); }
  const coord = (c===cols[0]?`<span class="coord rank">${8-r}</span>`:"") + (r===rows[7]?`<span class="coord file">${"abcdefgh"[c]}</span>`:"");
- html += `<button type="button" class="${cls.join(" ")}" data-r="${r}" data-c="${c}" role="gridcell" aria-label="${sqName(r,c)}${p?" "+(p.c==="w"?"백":"흑")+" "+NAME[p.t]:""}">${coord}${p?`<span class="piece ${p.c}">${GLYPH[p.t]}</span>`:""}</button>`;
+ html += `<button type="button" class="${cls.join(" ")}" data-r="${r}" data-c="${c}" role="gridcell" aria-label="${sqName(r,c)}${p?" "+(p.c==="w"?"백":"흑")+" "+NAME[p.t]:""}">${coord}${p?`<img class="piece" alt="" draggable="false" src="pieces/${p.c}${p.t.toUpperCase()}.svg">`:""}</button>`;
  }
  $("board").innerHTML = html;
- document.querySelectorAll(".sq").forEach(el =>el.addEventListener("click", () =>onSquare(+el.dataset.r, +el.dataset.c)));
+ animateLast();
 
  // status + hint
  const humanTurn = !S.winner && (mode==="2p" || S.turn==="w");
@@ -550,16 +560,116 @@ $("replace-hand").addEventListener("click", replaceHand);
 $("pass").addEventListener("click", passMove);
 $("mode-ai").addEventListener("click", () => { mode="ai"; flipped=false; newGame(); });
 $("mode-2p").addEventListener("click", () => { mode="2p"; newGame(); });
+
+let _animKey="",_skipAnim=false;
+function animateLast(){
+ if(!S.lastMove)return;
+ const key=JSON.stringify(S.lastMove)+S.turnNo+S.movesLeft;
+ if(key===_animKey||_skipAnim){_animKey=key;_skipAnim=false;return;}
+ _animKey=key;
+ const board=$("board");if(!board)return;
+ const toEl=board.querySelector(`[data-r="${S.lastMove.to[0]}"][data-c="${S.lastMove.to[1]}"]`);
+ const fromEl=board.querySelector(`[data-r="${S.lastMove.from[0]}"][data-c="${S.lastMove.from[1]}"]`);
+ const img=toEl&&toEl.querySelector("img.piece");
+ if(img&&fromEl){const dx=fromEl.offsetLeft-toEl.offsetLeft,dy=fromEl.offsetTop-toEl.offsetTop;
+  if(dx||dy){img.style.transform=`translate(${dx}px,${dy}px)`;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{img.classList.add("anim");img.style.transform="";}));}}
+}
+function sqFromPoint(x,y){
+ const board=$("board"),rect=board.getBoundingClientRect();
+ if(x<rect.left-14||x>rect.right+14||y<rect.top-14||y>rect.bottom+14)return null;
+ let f=Math.max(0,Math.min(7,Math.floor((x-rect.left)/rect.width*8)));
+ let r=Math.max(0,Math.min(7,Math.floor((y-rect.top)/rect.height*8)));
+ if(flipped){f=7-f;r=7-r;}
+ return [r,f];
+}
+(function(){
+ const board=$("board");let drag=null;
+ board.addEventListener("pointerdown",e=>{
+  const pos=sqFromPoint(e.clientX,e.clientY);if(!pos)return;
+  e.preventDefault();
+  const [r,c]=pos,targets=currentTargets();
+  if(selCard>=0&&selSq&&targets.some(([tr,tc])=>tr===r&&tc===c)){onSquare(r,c);return;}
+  if(!(selSq&&selSq[0]===r&&selSq[1]===c))onSquare(r,c);
+  const p=S.board[r][c];
+  if(selSq&&selSq[0]===r&&selSq[1]===c&&p){
+   const cell=board.clientWidth/8;
+   const ghost=document.createElement("img");ghost.className="drag-ghost";ghost.alt="";ghost.draggable=false;
+   ghost.src=`pieces/${p.c}${p.t.toUpperCase()}.svg`;
+   ghost.style.width=cell+"px";ghost.style.height=cell+"px";
+   ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+   document.body.appendChild(ghost);
+   const src=board.querySelector(`[data-r="${r}"][data-c="${c}"]`);if(src)src.classList.add("drag-src");
+   drag={from:[r,c],x0:e.clientX,y0:e.clientY,ghost,moved:false,pointerId:e.pointerId};
+   try{board.setPointerCapture(e.pointerId);}catch(_){}
+  }
+ });
+ board.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>4)drag.moved=true;
+  drag.ghost.style.left=e.clientX+"px";drag.ghost.style.top=e.clientY+"px";
+  const pos=sqFromPoint(e.clientX,e.clientY);
+  board.querySelectorAll(".sq.hover").forEach(x=>x.classList.remove("hover"));
+  if(pos&&!(pos[0]===drag.from[0]&&pos[1]===drag.from[1])){
+   const t=board.querySelector(`[data-r="${pos[0]}"][data-c="${pos[1]}"]`);if(t)t.classList.add("hover");}
+ });
+ const finish=e=>{
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  const d=drag;drag=null;d.ghost.remove();
+  board.querySelectorAll(".sq.hover,.sq.drag-src").forEach(x=>x.classList.remove("hover","drag-src"));
+  if(!d.moved)return;
+  const pos=sqFromPoint(e.clientX,e.clientY);
+  if(pos&&!(pos[0]===d.from[0]&&pos[1]===d.from[1])){_skipAnim=true;onSquare(pos[0],pos[1]);}
+ };
+ board.addEventListener("pointerup",finish);
+ board.addEventListener("pointercancel",finish);
+ board.addEventListener("contextmenu",e=>e.preventDefault());
+})();
+function applyThemeLabel(){const b=$("themeToggle");if(b)b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
+$("themeToggle").addEventListener("click",()=>{
+ const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
+ document.documentElement.dataset.theme=next;try{localStorage.setItem("gosu-theme",next);}catch(e){}
+ applyThemeLabel();});
+applyThemeLabel();
 newGame();
 window.CardChess = { get state(){return S;}, legalTargets, applyMove, endMove, replaceHand, passMove, anyLegalMove, drawCards, newGame, aiChooseMove, isSynergy, DECK_COMP, HAND_START, HAND_MAX };
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
-let deferredInstall=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;
- document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});});
-document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
- if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.hidden=true;}));
+(function(){
+ const KEY="gosu-install-dismissed";
+ const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+ let dismissed=false;try{dismissed=localStorage.getItem(KEY)==="1";}catch(e){}
+ const section=document.getElementById("install-app");
+ function hideInstall(){if(section)section.style.display="none";
+  document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=true;});}
+ if(standalone||dismissed)hideInstall();
+ if(section&&!standalone&&!dismissed){
+  const close=document.createElement("button");close.type="button";close.textContent="닫기";
+  close.className="theme-btn";close.style.marginTop="14px";
+  close.addEventListener("click",()=>{try{localStorage.setItem(KEY,"1");}catch(e){}hideInstall();});
+  section.querySelector(".wrap").appendChild(close);
+ }
+ let deferredInstall=null;
+ window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();
+  if(standalone||dismissed)return;
+  deferredInstall=e;
+  document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});
+ });
+ document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
+  if(!deferredInstall)return;
+  deferredInstall.prompt();
+  const choice=await deferredInstall.userChoice;
+  deferredInstall=null;
+  try{localStorage.setItem(KEY,"1");}catch(e){}
+  hideInstall();
+ }));
+ window.addEventListener("appinstalled",()=>{
+  try{localStorage.setItem(KEY,"1");}catch(e){}
+  hideInstall();
+ });
+})();
 </script>
 </body>
 </html>

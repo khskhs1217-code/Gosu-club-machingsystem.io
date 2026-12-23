@@ -1223,26 +1223,37 @@ const PAGE = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>고수클럽 체스 친선 매칭</title>
 <style>
-:root{color-scheme:dark;--bg:#10131a;--card:#1a1f2b;--line:#ffffff22;--text:#f4f1e8;--muted:#b9bdc9;--accent:#e8c468;--dark:#211a08}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#26314a,#10131a 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 60px}header{text-align:center;padding:28px 0 10px}.piece{font-size:58px;color:var(--accent)}h1{margin:8px 0;font-size:clamp(30px,6vw,48px)}p{color:var(--muted);line-height:1.65}
+:root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--card:#fff;--line:#dde5df;--text:#1d2621;--ink:#1d2621;--muted:#5d6a62;--accent:#2e7d4f;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--dark:#fff}
+html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--card:#20261f;--line:#333d35;--text:#e8ede9;--ink:#e8ede9;--muted:#a7b3aa;--accent:#3f9e63;--green:#3f9e63;--green-dark:#2e7d4f;--tint:#243028;--dark:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
+.wrap{width:min(1080px,100% - 40px);margin:0 auto;padding:0 0 60px}
+.topnav{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
+.topnav .logo{font-weight:800;font-size:18px;text-decoration:none;color:var(--ink)}.topnav .logo span{color:var(--green)}
+.topnav nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.topnav nav a{text-decoration:none;font-size:14px;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:8px}
+.topnav nav a:hover{color:var(--ink);background:var(--tint)}
+.theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer;font:inherit;font-size:14px}
+header{text-align:center;padding:26px 0 8px}.piece{font-size:44px;color:var(--green)}h1{margin:6px 0;font-size:clamp(28px,5vw,42px);letter-spacing:-.02em}p{color:var(--muted)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
-.card{background:#1a1f2bee;border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px}h2{margin:0 0 14px;font-size:21px}
-label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}input,select,textarea{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#0d1017;color:var(--text);font:inherit}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{border:1px solid var(--line);background:#ffffff0d;color:var(--text);border-radius:999px;padding:8px 13px;cursor:pointer}.tag.on{background:var(--accent);color:var(--dark);font-weight:700}
-button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;background:var(--accent);color:var(--dark);font-weight:800;font-size:17px}
-.ghost{background:#ffffff12;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:9px 14px}.danger{background:#5a2430;color:#ffd9de;border:1px solid #ffffff2a;border-radius:999px;padding:9px 14px}
-.item{border:1px solid var(--line);background:#ffffff08;border-radius:14px;padding:13px;margin:10px 0}.small{font-size:13px;color:var(--muted)}.online{color:#8ee6a0}.badge{display:inline-block;background:#ffffff14;border-radius:999px;padding:2px 9px;font-size:12px;margin-right:5px}
-.msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:7px 0;background:#ffffff12}.msg.mine{margin-left:auto;background:#e8c468;color:var(--dark)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:16px}h2{margin:0 0 14px;font-size:21px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;cursor:pointer}.tag.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:14px;border:0;border-radius:10px;background:var(--green);color:#fff;font-weight:800;font-size:16px}.primary:hover{background:var(--green-dark)}
+.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:700}.ghost:hover{border-color:var(--green)}
+.danger{background:#f7e8e6;color:#8c2f26;border:1px solid #e3c2bd;border-radius:10px;padding:9px 14px;font-weight:700}
+html[data-theme="dark"] .danger{background:#3a2320;color:#f0b8b0;border-color:#5a3833}
+.item{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:13px;margin:10px 0}.small{font-size:13px;color:var(--muted)}.online{color:var(--green);font-weight:700}.badge{display:inline-block;background:var(--tint);color:var(--green-dark);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-right:5px}
+html[data-theme="dark"] .badge{color:#9fd3ae}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:7px 0;background:var(--tint)}.msg.mine{margin-left:auto;background:var(--green);color:#fff}
 .pzWrap{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.pzWrap{grid-template-columns:minmax(0,1fr)}}
 .pzBoardCol{min-width:0}.pzSide{min-width:0}.pzButtons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.pzButtons button{flex:0 1 auto}
-.pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:10px;overflow:hidden;border:3px solid #6f5138;box-shadow:0 10px 28px #00000055;touch-action:none;background:#b58863}
+.pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(20,40,28,.18);touch-action:none;background:#739552}
 .pzSq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;padding:0;border:0}
-.pzSq.light{background:#f0d9b5}.pzSq.dark{background:#b58863}
-.pzSq.last{background:#cdd26a}.pzSq.sel{background:#829769}.pzSq.hint{background:#7fa8c9}.pzSq.wrong{background:#e07a6a}
+.pzSq.light{background:#eaeed2}.pzSq.dark{background:#739552}
+.pzSq.last{background:#f6f669}.pzSq.dark.last{background:#baca2b}.pzSq.sel{box-shadow:inset 0 0 0 100px rgba(246,246,105,.75)}.pzSq.hint{background:#7fa8c9}.pzSq.wrong{background:#e07a6a}
 .pzSq .coord{position:absolute;font-size:clamp(9px,2.6vw,12px);font-weight:700;line-height:1;pointer-events:none;z-index:2}
 .pzSq .coordRank{left:3px;top:3px}.pzSq .coordFile{right:3px;bottom:3px}
-.pzSq.light .coord{color:#b58863}.pzSq.dark .coord{color:#f0d9b5}
+.pzSq.light .coord{color:#739552}.pzSq.dark .coord{color:#eaeed2}
 .pzSq.last .coord,.pzSq.sel .coord,.pzSq.hint .coord,.pzSq.wrong .coord{color:#3d3a24}
 .pzPiece{position:relative;width:94%;height:94%;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .pzPiece img{position:relative;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
@@ -1261,8 +1272,14 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 #pzGhost{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:50}
 #pzGhost .pzPiece{width:100%;height:100%}
 .pzPromoBtn{position:relative}.pzPromoBtn .pzGlyph{font-size:34px}
-#notice{white-space:pre-wrap}.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.stats span{background:#ffffff10;border:1px solid var(--line);padding:7px 13px;border-radius:999px}
-</style></head><body><div class="wrap">
+#notice{white-space:pre-wrap}.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.stats span{background:var(--tint);border:1px solid var(--line);padding:7px 13px;border-radius:999px}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
+</head><body><div class="wrap">
+<div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ 고수 <span>클럽</span></a>
+<nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
+<script>(function(){var b=document.getElementById("themeToggle");function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
+b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
 <header><div class="piece">♞</div><h1>고수클럽 체스 친선 매칭</h1>
 <p>원하는 상대 레이팅과 특수 조건을 입력하세요. AI가 특수 조건까지 확인해서 맞는 상대와 매칭해 드립니다.</p>
 <div class="stats" id="stats"></div></header>
@@ -1287,7 +1304,7 @@ button{font:inherit;cursor:pointer}.primary{width:100%;margin-top:18px;padding:1
 <button class="primary" style="width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">다음 퍼즐</button>
 </div>
 <p class="small" id="pzStats"></p>
-<p class="small">퍼즐 출처: <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Lichess 퍼즐</a> · 기물을 눌러서(또는 끌어서) 움직이세요.</p>
+<p class="small">퍼즐 출처: <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style="color:var(--green)">Lichess 퍼즐</a> · 기물을 눌러서(또는 끌어서) 움직이세요.</p>
 </div>
 </div>
 </section>
@@ -1514,7 +1531,7 @@ async function loadPuzzle(){
   pzState=chParseFen(d.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzRevealed=false;pzCounted=false;
   pzLast=d.lastMove?[d.lastMove.slice(0,2),d.lastMove.slice(2,4)]:null;
   var themes=(d.themes||[]).map(function(t){return PZ_THEMES[t]||t}).join(", ");
-  pzEl("pzInfo").innerHTML="퍼즐 레이팅 <b>"+pzEsc(d.rating||"?")+"</b>"+(themes?" · 테마: "+pzEsc(themes):"")+' · <a href="'+pzEsc(d.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">리체스에서 보기</a>';
+  pzEl("pzInfo").innerHTML="퍼즐 레이팅 <b>"+pzEsc(d.rating||"?")+"</b>"+(themes?" · 테마: "+pzEsc(themes):"")+' · <a href="'+pzEsc(d.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--green)">리체스에서 보기</a>';
   renderPuzzle();renderPzStats();
  }catch(e){
   if(seq!==pzLoadSeq)return;
