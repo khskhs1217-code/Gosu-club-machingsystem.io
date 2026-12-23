@@ -45,6 +45,13 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;text-align:center;co
 .auth-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-box .who{font-weight:800}
 .progress{height:10px;background:#e6ebe7;border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green)}
 .video{aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000}
+.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-weight:800;font-size:13px;color:#fff}
+.chip.w{background:var(--green)}.chip.d{background:#8a958d}.chip.l{background:#b0483e}
+.scorebar{height:9px;background:#e6ebe7;border-radius:999px;overflow:hidden;min-width:70px}.scorebar i{display:block;height:100%;background:var(--green)}
+.tree-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;font:inherit}
+.tree-row:hover{border-color:var(--green)}.tree-row .san{font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;min-width:64px}
+.note{background:var(--tint);border-radius:10px;padding:12px 14px}
+.scout-row{grid-template-columns:1fr 2fr 1fr}@media(max-width:640px){.scout-row{grid-template-columns:1fr}}
 </style></head><body>
 <div class="free-banner">고수클럽 가입하면 전부 무료예요. <a href="https://www.chess.com/club/gosu-keulreob/join">고수 클럽 가입하기</a></div>
 <header><div class="wrap nav">
@@ -63,6 +70,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;text-align:center;co
 <button class="tab" data-tab="learn">학습</button>
 <button class="tab" data-tab="train">훈련</button>
 <button class="tab" data-tab="report">대국 보고서</button>
+<button class="tab" data-tab="scout">상대 기보 분석</button>
 <button class="tab" data-tab="ratings">레이팅 · 상대 준비</button>
 <button class="tab" data-tab="tools">도구</button>
 <button class="tab" data-tab="account">회원</button>
@@ -140,6 +148,29 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;text-align:center;co
 <div><label>&nbsp;</label><button class="btn ghost" id="rFetch">최근 대국 불러오기</button></div></div>
 <div id="rGames"></div><div id="rResult"></div>
 <h3>대국 보관함</h3><p class="small">분석한 PGN을 브라우저에 저장합니다.</p><div id="archiveList"></div>
+</div></section>
+
+<section class="panel" id="panel-scout"><div class="card">
+<h2>상대 기보 분석</h2><p class="muted">체스닷컴 또는 리체스 아이디를 넣으면 공개 대국을 가져와 오프닝, 첫 수, 시간 컨트롤별 성적과 최근 폼을 요약합니다. 대회 전에 상대를 준비할 때 쓰세요.</p>
+<div class="row scout-row">
+<div><label>사이트</label><select id="scoutSite"><option value="chesscom">체스닷컴</option><option value="lichess">리체스</option></select></div>
+<div><label>상대 아이디</label><input id="scoutUser" placeholder="예: ouverture-e"></div>
+<div><label>가져올 대국 수</label><select id="scoutCount"><option value="50">최근 50판</option><option value="100" selected>최근 100판</option><option value="200">최근 200판</option></select></div>
+</div>
+<div class="btn-row"><button class="btn" id="scoutBtn">기보 가져오기</button></div>
+<p class="small note"><b>FIDE 기보는요?</b> FIDE는 레이팅과 대회 결과만 공개하고 기보 데이터베이스는 제공하지 않아서, FIDE 기보는 대회 주최 측이나 리체스 중계 등으로 공개된 경우에만 가져올 수 있어요. 체스닷컴·리체스 공개 대국은 여기서 바로 가져올 수 있습니다.</p>
+<p id="scoutMsg" class="small"></p>
+<div id="scoutOut"></div>
+<h3>FIDE 아이디만으로 약점 분석</h3>
+<p class="small">FIDE 아이디만 있으면 시간 컨트롤별 강약과 최근 폼까지 추정할 수 있어요. 오프닝 약점은 기보가 있어야 알 수 있으니, 체스닷컴/리체스 아이디를 위에 같이 넣으면 오프닝 분석까지 됩니다.</p>
+<div class="row"><div><label>FIDE ID</label><input id="fideScoutId" inputmode="numeric" placeholder="예: 1503014"></div>
+<div><label>&nbsp;</label><button class="btn ghost" id="fideScoutBtn">FIDE 약점 분석</button></div></div>
+<div id="fideScoutOut"></div>
+<h3>FOA 기보 분석</h3>
+<p class="small">FOA(chessarena) 프로필이 공개돼 있고 대국 기록을 공개적으로 가져올 수 있는 경우에만 그 기보로 분석합니다. 본인이 공개한 FOA 아이디나 프로필 링크를 직접 넣어 주세요. 이름만으로 아이디를 추정하지는 않습니다.</p>
+<div class="row"><div><label>FOA 아이디 또는 프로필 링크</label><input id="foaUser" placeholder="예: @username 또는 https://chessarena.com/@username"></div>
+<div><label>&nbsp;</label><button class="btn ghost" id="foaBtn">FOA 기보 가져오기</button></div></div>
+<div id="foaOut"></div>
 </div></section>
 
 <section class="panel" id="panel-ratings"><div class="card">
@@ -477,6 +508,253 @@ $("rFetch").onclick=async()=>{const u=$("rUser").value.trim().toLowerCase();if(!
   $("rGames").innerHTML=games.map((g,i)=>'<div class="mini" style="margin:8px 0"><b>'+esc(g.white.username)+' vs '+esc(g.black.username)+'</b> <span class="small">'+esc(g.time_class||"")+' · '+esc(g.white.result||"")+'/'+esc(g.black.result||"")+'</span><div class="btn-row"><button class="btn ghost" data-game="'+i+'">이 대국 분석</button></div></div>').join("")||'<p class="small">최근 대국이 없어요.</p>';
   document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{$("rPgn").value=window._games[+b.dataset.game].pgn;$("rAnalyze").click();});
  }catch(e){$("rGames").innerHTML='<p class="small">대국을 불러오지 못했어요. 아이디를 확인해 주세요.</p>';}};
+// ---- opponent scout ----
+const scoutCache=new Map();
+let scoutData=null,scoutTreePath=[],scoutTreeColor="w";
+function agg(map,key,score){if(!key)key="알 수 없음";const a=map.get(key)||{key,games:0,w:0,d:0,l:0,pts:0};
+ a.games++;a.pts+=score;if(score===1)a.w++;else if(score===0.5)a.d++;else a.l++;map.set(key,a);}
+function aggRows(map,min=1){return[...map.values()].filter(a=>a.games>=min)
+ .sort((x,y)=>y.games-x.games||(y.pts/y.games)-(x.pts/x.games));}
+function scorePct(a){return a.games?Math.round(a.pts/a.games*100):0;}
+function aggTable(title,rows,limit=8){
+ if(!rows.length)return '<div class="mini"><h3>'+title+'</h3><p>자료가 없어요.</p></div>';
+ return '<div class="mini"><h3>'+title+'</h3><table><tr><th>구분</th><th>판수</th><th>승-무-패</th><th>득점률</th><th></th></tr>'+
+ rows.slice(0,limit).map(a=>'<tr><td>'+esc(a.key)+'</td><td>'+a.games+'</td><td>'+a.w+'-'+a.d+'-'+a.l+'</td><td><b>'+scorePct(a)+'%</b></td><td><div class="scorebar"><i style="width:'+scorePct(a)+'%"></i></div></td></tr>').join("")+"</table></div>";}
+function pgnHeader(pgn,name){const m=new RegExp('\\['+name+' "([^"]*)"\\]').exec(pgn||"");return m?m[1]:"";}
+function pgnMoves(pgn){const c=new Chess();if(pgn&&c.load_pgn(pgn))return c.history();
+ return (pgn||"").replace(/\[[^\]]*\]/g," ").replace(/\{[^}]*\}/g," ").split(/\s+/)
+  .filter(t=>t&&!/^\d+\.+$/.test(t)&&!/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)).map(t=>t.replace(/^\d+\.+/, ""));}
+function chessOpening(g){const o=pgnHeader(g.pgn,"Opening");if(o)return o;
+ const url=pgnHeader(g.pgn,"ECOUrl");const slug=url.split("/openings/")[1];
+ if(slug)return decodeURIComponent(slug).replace(/-/g," ").replace(/\s+\d.*$/,"");
+ return pgnHeader(g.pgn,"ECO")||"알 수 없음";}
+const DRAW_RESULTS=new Set(["agreed","repetition","stalemate","insufficient","50move","timevsinsufficient"]);
+function normChessGame(g,user){
+ const color=g.white.username.toLowerCase()===user?"w":"b";
+ const me=color==="w"?g.white:g.black,opp=color==="w"?g.black:g.white;
+ const score=me.result==="win"?1:(DRAW_RESULTS.has(me.result)?0.5:0);
+ return{color,opp:opp.username,oppRating:opp.rating,myRating:me.rating,score,
+  opening:chessOpening(g),eco:pgnHeader(g.pgn,"ECO"),tc:g.time_class||"기타",
+  date:(g.end_time||0)*1000,pgn:g.pgn||"",moves:pgnMoves(g.pgn)};}
+function normLichessGame(g,user){
+ const wp=g.players.white,bp=g.players.black;
+ const wName=(wp.user&&wp.user.name)||"",bName=(bp.user&&bp.user.name)||"";
+ const color=wName.toLowerCase()===user?"w":"b";
+ const me=color==="w"?wp:bp,opp=color==="w"?bp:wp;
+ const score=!g.winner?0.5:((g.winner==="white")===(color==="w")?1:0);
+ return{color,opp:(opp.user&&opp.user.name)||"익명",oppRating:opp.rating,myRating:me.rating,score,
+  opening:(g.opening&&g.opening.name)||"알 수 없음",eco:(g.opening&&g.opening.eco)||"",
+  tc:g.speed||"기타",date:g.createdAt||0,pgn:g.pgn||"",moves:pgnMoves(g.pgn)};}
+async function fetchScoutGames(site,user,count){
+ const key=site+":"+user+":"+count,cached=scoutCache.get(key);
+ if(cached&&Date.now()-cached.at<300000)return cached.games;
+ let games=[];
+ if(site==="chesscom"){
+  const r=await fetch("https://api.chess.com/pub/player/"+encodeURIComponent(user)+"/games/archives");
+  if(r.status===404)throw new Error("체스닷컴에서 그 아이디를 찾지 못했어요.");
+  if(!r.ok)throw new Error("대국을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  const archives=(await r.json()).archives||[];
+  for(const url of archives.slice(-4).reverse()){
+   if(games.length>=count)break;
+   const d=await(await fetch(url)).json();
+   games=games.concat((d.games||[]).filter(g=>g.rules==="chess"&&g.pgn));
+  }
+  games=games.sort((a,b)=>b.end_time-a.end_time).slice(0,count).map(g=>normChessGame(g,user));
+ }else{
+  const url="https://lichess.org/api/games/user/"+encodeURIComponent(user)+
+   "?max="+count+"&opening=true&pgnInJson=true&clocks=false&evals=false";
+  const r=await fetch(url,{headers:{Accept:"application/x-ndjson"}});
+  if(r.status===404)throw new Error("리체스에서 그 아이디를 찾지 못했어요.");
+  if(r.status===429)throw new Error("요청이 많아 잠시 제한됐어요. 1분 뒤 다시 시도해 주세요.");
+  if(!r.ok)throw new Error("대국을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  const text=await r.text();
+  games=text.split("\n").filter(Boolean).map(l=>JSON.parse(l))
+   .filter(g=>(!g.variant||g.variant==="standard")&&g.pgn)
+   .map(g=>normLichessGame(g,user));
+ }
+ scoutCache.set(key,{at:Date.now(),games});
+ return games;
+}
+function scoutTreeHtml(){
+ const games=scoutData.games.filter(g=>g.color===scoutTreeColor);
+ let nodeGames=games;
+ for(let i=0;i<scoutTreePath.length;i++)
+  nodeGames=nodeGames.filter(g=>g.moves[i]===scoutTreePath[i]);
+ const children=new Map();
+ nodeGames.forEach(g=>{const san=g.moves[scoutTreePath.length];if(san)agg(children,san,g.score);});
+ const rows=aggRows(children);
+ const total={games:nodeGames.length,pts:nodeGames.reduce((s,g)=>s+g.score,0)};
+ const pathLabel=scoutTreePath.length?scoutTreePath.map((m,i)=>(i%2===0?(i/2+1)+". ":"")+m).join(" "):"시작局面";
+ return '<div class="mini"><h3>오프닝 트리</h3>'+
+ '<div class="btn-row"><button class="btn '+(scoutTreeColor==="w"?"":"ghost")+'" data-tree-color="w">백일 때</button>'+
+ '<button class="btn '+(scoutTreeColor==="b"?"":"ghost")+'" data-tree-color="b">흑일 때</button>'+
+ (scoutTreePath.length?'<button class="btn ghost" data-tree-back="1">◀ 한 수 뒤로</button><button class="btn ghost" data-tree-reset="1">처음으로</button>':"")+"</div>"+
+ '<p class="small">현재 경로: <b>'+esc(pathLabel)+'</b> · '+total.games+'판 · 득점률 '+(total.games?Math.round(total.pts/total.games*100):0)+'%</p>'+
+ (rows.length?rows.slice(0,10).map(a=>'<button class="tree-row" data-tree-san="'+esc(a.key)+'"><span class="san">'+esc(a.key)+'</span><span>'+a.games+'판</span><span>'+a.w+'-'+a.d+'-'+a.l+'</span><span class="scorebar" style="flex:1"><i style="width:'+scorePct(a)+'%"></i></span><b>'+scorePct(a)+'%</b></button>').join("")
+  :'<p class="small">더 이어진 대국이 없어요.</p>')+"</div>";
+}
+function renderScout(){
+ const{site,user,games}=scoutData;
+ const byColor={w:new Map(),b:new Map()},firstW=new Map(),firstB=new Map(),byTc=new Map();
+ let w=0,d=0,l=0;
+ games.forEach(g=>{
+  agg(byColor[g.color],(g.eco?g.eco+" ":"")+g.opening,g.score);
+  agg(byTc,g.tc,g.score);
+  if(g.color==="w"&&g.moves[0])agg(firstW,g.moves[0],g.score);
+  if(g.color==="b"&&g.moves[1])agg(firstB,g.moves[1],g.score);
+  if(g.score===1)w++;else if(g.score===0.5)d++;else l++;
+ });
+ const openW=aggRows(byColor.w),openB=aggRows(byColor.b);
+ const weak=[...openW,...openB].filter(a=>a.games>=3).sort((x,y)=>(x.pts/x.games)-(y.pts/y.games))[0];
+ const form=games.slice(0,10).map(g=>g.score===1?'<span class="chip w">승</span>':g.score===0.5?'<span class="chip d">무</span>':'<span class="chip l">패</span>').join("");
+ const prep=[];
+ if(openW[0])prep.push("상대가 백이면 주로 <b>"+esc(openW[0].key)+"</b> ("+openW[0].games+"판, 득점률 "+scorePct(openW[0])+"%)를 둡니다. 흑으로 그 오프닝 응수를 준비하세요.");
+ if(openB[0])prep.push("상대가 흑이면 주로 <b>"+esc(openB[0].key)+"</b> ("+openB[0].games+"판, 득점률 "+scorePct(openB[0])+"%)를 둡니다. 백으로 그 방어 공략을 준비하세요.");
+ if(weak)prep.push("성적이 가장 나쁜 오프닝은 <b>"+esc(weak.key)+"</b> ("+weak.games+"판, 득점률 "+scorePct(weak)+"%)예요. 그쪽으로 끌고 가면 유리할 수 있어요.");
+ const first=aggRows(firstW)[0];
+ if(first)prep.push("백 첫 수는 <b>"+esc(first.key)+"</b>가 "+first.games+"판으로 가장 잦아요.");
+ $("scoutOut").innerHTML=
+ '<div class="grid"><div class="mini"><h3>'+esc(user)+' 요약</h3><p>'+(site==="chesscom"?"체스닷컴":"리체스")+" 공개 대국 "+games.length+"판<br>"+
+ w+"승 "+d+"무 "+l+"패 · 득점률 "+Math.round((w+d*0.5)/games.length*100)+"%</p>"+
+ '<p class="small">최근 10판 폼 (최신순)</p><div class="chips">'+form+"</div></div>"+
+ '<div class="mini"><h3>상대 준비 요약</h3>'+(prep.length?"<ul>"+prep.map(p=>"<li>"+p+"</li>").join("")+"</ul>":'<p>준비 요약을 만들 자료가 부족해요.</p>')+"</div></div>"+
+ '<div class="grid" style="margin-top:14px">'+
+ aggTable("백일 때 오프닝",openW)+aggTable("흑일 때 오프닝",openB)+
+ aggTable("백 첫 수",aggRows(firstW),6)+aggTable("흑 첫 응수",aggRows(firstB),6)+
+ aggTable("시간 컨트롤별 성적",aggRows(byTc),6)+"</div>"+
+ '<div style="margin-top:14px" id="scoutTree">'+scoutTreeHtml()+"</div>"+
+ '<h3>최근 대국</h3>'+games.slice(0,20).map((g,i)=>
+  '<div class="mini" style="margin:8px 0"><b>'+(g.color==="w"?"백":"흑")+" vs "+esc(g.opp)+(g.oppRating?" ("+g.oppRating+")":"")+"</b> "+
+  '<span class="badge">'+(g.score===1?"승":g.score===0.5?"무":"패")+'</span><span class="small">'+esc(g.opening)+" · "+esc(g.tc)+
+  (g.date?" · "+new Date(g.date).toLocaleDateString("ko-KR"):"")+'</span>'+
+  '<div class="btn-row"><button class="btn ghost" data-scout-copy="'+i+'">PGN 복사</button>'+
+  '<button class="btn ghost" data-scout-board="'+i+'">분석 보드로</button></div></div>').join("");
+ bindScoutTree();
+ document.querySelectorAll("[data-scout-copy]").forEach(b=>b.onclick=()=>
+  navigator.clipboard.writeText(games[+b.dataset.scoutCopy].pgn).then(()=>alert("PGN을 복사했어요.")));
+ document.querySelectorAll("[data-scout-board]").forEach(b=>b.onclick=()=>{
+  $("aPgn").value=games[+b.dataset.scoutBoard].pgn;$("aPgnBtn").click();
+  document.querySelector('.tab[data-tab="analysis"]').click();});
+}
+function bindScoutTree(){
+ document.querySelectorAll("[data-tree-color]").forEach(b=>b.onclick=()=>{
+  scoutTreeColor=b.dataset.treeColor;scoutTreePath=[];$("scoutTree").innerHTML=scoutTreeHtml();bindScoutTree();});
+ document.querySelectorAll("[data-tree-san]").forEach(b=>b.onclick=()=>{
+  if(scoutTreePath.length<24)scoutTreePath.push(b.dataset.treeSan);
+  $("scoutTree").innerHTML=scoutTreeHtml();bindScoutTree();});
+ const back=document.querySelector("[data-tree-back]");
+ if(back)back.onclick=()=>{scoutTreePath.pop();$("scoutTree").innerHTML=scoutTreeHtml();bindScoutTree();};
+ const reset=document.querySelector("[data-tree-reset]");
+ if(reset)reset.onclick=()=>{scoutTreePath=[];$("scoutTree").innerHTML=scoutTreeHtml();bindScoutTree();};
+}
+async function runScout(){
+ const site=$("scoutSite").value,user=$("scoutUser").value.trim().toLowerCase(),count=+$("scoutCount").value;
+ if(!user){$("scoutMsg").textContent="상대 아이디를 입력해 주세요.";return;}
+ $("scoutBtn").disabled=true;$("scoutMsg").textContent="공개 대국을 가져오는 중…";
+ try{
+  const games=await fetchScoutGames(site,user,count);
+  if(!games.length){$("scoutOut").innerHTML="";$("scoutMsg").textContent="공개 대국이 없어요. 아이디가 맞는지, 대국이 공개인지 확인해 주세요.";return;}
+  scoutData={site,user,games};scoutTreePath=[];scoutTreeColor="w";
+  $("scoutMsg").textContent=games.length+"판을 가져왔어요.";
+  renderScout();
+ }catch(e){$("scoutMsg").textContent=e.message;}
+ finally{$("scoutBtn").disabled=false;}
+}
+$("scoutBtn").onclick=runScout;
+$("scoutUser").addEventListener("keydown",e=>{if(e.key==="Enter")runScout();});
+// ---- FIDE weakness analysis (ratings only) ----
+function decodeFideHistory(arr){
+ return (arr||[]).map(n=>{const s=String(n);return{year:+s.slice(0,4),month:+s.slice(4,6),rating:+s.slice(6)};})
+  .filter(p=>p.rating>0).sort((a,b)=>(a.year*12+a.month)-(b.year*12+b.month));}
+function fideTrend(points,months){
+ if(points.length<2)return null;
+ const last=points[points.length-1],target=(last.year*12+last.month)-months;
+ let base=points[0];
+ for(const p of points){if(p.year*12+p.month<=target)base=p;else break;}
+ return{from:base,to:last,change:last.rating-base.rating};}
+async function runFideScout(){
+ const id=$("fideScoutId").value.trim();
+ if(!/^\d+$/.test(id)){$("fideScoutOut").innerHTML='<p class="small">FIDE ID 숫자를 입력해 주세요.</p>';return;}
+ $("fideScoutBtn").disabled=true;$("fideScoutOut").innerHTML='<p class="small">조회 중…</p>';
+ try{
+  const [pr,hr]=await Promise.all([
+   fetch("https://lichess.org/api/fide/player/"+id),
+   fetch("https://lichess.org/api/fide/player/"+id+"/ratings")]);
+  if(pr.status===404)throw new Error("그 FIDE ID의 선수를 찾지 못했어요.");
+  if(!pr.ok)throw new Error("조회하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  const p=await pr.json(),hist=hr.ok?await hr.json():{};
+  const std=decodeFideHistory(hist.standard),rapid=decodeFideHistory(hist.rapid),blitz=decodeFideHistory(hist.blitz);
+  const notes=[];
+  const diff=(a,b,labelA,labelB)=>{if(a&&b){const d=a-b;
+   if(Math.abs(d)>=50)notes.push(labelA+" 레이팅이 "+labelB+"보다 "+Math.abs(d)+"점 "+(d>0?"높아요. "+labelA+"에서 더 강한 편으로 추정됩니다.":"낮아요. "+labelB+"에서 더 강한 편으로 추정됩니다."));
+   else notes.push(labelA+"와 "+labelB+" 레이팅 차이가 "+Math.abs(d)+"점으로, 시간 컨트롤별 실력 차이는 크지 않아 보여요.");}};
+  diff(p.rapid,p.standard,"래피드","스탠다드");
+  diff(p.blitz,p.standard,"블리츠","스탠다드");
+  diff(p.blitz,p.rapid,"블리츠","래피드");
+  if(!p.rapid)notes.push("래피드 레이팅이 없어서 래피드 경험은 적거나 자료가 없어요.");
+  if(!p.blitz)notes.push("블리츠 레이팅이 없어서 블리츠 경험은 적거나 자료가 없어요.");
+  const t6=fideTrend(std,6),t12=fideTrend(std,12);
+  const peak=std.length?std.reduce((m,x)=>x.rating>m.rating?x:m,std[0]):null;
+  const lastStd=std[std.length-1];
+  if(t6)notes.push("스탠다드 최근 약 6개월 변화는 "+(t6.change>=0?"+":"")+t6.change+"점 ("+t6.from.rating+" → "+t6.to.rating+")이에요."+
+   (t6.change>=30?" 상승세라 폼이 좋은 편으로 보입니다.":t6.change<=-30?" 하락세라 최근 폼이 흔들리는 편으로 보입니다.":" 큰 변화는 없어요."));
+  if(peak&&lastStd&&peak.rating-lastStd.rating>=50)
+   notes.push("최고 레이팅 "+peak.rating+" ("+peak.year+"년 "+peak.month+"월)보다 현재 "+(peak.rating-lastStd.rating)+"점 낮아요.");
+  const recentStd=std.slice(-12);
+  const activeMonths=recentStd.filter((x,i)=>i>0&&x.rating!==recentStd[i-1].rating).length;
+  if(recentStd.length)notes.push("최근 12개월 중 레이팅이 바뀐 달이 "+activeMonths+"개월이에요. "+
+   (activeMonths>=6?"꾸준히 대회에 나가는 편으로 보입니다.":activeMonths===0?"최근 스탠다드 대회 활동이 적어 보입니다.":"활동량은 보통 수준으로 보입니다."));
+  const fmtT=t=>t?(t.change>=0?"+":"")+t.change+"점":"자료 부족";
+  $("fideScoutOut").innerHTML='<div class="grid" style="margin-top:12px">'+
+   '<div class="mini"><h3>'+esc(p.name||"")+(p.title?' <span class="badge">'+esc(p.title)+"</span>":"")+"</h3>"+
+   "<p>국가 "+esc(p.federation||"-")+" · 출생 "+(p.year||"-")+"<br>스탠다드 <b>"+(p.standard??"-")+"</b> · 래피드 <b>"+(p.rapid??"-")+"</b> · 블리츠 <b>"+(p.blitz??"-")+"</b></p>"+
+   '<p class="small">스탠다드 변화: 최근 6개월 '+fmtT(t6)+" · 최근 12개월 "+fmtT(t12)+
+   (peak?"<br>최고 레이팅 "+peak.rating+" ("+peak.year+"년 "+peak.month+"월)":"")+"</p>"+
+   '<p class="small"><a target="_blank" rel="noopener" href="https://ratings.fide.com/profile/'+id+'">FIDE 프로필에서 대회 결과 보기</a></p></div>'+
+   '<div class="mini"><h3>약점 추정</h3><ul>'+notes.map(n=>"<li>"+esc(n)+"</li>").join("")+"</ul>"+
+   '<p class="small">상대 레이팅대별 성적과 백/흑 성적은 공개 API로 확인할 수 없어서 표시하지 않았어요. 오프닝 약점은 기보가 있어야 알 수 있으니, 체스닷컴/리체스 아이디를 위에 넣으면 오프닝 분석까지 됩니다.</p></div></div>';
+ }catch(e){$("fideScoutOut").innerHTML='<p class="small">'+esc(e.message)+"</p>";}
+ finally{$("fideScoutBtn").disabled=false;}
+}
+$("fideScoutBtn").onclick=runFideScout;
+$("fideScoutId").addEventListener("keydown",e=>{if(e.key==="Enter")runFideScout();});
+// ---- FOA (chessarena) games, public profile only ----
+async function runFoaScout(){
+ const raw=$("foaUser").value.trim();
+ const m=raw.match(/chessarena\.com\/(@[\w.-]+|profile\/\d+)/i)||raw.match(/^@?([\w.-]+)$/);
+ if(!m){$("foaOut").innerHTML='<p class="small">FOA 아이디나 프로필 링크를 입력해 주세요.</p>';return;}
+ const handle=m[1].startsWith("@")||m[1].startsWith("profile/")?m[1]:"@"+m[1];
+ const profileUrl="https://chessarena.com/"+handle;
+ $("foaBtn").disabled=true;$("foaOut").innerHTML='<p class="small">공개 프로필에서 기보를 확인하는 중…</p>';
+ const fail=reason=>{$("foaOut").innerHTML='<div class="mini" style="margin-top:12px"><h3>FOA 기보를 가져오지 못했어요</h3><p>'+esc(reason)+'</p><p class="small">FOA는 공개 API를 제공하지 않아서, 프로필이 공개돼 있어도 대국 기록을 자동으로 가져오지 못할 수 있어요. 로그인 우회나 차단 우회는 하지 않습니다.</p><div class="btn-row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+profileUrl+'">FOA 프로필 열기</a></div><p class="small">프로필에서 대국 PGN을 복사할 수 있으면 대국 보고서 탭에 붙여넣어 분석할 수 있어요.</p></div>';};
+ try{
+  const r=await fetch(profileUrl,{headers:{Accept:"text/html"}});
+  if(!r.ok){fail("프로필 페이지가 열리지 않았어요 (HTTP "+r.status+").");return;}
+  const html=await r.text();
+  const pgns=[...new Set((html.match(/\[Event "[^"]*"\][\s\S]{0,4000}?(?:1-0|0-1|1\/2-1\/2|\*)/g)||[]))].slice(0,100);
+  if(!pgns.length){fail("공개 프로필은 확인했지만, 가져올 수 있는 기보(PGN)가 페이지에 공개돼 있지 않아요.");return;}
+  const openings=new Map(),firsts=new Map();
+  pgns.forEach(pgn=>{
+   agg(openings,pgnHeader(pgn,"Opening")||pgnHeader(pgn,"ECO")||"알 수 없음",0.5);
+   const mv=pgnMoves(pgn);if(mv[0])agg(firsts,mv[0],0.5);});
+  const rows=aggRows(openings),firstRows=aggRows(firsts);
+  $("foaOut").innerHTML='<div class="grid" style="margin-top:12px"><div class="mini"><h3>FOA 공개 기보 '+pgns.length+'판</h3><p>자주 나온 오프닝: <b>'+esc(rows[0]?rows[0].key:"-")+"</b> ("+(rows[0]?rows[0].games:0)+"판)<br>자주 나온 첫 수: <b>"+esc(firstRows[0]?firstRows[0].key:"-")+"</b> ("+(firstRows[0]?firstRows[0].games:0)+'판)</p><p class="small">색깔과 승패를 확실히 알 수 없는 기보는 승률 계산에서 제외했어요.</p></div>'+
+   aggTable("FOA 오프닝 빈도",rows)+"</div>";
+ }catch(e){fail("브라우저에서 FOA 공개 페이지를 직접 읽지 못했어요. 사이트가 외부 읽기를 막고 있을 수 있어요.");}
+ finally{$("foaBtn").disabled=false;}
+}
+$("foaBtn").onclick=runFoaScout;
+$("foaUser").addEventListener("keydown",e=>{if(e.key==="Enter")runFoaScout();});
+(function(){
+ const q=new URLSearchParams(location.search);
+ const scout=q.get("scout");
+ if(scout){const[site,user]=scout.split(":");
+  if(site==="lichess"||site==="chesscom")$("scoutSite").value=site;
+  if(user){$("scoutUser").value=user;runScout();}}
+ const fide=q.get("fide");
+ if(fide){$("fideScoutId").value=fide;runFideScout();}
+})();
+
 // ---- ratings ----
 $("ccBtn").onclick=async()=>{const u=$("ccUser").value.trim().toLowerCase();if(!u)return;
  try{const s=await(await fetch("https://api.chess.com/pub/player/"+encodeURIComponent(u)+"/stats")).json();
