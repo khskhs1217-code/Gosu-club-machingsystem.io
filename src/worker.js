@@ -41,7 +41,7 @@ function uid() { return crypto.randomUUID(); }
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, x-device-token", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS" },
   });
 }
 function clean(v, max = 200) { return String(v ?? "").trim().slice(0, max); }
@@ -789,6 +789,167 @@ async function puzzleCacheWrite(env, list) {
   } catch (e) {}
 }
 
+
+// ---- Accounts (회원가입/로그인) ----
+async function ensureAuthTables(env){
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, nickname TEXT NOT NULL, chess_id TEXT NOT NULL UNIQUE, pass_hash TEXT NOT NULL, salt TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0, verify_code TEXT, verify_expires_at INTEGER, lichess_id TEXT, lichess_verified INTEGER NOT NULL DEFAULT 0, lichess_code TEXT, lichess_expires_at INTEGER, fide_id TEXT, created_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS login_failures (chess_id TEXT NOT NULL, ip_hash TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (chess_id, ip_hash))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS ip_bans (ip_hash TEXT PRIMARY KEY, reason TEXT, created_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS server_secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+  ]);
+}
+async function hashPassword(password, salt){
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
+  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function publicAccount(a){return a?{id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null}:null;}
+async function accountFromSession(env,request){
+  const h=request.headers.get("authorization")||"";
+  const token=h.startsWith("Bearer ")?h.slice(7):"";
+  if(!token)return null;
+  const th=await sha256("session:"+token);
+  const row=await env.DB.prepare("SELECT a.* FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?").bind(th,now()).first();
+  return row||null;
+}
+async function makeSession(env,accountId){
+  const token=newToken()+newToken();
+  await env.DB.prepare("INSERT INTO sessions (token_hash,account_id,expires_at) VALUES (?,?,?)").bind(await sha256("session:"+token),accountId,now()+30*24*3600*1000).run();
+  return token;
+}
+async function checkProfileCode(username,code){
+  const norm=(x)=>String(x||"").normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const wanted=norm(code); let profile=null,lastStatus=0;
+  const bust=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  for(let i=0;i<8;i++){
+    if(i)await new Promise(r=>setTimeout(r,250));
+    try{
+      const res=await fetch("https://api.chess.com/pub/player/"+encodeURIComponent(username)+"?_="+bust(),{headers:{"user-agent":"GosuClubMatching/1.0 (account verification)","accept":"application/json","cache-control":"no-cache"},cf:{cacheTtl:0,cacheEverything:false}});
+      lastStatus=res.status; if(res.status===404)break; if(!res.ok)continue;
+      const c=await res.json(); if(String(c.username||"").toLowerCase()!==username)continue;
+      profile=c;
+      const fields=[c.location,c.name,c.title,...Object.values(c).filter(v=>typeof v==="string")];
+      if(fields.some(v=>norm(v).includes(wanted)))return{found:true,profile};
+    }catch(e){lastStatus=0;}
+  }
+  return{found:false,profile,lastStatus};
+}
+async function handleAuth(request,env,url,body){
+  const path=url.pathname, method=request.method;
+  await ensureAuthTables(env);
+  const ih=await ipHash(env,request);
+  const banned=ih?await env.DB.prepare("SELECT ip_hash FROM ip_bans WHERE ip_hash=?").bind(ih).first():null;
+  const banMsg="비밀번호를 30회 틀려 이 IP가 차단됐어요. 오너에게 해제를 요청해 주세요.";
+  if(path==="/api/auth/register"&&method==="POST"){
+    if(banned)return json({error:banMsg,banned:true},403);
+    const nickname=clean(body.nickname,30), chessId=clean(body.chessId,40).replace(/^@/,"").toLowerCase(), password=String(body.password||"");
+    if(!nickname||!/^[a-z0-9_-]{2,40}$/.test(chessId))return json({error:"닉네임과 체스닷컴 아이디를 확인해 주세요."},400);
+    if(password.length<8)return json({error:"비밀번호는 8자 이상으로 해 주세요."},400);
+    const exists=await env.DB.prepare("SELECT id FROM accounts WHERE chess_id=?").bind(chessId).first();
+    if(exists)return json({error:"이미 가입된 체스닷컴 아이디예요. 로그인해 주세요."},409);
+    const id=uid(), salt=newToken(), code=newVerifyCode(), expires=now()+2*3600*1000;
+    await env.DB.prepare("INSERT INTO accounts (id,nickname,chess_id,pass_hash,salt,verify_code,verify_expires_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(id,nickname,chessId,await hashPassword(password,salt),salt,code,expires,now()).run();
+    const token=await makeSession(env,id);
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(id).first();
+    return json({token,account:publicAccount(a),verifyCode:code,verifyExpiresAt:expires});
+  }
+  if(path==="/api/auth/login"&&method==="POST"){
+    if(banned)return json({error:banMsg,banned:true},403);
+    const chessId=clean(body.chessId,40).replace(/^@/,"").toLowerCase(), password=String(body.password||"");
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE chess_id=?").bind(chessId).first();
+    const ok=a&&password&&(await hashPassword(password,a.salt))===a.pass_hash;
+    if(!ok){
+      let count=1;
+      if(ih){
+        const row=await env.DB.prepare("SELECT count FROM login_failures WHERE chess_id=? AND ip_hash=?").bind(chessId,ih).first();
+        count=(row?row.count:0)+1;
+        await env.DB.prepare("INSERT INTO login_failures (chess_id,ip_hash,count,updated_at) VALUES (?,?,?,?) ON CONFLICT(chess_id,ip_hash) DO UPDATE SET count=excluded.count,updated_at=excluded.updated_at").bind(chessId,ih,count,now()).run();
+        if(count>=30){
+          await env.DB.prepare("INSERT OR REPLACE INTO ip_bans (ip_hash,reason,created_at) VALUES (?,?,?)").bind(ih,"login failures 30: "+chessId,now()).run();
+          return json({error:banMsg,banned:true,failures:count},403);
+        }
+      }
+      return json({error:"아이디 또는 비밀번호가 맞지 않아요. ("+count+"/30회 실패)",failures:count},401);
+    }
+    if(ih)await env.DB.prepare("DELETE FROM login_failures WHERE chess_id=? AND ip_hash=?").bind(chessId,ih).run();
+    const token=await makeSession(env,a.id);
+    return json({token,account:publicAccount(a),verifyCode:a.verified?null:a.verify_code,verifyExpiresAt:a.verified?null:a.verify_expires_at});
+  }
+  const me=await accountFromSession(env,request);
+  if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
+  if(!me)return json({error:"로그인이 필요해요."},401);
+  if(path==="/api/auth/logout"&&method==="POST"){
+    const token=(request.headers.get("authorization")||"").slice(7);
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha256("session:"+token)).run();
+    return json({ok:true});
+  }
+  if(path==="/api/auth/verify"&&method==="POST"){
+    if(me.verified)return json({verified:true,account:publicAccount(me)});
+    if(!me.verify_code||!me.verify_expires_at||me.verify_expires_at<=now()){
+      const code=newVerifyCode(),expires=now()+2*3600*1000;
+      await env.DB.prepare("UPDATE accounts SET verify_code=?,verify_expires_at=? WHERE id=?").bind(code,expires,me.id).run();
+      return json({verified:false,verifyCode:code,verifyExpiresAt:expires,error:"확인 코드가 만료돼서 새 코드를 발급했어요. 체스닷컴 프로필 위치(Location) 칸에 넣고 저장한 뒤 다시 확인해 주세요."},400);
+    }
+    const r=await checkProfileCode(me.chess_id,me.verify_code);
+    if(!r.found)return json({verified:false,error:r.lastStatus===404?"체스닷컴에서 그 아이디를 찾지 못했어요.":"프로필 위치(Location) 칸에서 확인 코드를 찾지 못했어요. 저장 직후에는 반영이 늦을 수 있으니 몇 분 뒤 다시 눌러 주세요."},400);
+    await env.DB.prepare("UPDATE accounts SET verified=1,verify_code=NULL,verify_expires_at=NULL WHERE id=?").bind(me.id).run();
+    await rememberVerified(env,request,me.chess_id);
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({verified:true,account:publicAccount(a)});
+  }
+  if(path==="/api/auth/lichess/link"&&method==="POST"){
+    const lichessId=clean(body.lichessId,40).replace(/^@/,"");
+    if(!/^[A-Za-z0-9_-]{2,40}$/.test(lichessId))return json({error:"리체스 아이디를 확인해 주세요."},400);
+    const code=newVerifyCode(),expires=now()+2*3600*1000;
+    await env.DB.prepare("UPDATE accounts SET lichess_id=?,lichess_verified=0,lichess_code=?,lichess_expires_at=? WHERE id=?").bind(lichessId,code,expires,me.id).run();
+    return json({lichessId,lichessCode:code,lichessExpiresAt:expires});
+  }
+  if(path==="/api/auth/lichess/verify"&&method==="POST"){
+    if(!me.lichess_id)return json({error:"먼저 리체스 아이디를 연동해 주세요."},400);
+    if(me.lichess_verified)return json({verified:true,account:publicAccount(me)});
+    if(!me.lichess_code||!me.lichess_expires_at||me.lichess_expires_at<=now()){
+      const code=newVerifyCode(),expires=now()+2*3600*1000;
+      await env.DB.prepare("UPDATE accounts SET lichess_code=?,lichess_expires_at=? WHERE id=?").bind(code,expires,me.id).run();
+      return json({verified:false,lichessCode:code,error:"확인 코드가 만료돼서 새 코드를 발급했어요. 리체스 프로필 소개란에 넣고 저장한 뒤 다시 확인해 주세요."},400);
+    }
+    let found=false;
+    try{
+      const res=await fetch("https://lichess.org/api/user/"+encodeURIComponent(me.lichess_id),{headers:{"user-agent":"GosuClubMatching/1.0 (lichess link)","accept":"application/json"}});
+      if(res.ok){const u=await res.json();const bio=(u.profile&&u.profile.bio)||"";
+        const norm=(x)=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+        found=norm(bio).includes(norm(me.lichess_code));}
+    }catch(e){}
+    if(!found)return json({verified:false,error:"리체스 프로필 소개란에서 확인 코드를 찾지 못했어요. 소개란에 코드를 넣고 저장한 뒤 다시 눌러 주세요."},400);
+    await env.DB.prepare("UPDATE accounts SET lichess_verified=1,lichess_code=NULL,lichess_expires_at=NULL WHERE id=?").bind(me.id).run();
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({verified:true,account:publicAccount(a)});
+  }
+  if(path==="/api/auth/fide/link"&&method==="POST"){
+    const fideId=clean(body.fideId,12);
+    if(!/^\d{4,10}$/.test(fideId))return json({error:"FIDE ID는 숫자예요."},400);
+    await env.DB.prepare("UPDATE accounts SET fide_id=? WHERE id=?").bind(fideId,me.id).run();
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({account:publicAccount(a)});
+  }
+  const isOwner=me.chess_id==="ouverture-e"&&me.verified;
+  if(path==="/api/auth/bans"&&method==="GET"){
+    if(!isOwner)return json({error:"오너만 볼 수 있어요."},403);
+    const rows=await env.DB.prepare("SELECT ip_hash,reason,created_at FROM ip_bans ORDER BY created_at DESC").all();
+    return json({bans:rows.results||[]});
+  }
+  if(path==="/api/auth/bans"&&method==="DELETE"){
+    if(!isOwner)return json({error:"오너만 해제할 수 있어요."},403);
+    if(body.ipHash){await env.DB.prepare("DELETE FROM ip_bans WHERE ip_hash=?").bind(String(body.ipHash)).run();
+      await env.DB.prepare("DELETE FROM login_failures WHERE ip_hash=?").bind(String(body.ipHash)).run();}
+    else{await env.DB.prepare("DELETE FROM ip_bans").run();await env.DB.prepare("DELETE FROM login_failures").run();}
+    return json({ok:true});
+  }
+  return json({error:"찾을 수 없는 주소예요."},404);
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   const method = request.method;
@@ -796,6 +957,8 @@ async function handleApi(request, env, url) {
   if (method !== "GET") {
     try { body = await request.json(); } catch { body = {}; }
   }
+  if (method === "OPTIONS") return json({ ok: true });
+  if (path.startsWith("/api/auth/")) return handleAuth(request, env, url, body);
 
   if (path === "/api/state" && method === "GET") {
     const me = await authRequest(env, request, url.searchParams.get("requestId"));

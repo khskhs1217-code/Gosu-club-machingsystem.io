@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, nickname TEXT NOT NULL, chess_id TEXT NOT NULL UNIQUE, pass_hash TEXT NOT NULL, salt TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0, verify_code TEXT, verify_expires_at INTEGER, lichess_id TEXT, lichess_verified INTEGER NOT NULL DEFAULT 0, lichess_code TEXT, lichess_expires_at INTEGER, fide_id TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS login_failures (chess_id TEXT NOT NULL, ip_hash TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (chess_id, ip_hash));
+CREATE TABLE IF NOT EXISTS ip_bans (ip_hash TEXT PRIMARY KEY, reason TEXT, created_at INTEGER NOT NULL);
