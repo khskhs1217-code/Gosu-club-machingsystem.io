@@ -3,6 +3,15 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5c39">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="고수클럽">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
  <title>고수 클럽 — GOSU CLUB</title>
  <meta name="description" content="체스닷컴 고수 클럽 공식 홈페이지. 친선 매칭 시스템, 공지사항, 포럼, 회원 목표를 한곳에서 확인하세요.">
  <style>
@@ -211,7 +220,18 @@ footer .terminal{display:none}
  <a class="mini-card" href="tools.html#account"><span class="status play">무료</span><h3>회원가입</h3><p>닉네임과 인증 배지, 리체스·FIDE 연동.</p></a>
  </div></div></section>
 
- <section id="mini-games" aria-label="미니 게임">
+ <section id="install-app" aria-label="앱 설치">
+<div class="wrap">
+<div class="sec-head"><div class="kicker">Install App</div>
+<h2>앱으로 설치하기</h2>
+<p>홈 화면에 설치하면 앱처럼 전체 화면으로 열리고, 오프라인에서도 기본 화면을 볼 수 있어요.</p></div>
+<div class="mini-grid">
+<div class="mini-card"><h3>안드로이드</h3><p>크롬 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 눌러 주세요.</p>
+<p style="margin-top:14px"><button class="btn-match" data-install-app hidden style="border:0;cursor:pointer;font:inherit">앱 설치하기</button></p></div>
+<div class="mini-card"><h3>아이폰</h3><p>사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택해 주세요.</p></div>
+</div></div></section>
+
+<section id="mini-games" aria-label="미니 게임">
  <div class="wrap">
  <div class="sec-head">
  <div class="kicker">Mini Games</div>
@@ -450,5 +470,13 @@ footer .terminal{display:none}
  <div class="terminal">[ Network System Terminal // End ]</div>
  </div>
  </footer>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;
+ document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});});
+document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
+ if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.hidden=true;}));
+</script>
 </body>
 </html>

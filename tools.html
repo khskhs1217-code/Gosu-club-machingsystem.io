@@ -1,5 +1,14 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5c39">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="고수클럽">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
 <title>고수 클럽 — 분석·학습·훈련</title>
 <meta name="description" content="분석 보드, 봇 대국, 오프닝 학습, 퍼즐 훈련, 대국 보고서, 레이팅 조회까지. 고수클럽 가입하면 전부 무료입니다.">
 <style>
@@ -853,5 +862,13 @@ function renderAuth(){
 }
 function renderAll(){renderAnalysis();renderBot();renderLesson();if(pChess)renderPuzzle();}
 applySettings();renderStudies();renderArchive();renderArena();renderPStats();startLesson();nextPuzzle();refreshAuth();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;
+ document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});});
+document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
+ if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.hidden=true;}));
 </script>
 </body></html>

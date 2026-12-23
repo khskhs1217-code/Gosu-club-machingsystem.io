@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5c39">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="고수클럽">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
 <title>행마법 카드 체스 — 고수 클럽</title>
 <meta name="description" content="행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 고수 클럽 카드 체스. 시너지를 터뜨리고 상대 킹을 잡으세요.">
 <style>
@@ -543,6 +552,14 @@ $("mode-ai").addEventListener("click", () => { mode="ai"; flipped=false; newGame
 $("mode-2p").addEventListener("click", () => { mode="2p"; newGame(); });
 newGame();
 window.CardChess = { get state(){return S;}, legalTargets, applyMove, endMove, replaceHand, passMove, anyLegalMove, drawCards, newGame, aiChooseMove, isSynergy, DECK_COMP, HAND_START, HAND_MAX };
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;
+ document.querySelectorAll("[data-install-app]").forEach(b=>{b.hidden=false;});});
+document.querySelectorAll("[data-install-app]").forEach(b=>b.addEventListener("click",async()=>{
+ if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.hidden=true;}));
 </script>
 </body>
 </html>
