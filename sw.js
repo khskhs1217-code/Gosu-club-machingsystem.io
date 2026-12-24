@@ -1,11 +1,12 @@
 "use strict";
-const CACHE = "gosu-club-v3";
+const CACHE = "gosu-club-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./tools.html",
   "./game.html",
   "./detective.html",
+  "./links.html",
   "./manifest.webmanifest",
   "./icon.svg",
   "./chess.min.js",

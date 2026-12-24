@@ -5,12 +5,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="고수클럽">
+<meta name="apple-mobile-web-app-title" content="체스 랩">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 
-<title>고수 클럽 — 분석·학습·훈련</title>
-<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 기본 기능은 무료이고, 고수클럽 회원은 프리미엄도 무료입니다. 비회원은 월 9,900원 선택형입니다.">
+<title>체스 랩 — 분석·학습·훈련</title>
+<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 기본 기능은 무료이고, 프리미엄은 비회원 월 9,900원 선택형입니다.">
 <style>
 :root{--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px;--sq-light:#eaeed2;--sq-dark:#739552}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
@@ -102,16 +102,15 @@ button.btn:disabled{opacity:.55;cursor:wait}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head><body>
-<div class="free-banner">기본 기능은 무료예요. 고수클럽 회원은 프리미엄도 무료예요. <a href="https://www.chess.com/club/gosu-keulreob/join">고수 클럽 가입하기</a></div>
 <header><div class="wrap nav">
-<a class="logo" href="index.html">♞ 고수 <span>클럽</span></a>
+<a class="logo" href="index.html">♞ 체스 <span>랩</span></a>
 <nav class="nav-links">
-<a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="#premium">프리미엄</a><a href="#settings">설정</a><a href="#account">회원</a><button class="tab" id="themeToggle" type="button" style="padding:7px 13px">다크 모드</button>
+<a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="links.html">링크 모음</a><a href="#premium">프리미엄</a><a href="#settings">설정</a><a href="#account">회원</a><button class="tab" id="themeToggle" type="button" style="padding:7px 13px">다크 모드</button>
 <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
 </nav></div></header>
 <main class="wrap">
 <h1>분석 · 학습 · 훈련</h1>
-<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 기본 기능은 무료이고, 고수클럽 회원은 프리미엄도 무료입니다. 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형입니다.</p>
+<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 기본 기능은 무료이고, 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 선택형입니다.</p>
 
 <div class="tabs" role="tablist">
 <button class="tab on" data-tab="analysis">분석 보드</button>
@@ -213,7 +212,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <h2>상대 준비</h2><p class="muted">FIDE 아이디와 체스닷컴·리체스 아이디를 한 화면에 넣으면 기보 분석, 약점 분석, 준비 요약을 같이 볼 수 있어요.</p>
 <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
 <div><label>FIDE ID</label><input id="prepFide" inputmode="numeric" placeholder="예: 1503014"></div>
-<div><label>체스닷컴 아이디</label><input id="prepCc" placeholder="예: ouverture-e"></div>
+<div><label>체스닷컴 아이디</label><input id="prepCc" placeholder="예: chess-id"></div>
 <div><label>리체스 아이디</label><input id="prepLi" placeholder="리체스 아이디"></div>
 <div><label>내 레이팅</label><input id="prepMy" type="number" placeholder="예: 1800"></div>
 </div>
@@ -224,7 +223,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <h2>상대 기보 분석</h2><p class="muted">체스닷컴 또는 리체스 아이디를 넣으면 공개 대국을 가져와 오프닝, 첫 수, 시간 컨트롤별 성적과 최근 폼을 요약합니다. 대회 전에 상대를 준비할 때 쓰세요.</p>
 <div class="row scout-row">
 <div><label>사이트</label><select id="scoutSite"><option value="chesscom">체스닷컴</option><option value="lichess">리체스</option></select></div>
-<div><label>상대 아이디</label><input id="scoutUser" placeholder="예: ouverture-e"></div>
+<div><label>상대 아이디</label><input id="scoutUser" placeholder="예: chess-id"></div>
 <div><label>가져올 대국 수</label><select id="scoutCount"><option value="50">최근 50판</option><option value="100" selected>최근 100판</option><option value="200">최근 200판</option></select></div>
 </div>
 <div class="btn-row"><button class="btn" id="scoutBtn">기보 가져오기</button></div>
@@ -281,7 +280,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <h2>AI 코치 · 대국 분석</h2><p class="muted">PGN을 붙여넣거나 체스닷컴·리체스 아이디로 최근 대국을 불러오면, 내 색상 기준으로 구간별 약점과 아쉬운 수, 맞춤 훈련을 알려 드려요.</p>
 <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
 <div><label>사이트</label><select id="rSite"><option value="chesscom">체스닷컴</option><option value="lichess">리체스</option></select></div>
-<div><label>내 아이디</label><input id="rUser" placeholder="예: ouverture-e"></div>
+<div><label>내 아이디</label><input id="rUser" placeholder="예: chess-id"></div>
 <div><label>내 색상</label><select id="rColor"><option value="auto">자동 (아이디로 판단)</option><option value="w">백</option><option value="b">흑</option></select></div>
 <div><label>&nbsp;</label><button class="btn ghost" id="rFetch">최근 대국 불러오기</button></div>
 </div>
@@ -314,7 +313,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="mini"><h3>대회 준비 체크리스트</h3><div id="checkList"></div></div>
 <div class="mini"><h3>훈련 루틴</h3><div id="routineList"></div></div>
 <div class="mini"><h3>자주 묻는 질문</h3>
-<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 고수클럽 회원은 프리미엄도 무료이고, 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p></details>
+<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 선택형입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p></details>
 <details><summary>매칭은 어디서 하나요?</summary><p class="small">상단 매칭 시스템 버튼을 눌러 주세요.</p></details>
 <details><summary>기록은 어디에 저장되나요?</summary><p class="small">퍼즐 기록, 연구, 진도는 이 브라우저에 저장됩니다. 계정 정보는 매칭 서버에 안전하게 저장됩니다.</p></details>
 </div>
@@ -334,7 +333,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 
 <section class="panel" id="panel-premium"><div class="card">
 <h2>프리미엄 멤버십</h2>
-<p class="muted">기존 기본 기능은 그대로 무료예요. 체스닷컴 아이디가 고수클럽에 가입돼 있으면 프리미엄이 무료로 지급되고, 클럽에서 나가면 바로 끝납니다. 비회원만 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p>
+<p class="muted">기존 기본 기능은 그대로 무료예요. 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p>
 <div class="premium-grid">
 <div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드와 봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
 <div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 <span class="premium-price-value">9,900원</span></div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>내 블런더 맞춤 퍼즐</li><li>오프닝 레퍼토리 훈련</li><li>레이팅 전망</li><li>대회 준비 팩</li><li>약점별 7일 훈련 계획</li><li>연구 클라우드 저장</li><li>프리미엄 배지</li></ul></div>
@@ -342,7 +341,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
 <div class="mini" style="margin-top:16px"><h3>체스닷컴 통찰</h3>
 <p class="muted">체스닷컴 공개 대국을 자체 계산해 정확도 추세, 오프닝·색상·시간 컨트롤별 성적, 블런더 패턴, 시간 사용, 레이팅 변화와 강점·약점을 보여 줘요.</p>
-<div class="row"><div><label>체스닷컴 아이디</label><input id="insightUser" placeholder="예: ouverture-e"></div>
+<div class="row"><div><label>체스닷컴 아이디</label><input id="insightUser" placeholder="예: chess-id"></div>
 <div><label>가져올 대국 수</label><select id="insightCount"><option value="20">최근 20판</option><option value="50">최근 50판</option><option value="100">최근 100판</option></select></div></div>
 <div class="btn-row"><button class="btn ghost" id="insightBasicBtn" type="button">기본 요약 보기</button><button class="btn" id="insightDetailBtn" type="button">프리미엄 상세 통찰</button><button class="btn ghost" id="insightCancelBtn" type="button" hidden>분석 취소</button></div>
 <p id="insightMsg" class="small"></p><div id="insightOut"></div></div>
@@ -372,16 +371,16 @@ button.btn:disabled{opacity:.55;cursor:wait}
 
 <div class="note" style="margin-top:14px"><h3>환불 정책</h3><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
-<p class="small">고수클럽 회원은 결제 없이 프리미엄이 적용돼요. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
+<p class="small">고수 클럽 가입하면 무료입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
 <div id="premiumOwnerArea"></div>
 </div></section>
 
 <section class="panel" id="panel-account"><div class="card">
-<h2>회원</h2><p class="muted">기본 기능은 무료이고 고수클럽 회원은 프리미엄도 무료예요. 본인 인증 후 클럽 가입 여부가 확인되면 프리미엄 배지가 표시됩니다.</p>
+<h2>회원</h2><p class="muted">기본 기능은 무료예요. 본인 인증 후 프리미엄 상태와 배지가 표시됩니다.</p>
 <div id="authArea"></div>
 </div></section>
 </main>
-<footer>고수 클럽 · <a href="index.html">홈으로</a> · 기본 기능 무료 · 클럽 회원 프리미엄 무료</footer>
+<footer>체스 랩 · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 프리미엄 무료</small></footer>
 <script src="chess.min.js"></script><!-- chess.js 0.10.3 (BSD-2-Clause) -->
 <script>
 "use strict";
@@ -2134,8 +2133,8 @@ function renderPremium(){
  if(idb)idb.textContent=authMe&&authMe.premium?"프리미엄 상세 통찰":"상세 통찰은 프리미엄";
  if(rb)rb.textContent=authMe&&authMe.premium?"게임 리뷰 시작":"게임 리뷰는 프리미엄";
  if(!authMe){st.innerHTML="로그인하면 내 프리미엄 상태를 확인할 수 있어요. 기본 기능은 로그인 없이도 무료로 쓸 수 있어요.";if(owner)owner.innerHTML="";return;}
- st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수클럽 회원이라 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수클럽 가입 여부가 확인되면 프리미엄이 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 고수클럽에 가입하면 프리미엄이 무료이고, 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형입니다.');
- if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>운영자 테스트</h3><p class="small">운영자 계정만 테스트용 프리미엄을 켜거나 끌 수 있어요. 일반 사용자는 스스로 켤 수 없습니다.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
+ st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수 클럽 가입하면 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수 클럽 가입하면 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 선택형입니다.');
+ if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>테스트</h3><p class="small">테스트용 프리미엄을 켜거나 끌 수 있어요.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
   const b=$("premiumTestBtn");if(b)b.onclick=async()=>{try{await api("/api/auth/premium/test-toggle",{method:"POST",body:"{}"});await refreshAuth();}catch(e){const m=$("premiumMsg");if(m)m.textContent=e.message;}};}
 }
 function renderAuth(){
@@ -2153,7 +2152,7 @@ function renderAuth(){
   return;}
  el.innerHTML='<div class="auth-box"><span class="who">'+esc(authMe.nickname)+'</span><span class="badge">@'+esc(authMe.chessId)+"</span>"+
   (authMe.verified?'<span class="badge">본인 인증 완료</span>':'<span class="badge">미인증</span>')+
-  (authMe.premium?'<span class="badge premium-badge">프리미엄'+(authMe.clubMember?' · 고수클럽 회원':' · '+esc(premiumExpiryText())+'까지')+'</span>':'<span class="badge">기본 회원</span>')+
+  (authMe.premium?'<span class="badge premium-badge">프리미엄'+(authMe.clubMember?' · 클럽 회원':' · '+esc(premiumExpiryText())+'까지')+'</span>':'<span class="badge">기본 회원</span>')+
   (authMe.lichessId?'<span class="badge">리체스 '+esc(authMe.lichessId)+(authMe.lichessVerified?" 인증":"")+"</span>":"")+
   (authMe.fideId?'<span class="badge">FIDE '+esc(authMe.fideId)+" 연동</span>":"")+
   '<button class="btn ghost" id="logoutBtn">로그아웃</button></div>'+
@@ -2201,7 +2200,7 @@ function renderInsightBasic(user,games){
  const openings=insightGroup(games,g=>g.opening),colors=insightGroup(games,g=>g.color==="w"?"백":"흑"),tcs=insightGroup(games,g=>g.tc);
  $("insightOut").innerHTML='<div class="grid" style="margin-top:14px"><div class="mini"><h3>'+esc(user)+' 기본 요약</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+scorePct+'%</p><p>최근 '+games.length+'판 · '+w+'승 '+d+'무 '+l+'패</p><p class="small">자주 둔 오프닝: '+esc(openings[0]?openings[0].key:"-")+'</p></div>'+
  ratingTrendHtml(games)+'</div><div class="grid" style="margin-top:14px">'+insightTable("색상별 성적",colors)+insightTable("시간 컨트롤별 성적",tcs)+insightTable("오프닝별 성적",openings)+"</div>"+
- '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 고수클럽 회원은 무료로 열리고, 비회원은 월 <span class="premium-price-value">9,900원</span> 프리미엄 구조에 연결됩니다.</p></div>';
+ '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 프리미엄 구조에 연결됩니다.</p></div>';
 }
 function parseClockSeconds(text){
  const parts=text.split(":").map(Number);if(parts.some(isNaN))return null;
@@ -2284,7 +2283,7 @@ async function runInsight(detail){
   const premium=await ensurePremiumForFeature();
   if(!premium){
    renderInsightBasic(user,games);
-   $("insightMsg").textContent="상세 통찰은 프리미엄 기능이에요. 고수클럽 회원은 본인 인증 후 무료로 열립니다.";
+   $("insightMsg").textContent="상세 통찰은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";
    return;
   }
   const list=games.slice(0,10),items=[],details=[];
@@ -2391,7 +2390,7 @@ async function runReview(){
  reviewBusy=true;coachCancelFlag=false;$("reviewBtn").disabled=true;$("reviewCancelBtn").hidden=false;
  try{
   const premium=await ensurePremiumForFeature();
-  if(!premium){$("reviewMsg").textContent="게임 리뷰는 프리미엄 기능이에요. 고수클럽 회원은 본인 인증 후 무료로 열립니다.";$("reviewOut").innerHTML="";return;}
+  if(!premium){$("reviewMsg").textContent="게임 리뷰는 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";$("reviewOut").innerHTML="";return;}
   $("reviewMsg").textContent="Stockfish로 게임 리뷰를 만드는 중…";
   const detail=await coachAnalyze(pgn,color,{depth:10,nodes:30000,returnEvals:true,
    onProgress:(done,total)=>{$("reviewMsg").textContent="게임 리뷰 분석 중… "+done+" / "+total+"局面";}});
@@ -2445,7 +2444,7 @@ async function runMonster(){
   "6일차: 강한 오프닝 "+(strong?strong.name:"레퍼토리")+" 확장 20분",
   "7일차: 실전 대국 후 게임 리뷰로 복기"
  ];
- lastMonsterText=["고수클럽 대회 준비 팩 - "+user,
+ lastMonsterText=["대회 준비 팩 - "+user,
   "평균 정확도 "+my.accuracy+"%, 득점률 "+agg.scorePct+"%",
   weak?"약한 오프닝: "+weak.name+" ("+weak.games+"판, "+weak.scorePct+"%)":"",
   strong?"강한 오프닝: "+strong.name+" ("+strong.games+"판, "+strong.scorePct+"%)":"",

@@ -10,6 +10,10 @@ const LANGS=[
 const RTL=new Set(LANGS.filter(x=>x[3]).map(x=>x[0]));
 // [한국어, en, it, fr, es, ar, de, pt, ru, ja, zh]
 const ROWS=[
+["링크 모음","Link Collection","Raccolta di link","Collection de liens","Colección de enlaces","مجموعة الروابط","Link-Sammlung","Coleção de links","Сборник ссылок","リンク集","链接收藏"],
+["체스 링크 모음","Chess Link Collection","Raccolta di link scacchistici","Collection de liens d’échecs","Colección de enlaces de ajedrez","مجموعة روابط الشطرنج","Schach-Link-Sammlung","Coleção de links de xadrez","Сборник шахматных ссылок","チェスリンク集","国际象棋链接收藏"],
+["체스 랩","Chess Lab","Chess Lab","Chess Lab","Chess Lab","مختبر الشطرنج","Chess Lab","Chess Lab","Chess Lab","チェスラボ","棋盘实验室"],
+["체스 친선 매칭","Friendly Chess Matching","Abbinamento amichevole di scacchi","Appariement amical d’échecs","Emparejamiento amistoso de ajedrez","مطابقة شطرنج ودية","Freundschaftliches Schach-Matching","Pareamento amistoso de xadrez","Дружеский подбор соперника","親善チェスマッチング","友谊棋局匹配"],
 ["고수 클럽","Gosu Club","Gosu Club","Gosu Club","Gosu Club","نادي غوسو","Gosu Club","Gosu Club","Gosu Club","ゴスクラブ","高手俱乐部"],
 ["고수클럽","Gosu Club","Gosu Club","Gosu Club","Gosu Club","نادي غوسو","Gosu Club","Gosu Club","Gosu Club","ゴスクラブ","高手俱乐部"],
 ["홈","Home","Home","Accueil","Inicio","الرئيسية","Start","Início","Главная","ホーム","首页"],
@@ -112,9 +116,36 @@ const LANG_INDEX={en:1,it:2,fr:3,es:4,ar:5,de:6,pt:7,ru:8,ja:9,zh:10};
 let lang=localStorage.getItem("gosu-lang")||"ko";
 if(!LANGS.some(x=>x[0]===lang))lang="ko";
 const originals=new WeakMap();
+const remoteCacheKey=()=>"gosu-translations-"+lang;
+let remoteCache={};try{remoteCache=JSON.parse(localStorage.getItem(remoteCacheKey())||"{}");}catch(e){remoteCache={};}
+const remoteQueue=new Set();let remoteTimer=null,remoteBusy=false;
+function queueRemote(text){
+ if(lang==="ko"||!/[가-힣]/.test(text)||remoteCache[text])return;
+ remoteQueue.add(text);clearTimeout(remoteTimer);remoteTimer=setTimeout(flushRemote,120);
+}
+async function flushRemote(){
+ if(remoteBusy||!remoteQueue.size)return;remoteBusy=true;
+ const requestLang=lang;const texts=[...remoteQueue].slice(0,40);texts.forEach(t=>remoteQueue.delete(t));
+ try{
+  const r=await fetch("https://gosu-club-matching.khskhs1217.workers.dev/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:requestLang,texts})});
+  const d=await r.json();
+  if(r.ok&&Array.isArray(d.translations)){
+   if(lang===requestLang){texts.forEach((t,i)=>{if(d.translations[i])remoteCache[t]=d.translations[i];});
+   try{localStorage.setItem("gosu-translations-"+requestLang,JSON.stringify(remoteCache));}catch(e){}}
+   if(lang===requestLang){translateNode(document.body);translateTitle();}
+  }
+ }catch(e){}
+ remoteBusy=false;if(remoteQueue.size)flushRemote();
+}
+function translateTitle(){
+ if(!document.documentElement.dataset.gosuTitle)document.documentElement.dataset.gosuTitle=document.title;
+ document.title=translateText(document.documentElement.dataset.gosuTitle);
+}
+
 function translateText(text){
  if(lang==="ko")return text;
  const trimmed=text.trim();if(!trimmed)return text;
+ if(remoteCache[trimmed])return text.replace(trimmed,remoteCache[trimmed]);
  let out=trimmed;
  const idx=LANG_INDEX[lang];
  if(idx){
@@ -137,11 +168,12 @@ function translateText(text){
    }
   }
  }
+ if(/[가-힣]/.test(out))queueRemote(trimmed);
  return text.replace(trimmed,out);
 }
 function shouldSkip(node){
  const el=node.parentElement;if(!el)return true;
- return !!el.closest("script,style,textarea,.board,.pzBoard,.sq,.coord,.gosu-lang-wrap");
+ return !!el.closest("script,style,textarea,.board,.pzBoard,.sq,.coord,.gosu-lang-wrap,.msg,[data-no-translate]");
 }
 function translateNode(node){
  if(node.nodeType===3){
@@ -167,8 +199,10 @@ function applyLanguage(next){
  localStorage.setItem("gosu-lang",lang);
  document.documentElement.lang=lang;
  document.documentElement.dir=RTL.has(lang)?"rtl":"ltr";
+ remoteCache={};try{remoteCache=JSON.parse(localStorage.getItem(remoteCacheKey())||"{}");}catch(e){}
+ remoteQueue.clear();
  document.querySelectorAll(".gosu-lang-select").forEach(sel=>sel.value=lang);
- translateNode(document.body);
+ translateNode(document.body);translateTitle();
  updatePrices();
 }
 function makeSelector(){
@@ -215,7 +249,11 @@ applyLanguage(lang);
 let timer=null;
 new MutationObserver(mutations=>{
  clearTimeout(timer);
- timer=setTimeout(()=>{injectSelectors();translateNode(document.body);updatePrices();},80);
+ timer=setTimeout(()=>{injectSelectors();translateNode(document.body);translateTitle();updatePrices();},80);
 }).observe(document.body,{childList:true,subtree:true,characterData:true});
+const nativeAlert=window.alert.bind(window),nativeConfirm=window.confirm.bind(window),nativePrompt=window.prompt.bind(window);
+window.alert=msg=>nativeAlert(translateText(String(msg)));
+window.confirm=msg=>nativeConfirm(translateText(String(msg)));
+window.prompt=(msg,def)=>nativePrompt(translateText(String(msg)),def);
 window.GOSU_I18N={languages:LANGS.map(x=>x[0]),setLanguage:applyLanguage};
 })();

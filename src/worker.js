@@ -1,4 +1,4 @@
-// 고수클럽 체스 친선 매칭 — Cloudflare Worker (UI + API) + D1 + Workers AI
+// 체스 친선 매칭 — Cloudflare Worker (UI + API) + D1 + Workers AI
 // 비밀 토큰은 브라우저에만 저장하고 서버에는 SHA-256 해시만 저장합니다.
 
 const AI_MODELS = [
@@ -1298,7 +1298,7 @@ async function hashPassword(password, salt){
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
+const PREMIUM_PLAN={id:"premium-monthly",name:"체스 랩 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
 // 한국 월 9,900원을 기준으로 구매력·평균 소득 비율을 반영해 반올림한 나라별 가격표입니다.
 const PREMIUM_PRICES={
  KR:{amount:9900,currency:"KRW",display:"9,900원"},US:{amount:15,currency:"USD",display:"$15"},FR:{amount:10,currency:"EUR",display:"€10"},
@@ -1415,7 +1415,7 @@ async function handleAuth(request,env,url,body){
   await ensureAuthTables(env);
   const ih=await ipHash(env,request);
   const banned=ih?await env.DB.prepare("SELECT ip_hash FROM ip_bans WHERE ip_hash=?").bind(ih).first():null;
-  const banMsg="비밀번호를 30회 틀려 이 IP가 차단됐어요. 오너에게 해제를 요청해 주세요.";
+  const banMsg="비밀번호를 30회 틀려 이 IP가 차단됐어요. 관리자에게 해제를 요청해 주세요.";
   if(path==="/api/auth/register"&&method==="POST"){
     if(banned)return json({error:banMsg,banned:true},403);
     const nickname=clean(body.nickname,30), chessId=clean(body.chessId,40).replace(/^@/,"").toLowerCase(), password=String(body.password||"");
@@ -1457,7 +1457,7 @@ async function handleAuth(request,env,url,body){
   let me=await accountFromSession(env,request);
   if(me&&(path==="/api/auth/me"||path==="/api/auth/premium"||path==="/api/auth/premium/checkout"))me=await syncClubPremium(env,me,path!=="/api/auth/me");
   if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
-  if(path==="/api/auth/premium"&&method==="GET")return json({plan:premiumPlanFor(request),account:publicAccount(me),paymentReady:false,message:me&&me.verified&&me.club_member?"고수클럽 회원이라 프리미엄이 무료로 적용 중이에요. 클럽에서 나가면 바로 종료됩니다.":"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다. 고수클럽 회원은 프리미엄이 무료입니다."});
+  if(path==="/api/auth/premium"&&method==="GET")return json({plan:premiumPlanFor(request),account:publicAccount(me),paymentReady:false,message:me&&me.verified&&me.club_member?"고수 클럽 가입하면 무료이며, 클럽에서 나가면 바로 종료됩니다.":"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다. 고수 클럽 가입하면 무료입니다."});
   if(!me)return json({error:"로그인이 필요해요."},401);
   if(path==="/api/auth/premium/refund-consent"&&method==="POST"){
     if(body.agreed!==true)return json({error:"환불 정책에 별도로 동의해야 결제를 진행할 수 있어요."},400);
@@ -1494,16 +1494,16 @@ async function handleAuth(request,env,url,body){
   }
   if(path==="/api/auth/premium/checkout"&&method==="POST"){
     const pricing=premiumPricing(request);
-    if(me.verified&&me.club_member)return json({ok:true,account:publicAccount(me),plan:premiumPlanFor(request),message:"고수클럽 회원이라 프리미엄이 무료로 적용 중이에요."});
+    if(me.verified&&me.club_member)return json({ok:true,account:publicAccount(me),plan:premiumPlanFor(request),message:"고수 클럽 가입하면 무료입니다."});
     // 결제 연결 시 결제 수단 발행 나라(body.paymentCountry)와 IP 나라를 대조할 수 있게 기록합니다.
     await env.DB.prepare("UPDATE accounts SET premium_pricing_country=?,premium_pricing_currency=?,premium_pricing_amount=? WHERE id=?").bind(pricing.country,pricing.currency,pricing.amount,me.id).run();
     if(body.refundPolicyAgreed!==true&&!me.premium_refund_policy_agreed_at)return json({error:"결제 전에 환불 정책에 별도로 동의해 주세요. 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."},400);
     if(body.refundPolicyAgreed===true&&!me.premium_refund_policy_agreed_at)await env.DB.prepare("UPDATE accounts SET premium_refund_policy_agreed_at=? WHERE id=?").bind(now(),me.id).run();
-    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수클럽에 가입하면 프리미엄이 무료입니다.",paymentReady:false,plan:premiumPlanFor(request),paymentCountryCheck:{ipCountry:pricing.country,paymentCountry:body.paymentCountry||null}},503);
+    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수 클럽 가입하면 무료입니다.",paymentReady:false,plan:premiumPlanFor(request),paymentCountryCheck:{ipCountry:pricing.country,paymentCountry:body.paymentCountry||null}},503);
   }
   if(path==="/api/auth/premium/test-toggle"&&method==="POST"){
     const owner=me.chess_id==="ouverture-e"&&me.verified;
-    if(!owner)return json({error:"운영자 계정만 테스트용 프리미엄을 켤 수 있어요."},403);
+    if(!owner)return json({error:"테스트용 프리미엄을 켤 수 있는 계정이 아니에요."},403);
     const active=!!(me.premium_until&&me.premium_until>now());
     const until=active?null:now()+30*24*3600*1000;
     await env.DB.prepare("UPDATE accounts SET premium_until=?,premium_source=? WHERE id=?").bind(until,active?null:"owner-test",me.id).run();
@@ -1568,12 +1568,12 @@ async function handleAuth(request,env,url,body){
   }
   const isOwner=me.chess_id==="ouverture-e"&&me.verified;
   if(path==="/api/auth/bans"&&method==="GET"){
-    if(!isOwner)return json({error:"오너만 볼 수 있어요."},403);
+    if(!isOwner)return json({error:"권한이 없어요."},403);
     const rows=await env.DB.prepare("SELECT ip_hash,reason,created_at FROM ip_bans ORDER BY created_at DESC").all();
     return json({bans:rows.results||[]});
   }
   if(path==="/api/auth/bans"&&method==="DELETE"){
-    if(!isOwner)return json({error:"오너만 해제할 수 있어요."},403);
+    if(!isOwner)return json({error:"권한이 없어요."},403);
     if(body.ipHash){await env.DB.prepare("DELETE FROM ip_bans WHERE ip_hash=?").bind(String(body.ipHash)).run();
       await env.DB.prepare("DELETE FROM login_failures WHERE ip_hash=?").bind(String(body.ipHash)).run();}
     else{await env.DB.prepare("DELETE FROM ip_bans").run();await env.DB.prepare("DELETE FROM login_failures").run();}
@@ -1918,6 +1918,36 @@ async function handleCard(request, env, url, body) {
   return json({ error: "찾을 수 없는 주소예요." }, 404);
 }
 
+async function handleTranslate(request,env,body){
+  const origin=request.headers.get("Origin")||"";
+  const allowed=!origin||origin==="https://khskhs1217-code.github.io"||origin==="https://gosu-club-matching.khskhs1217.workers.dev";
+  if(!allowed)return json({error:"허용되지 않은 요청이에요."},403);
+  const langs=new Set(["en","it","fr","es","ar","de","pt","ru","ja","zh","hi","id","vi","th","tr","nl","pl","uk","fa","ur","bn","ta","te","sw"]);
+  const lang=clean(body.lang,5);
+  if(!langs.has(lang))return json({error:"지원하지 않는 언어예요."},400);
+  const texts=Array.isArray(body.texts)?body.texts.slice(0,40).map(x=>clean(x,400)).filter(Boolean):[];
+  if(!texts.length||texts.join("").length>8000)return json({error:"번역할 문구가 올바르지 않아요."},400);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_cache (lang TEXT NOT NULL, source_hash TEXT NOT NULL, source TEXT NOT NULL, translated TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(lang,source_hash))").run();
+  const out=new Array(texts.length);const missing=[];
+  for(let i=0;i<texts.length;i++){
+    const hash=await sha256(texts[i]);
+    const row=await env.DB.prepare("SELECT translated FROM translation_cache WHERE lang=? AND source_hash=?").bind(lang,hash).first();
+    if(row)out[i]=row.translated;else missing.push([i,texts[i],hash]);
+  }
+  for(let start=0;start<missing.length;start+=8){
+    const chunk=missing.slice(start,start+8);
+    await Promise.all(chunk.map(async ([i,text,hash])=>{
+      try{
+        const r=await env.AI.run("@cf/meta/m2m100-1.2b",{text,source_lang:"ko",target_lang:lang});
+        const translated=clean(r&&(r.translated_text||r.translation||r.text),1200)||text;
+        out[i]=translated;
+        await env.DB.prepare("INSERT OR REPLACE INTO translation_cache (lang,source_hash,source,translated,created_at) VALUES (?,?,?,?,?)").bind(lang,hash,text,translated,now()).run();
+      }catch(e){out[i]=text;}
+    }));
+  }
+  return json({lang,translations:out});
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   const method = request.method;
@@ -1926,6 +1956,7 @@ async function handleApi(request, env, url) {
     try { body = await request.json(); } catch { body = {}; }
   }
   if (method === "OPTIONS") return json({ ok: true });
+  if (path === "/api/translate" && method === "POST") return handleTranslate(request, env, body);
   if (path.startsWith("/api/auth/")) return handleAuth(request, env, url, body);
   if (path.startsWith("/api/card/")) return handleCard(request, env, url, body);
 
@@ -2190,7 +2221,7 @@ async function handleApi(request, env, url) {
 
 const PAGE = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>고수클럽 체스 친선 매칭</title>
+<title>체스 친선 매칭 — 체스 랩</title>
 <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--card:#fff;--line:#dde5df;--text:#1d2621;--ink:#1d2621;--muted:#5d6a62;--accent:#2e7d4f;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--dark:#fff}
 html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--card:#20261f;--line:#333d35;--text:#e8ede9;--ink:#e8ede9;--muted:#a7b3aa;--accent:#3f9e63;--green:#3f9e63;--green-dark:#2e7d4f;--tint:#243028;--dark:#fff}
@@ -2245,11 +2276,11 @@ html[data-theme="dark"] .badge{color:#9fd3ae}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head><body><div class="wrap">
-<div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ 고수 <span>클럽</span></a>
-<nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
+<div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ 체스 <span>랩</span></a>
+<nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/links.html">링크 모음</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
 <script>(function(){var b=document.getElementById("themeToggle");function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
-<header><div class="piece">♞</div><h1>고수클럽 체스 친선 매칭</h1>
+<header><div class="piece">♞</div><h1>체스 친선 매칭</h1>
 <p>원하는 상대 레이팅과 특수 조건을 입력하세요. AI가 특수 조건까지 확인해서 맞는 상대와 매칭해 드립니다.</p>
 <div class="stats" id="stats"></div></header>
 
@@ -2281,7 +2312,7 @@ b.addEventListener("click",function(){var n=document.documentElement.dataset.the
 <div class="grid">
 <section class="card"><h2>매칭 신청</h2>
 <label>닉네임</label><input id="nickname" maxlength="30" placeholder="예: 현수">
-<label>체스닷컴 아이디</label><div class="row"><input id="chessId" maxlength="40" placeholder="예: ouverture-e"><button class="ghost" onclick="loadRating()">레이팅 불러오기</button></div>
+<label>체스닷컴 아이디</label><div class="row"><input id="chessId" maxlength="40" placeholder="예: chess-id"><button class="ghost" onclick="loadRating()">레이팅 불러오기</button></div>
 <div class="row"><div><label>레이팅 종류</label><select id="ratingType"><option value="rapid">래피드</option><option value="blitz">블리츠</option><option value="bullet">불릿</option><option value="classic">클래식</option></select></div>
 <div><label>내 레이팅 (시간 컨트롤 기준으로 자동)</label><input id="rating" type="number" readonly placeholder="신청하면 서버가 체스닷컴에서 가져와요"></div></div>
 <label>원하는 상대 레이팅 조건</label><input id="condText" maxlength="60" placeholder="예: &lt;1800 또는 1400-1800">
@@ -2307,7 +2338,7 @@ b.addEventListener("click",function(){var n=document.documentElement.dataset.the
 <label>변형 필터</label><select id="filterVariant" onchange="renderQueue()"><option value="">전체</option><option value="standard">일반 체스</option><option value="chess960">체스960</option><option value="kingofthehill">킹 오브 더 힐</option><option value="threecheck">쓰리체크</option><option value="crazyhouse">크레이지하우스</option><option value="bughouse">버그하우스</option><option value="atomic">아토믹</option><option value="horde">호드</option><option value="racingkings">레이싱 킹즈</option><option value="antichess">안티체스</option><option value="augmented">증강체스</option></select>
 <div id="queue"></div></section>
 </div>
-<p class="small" style="text-align:center">고수 클럽 가입하면 무료 친선 대국 매칭 · 신청 정보는 이 브라우저의 비밀 토큰으로 보호돼요.</p>
+<p class="small" style="text-align:center">신청 정보는 이 브라우저의 비밀 토큰으로 보호돼요.</p>
 </div>
 <script>
 setTimeout(function(){if(!window.__pzReady){var i=document.getElementById("pzInfo"),t=document.getElementById("pzTurn"),m=document.getElementById("pzMsg"),b=document.getElementById("pzRetry");if(i)i.textContent="퍼즐을 불러오지 못했어요.";if(t)t.textContent="퍼즐 보드를 불러오지 못했어요.";if(m)m.textContent="아래 버튼으로 다시 시도해 주세요. 계속 안 되면 페이지를 새로고침해 주세요.";if(b)b.style.display="inline-block"}},6000);
@@ -2360,7 +2391,7 @@ function renderMine(){var card=el("myCard");if(!state.me){card.style.display="no
  var notis=state.notifications||[];el("noticeCard").style.display=notis.length?"block":"none";
  el("notice").innerHTML=notis.map(function(n){return '<div class="item">'+(n.read?"":"<b>새 알림</b> ")+esc(n.text)+'<br><span class="small">'+fmtTime(n.createdAt)+"</span></div>"}).join("");
  var unread=notis.filter(function(n){return !n.read}).length;
- if(lastNotiCount>=0&&unread>lastNotiCount){beep();if(window.Notification&&Notification.permission==="granted")new Notification("고수클럽 매칭 알림",{body:notis[0]?notis[0].text:"새 알림이 있어요."})}
+ if(lastNotiCount>=0&&unread>lastNotiCount){beep();if(window.Notification&&Notification.permission==="granted")new Notification("체스 매칭 알림",{body:notis[0]?notis[0].text:"새 알림이 있어요."})}
  lastNotiCount=unread}
 function beep(){try{var ctx=new (window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator();o.frequency.value=880;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.18)}catch(e){}}
 function askNotify(){if(window.Notification)Notification.requestPermission()}

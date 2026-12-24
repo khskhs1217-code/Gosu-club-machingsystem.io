@@ -8,12 +8,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="고수클럽">
+<meta name="apple-mobile-web-app-title" content="체스 랩">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 
- <title>고수 클럽 — GOSU CLUB</title>
- <meta name="description" content="체스닷컴 고수 클럽 공식 홈페이지. 친선 매칭 시스템, 공지사항, 포럼, 회원 목표를 한곳에서 확인하세요.">
+ <title>체스 랩 — 분석·매칭·프리미엄</title>
+ <meta name="description" content="친선 매칭, 분석 보드, AI 코치, 봇 대국, 퍼즐 훈련과 프리미엄 통찰을 한곳에서 이용하세요.">
  <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px}
 *{box-sizing:border-box}
@@ -102,13 +102,13 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 <body>
  <header>
  <div class="wrap nav">
- <a class="logo" href="#">♞ 고수 <span>클럽</span></a>
+ <a class="logo" href="#">♞ 체스 <span>랩</span></a>
  <nav class="nav-links" aria-label="주요 링크">
  <a href="tools.html">도구</a>
  <a href="tools.html#prep">상대 준비</a>
  <a href="#mini-games">미니 게임</a>
  <a href="#tournaments">대회 일정</a>
- <a href="tools.html#premium">프리미엄</a>
+ <a href="links.html">링크 모음</a><a href="tools.html#premium">프리미엄</a>
  <a href="tools.html#settings">설정</a>
  <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
  <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
@@ -116,31 +116,22 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  </div>
  </header>
 
- <div style="background:#1f5c39;color:#fff;text-align:center;padding:12px 16px;font-weight:700">기본 기능은 무료예요. 고수클럽 회원은 프리미엄도 무료예요. <a href="https://www.chess.com/club/gosu-keulreob/join" style="color:#fff;text-decoration:underline">고수 클럽 가입하기</a></div>
  <main>
  <div class="hero">
  <div class="wrap">
- <span class="badge">Est. Aug 17, 2025</span>
- <h1>고수 클럽</h1>
- <div class="en">Gosu Club</div>
- <p class="lead">체스닷컴에서 모인 체스 클럽, <strong>고수 클럽</strong>입니다.<br>
- 원하는 상대와 조건이 맞는 친선 대국을 찾아 주는 매칭 시스템부터 공지, 포럼까지 한곳에서 만나 보세요.</p>
+ <span class="badge">Chess Tools · Premium</span>
+ <h1>체스 랩</h1>
+ <div class="en">Chess Lab</div>
+ <p class="lead">조건이 맞는 친선 대국 매칭부터 분석 보드, AI 코치, 봇 대국, 퍼즐 훈련과 프리미엄 통찰까지 한곳에서 만나 보세요.</p>
  <div class="cta-row">
  <a class="btn-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템 바로가기</a>
  <a class="btn-ghost" href="game.html">행마법 카드 체스</a>
- <a class="btn-ghost" href="https://www.chess.com/club/gosu-keulreob/join">클럽 가입하기</a>
+ <a class="btn-ghost" href="tools.html#premium">프리미엄 보기</a>
  </div>
- <p class="owner">OWNER <b>@ouverture-e</b> · 회원 <b>200명</b> 달성</p>
+ <p class="owner"><small>고수 클럽 가입하면 프리미엄 무료</small></p>
  </div>
  </div>
 
- <section aria-label="클럽 현황">
- <div class="wrap stats">
- <div class="stat"><div class="num">200+</div><div class="label">Members · 회원</div></div>
- <div class="stat"><div class="num">2025.08.17</div><div class="label">Established · 설립</div></div>
- <div class="stat"><div class="num">@ouverture-e</div><div class="label">Owner · 오너</div></div>
- </div>
- </section>
 
  <section aria-label="매칭 시스템">
  <div class="wrap">
@@ -166,11 +157,11 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <div class="wrap">
  <div class="match-card">
  <h2>행마법 카드 체스</h2>
- <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 고수 클럽 가입하면 무료로 즐기는 변형 체스입니다. 한 차례에 카드 2장을 써서 두 번 움직이고, 카드와 기물이 일치하면 시너지가 터져요. 유니콘 카드로 순간이동하고 상대 킹을 잡아 보세요.</p>
+ <p>행마법 카드를 뽑아 같은 행마법을 가진 기물을 움직이는 변형 체스입니다. 한 차례에 카드 2장을 써서 두 번 움직이고, 기물을 잡으면 보너스 카드를 얻어요. 유니콘 카드로 순간이동하고 상대 킹을 잡아 보세요.</p>
  <ul class="chips">
  <li>각자 80장 덱 · 손패 5장</li>
  <li>2장 쓰고 2장 뽑기</li>
- <li>시너지 보너스</li>
+ <li>잡으면 보너스 카드</li>
  <li>유니콘 유니콘 순간이동</li>
  <li>AI 대전 · 같은 기기 2인</li>
  </ul>
@@ -211,7 +202,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <div class="wrap">
  <div class="sec-head"><div class="kicker">Free Basics</div>
  <h2>분석 · 학습 · 훈련</h2>
- <p>기존 기본 기능은 그대로 무료예요. 고수클럽 회원은 프리미엄도 무료이고, 비회원만 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p></div>
+ <p>기존 기본 기능은 그대로 무료예요. 프리미엄은 선택형이며 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p></div>
  <div class="mini-grid">
  <a class="mini-card" href="tools.html#analysis"><span class="status play">무료</span><h3>분석 보드</h3><p>엔진 평가, 최선수, FEN·PGN 불러오기, 연구 저장.</p></a>
  <a class="mini-card" href="tools.html#bot"><span class="status play">무료</span><h3>봇 대국</h3><p>난이도별 AI와 바로 대국합니다.</p></a>
@@ -222,14 +213,14 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 <a class="mini-card" href="tools.html#ratings"><span class="status play">무료</span><h3>레이팅 · 상대 준비</h3><p>체스닷컴·리체스·FIDE 조회와 상대 준비 체크리스트.</p></a>
  <a class="mini-card" href="tools.html#tools"><span class="status play">무료</span><h3>도구</h3><p>레이팅 계산기, 체스 시계, 대회 준비, 시청자 참가 신청.</p></a>
  <a class="mini-card" href="tools.html#account"><span class="status play">무료</span><h3>회원가입</h3><p>닉네임과 인증 배지, 리체스·FIDE 연동.</p></a>
- <a class="mini-card" href="tools.html#premium"><span class="status">선택</span><h3>프리미엄</h3><p>고수클럽 회원은 무료, 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형이에요. 비회원 결제는 아직 준비 중입니다.</p></a>
+ <a class="mini-card" href="tools.html#premium"><span class="status">선택</span><h3>프리미엄</h3><p>프리미엄은 선택형이며 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형이에요. 비회원 결제는 아직 준비 중입니다.</p></a>
  </div></div></section>
 
  <section id="premium" aria-label="프리미엄 멤버십">
  <div class="wrap">
  <div class="match-card">
  <h2>프리미엄 멤버십</h2>
- <p><strong>고수클럽 회원 무료</strong> · 비회원은 <strong>월 <span class="premium-price-value">9,900원</span></strong> 선택형이에요. 기본 기능은 모두에게 무료로 유지합니다.</p>
+ <p>비회원은 <strong>월 <span class="premium-price-value">9,900원</span></strong> 선택형이에요. 기본 기능은 모두에게 무료로 유지합니다.</p>
  <ul class="chips">
  <li>AI 코치 심층 분석</li>
  <li>체스닷컴 통찰</li>
@@ -241,7 +232,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <li>연구 클라우드 저장</li>
  <li>프리미엄 배지</li>
  </ul>
- <p>체스닷컴 아이디가 고수클럽에 가입돼 있으면 로그인할 때 확인해 프리미엄을 무료로 지급해요. 클럽에서 나가면 프리미엄이 바로 끝납니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p><p><strong>환불 정책:</strong> 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다. 결제 전에 별도 동의를 받습니다.</p>
+ <p><small>고수 클럽 가입하면 무료입니다. 클럽에서 나가면 프리미엄이 바로 끝납니다.</small> 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p><p><strong>환불 정책:</strong> 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다. 결제 전에 별도 동의를 받습니다.</p>
  <a class="btn-ghost" href="tools.html#premium" aria-disabled="true">결제 준비 중 · 프리미엄 보기</a>
  </div>
  </div>
@@ -385,115 +376,14 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  </div>
  </section>
 
- <section aria-label="핵심 링크">
- <div class="wrap">
- <div class="sec-head">
- <div class="kicker">Core Information</div>
- <h2>클럽 바로가기</h2>
- <p>공지와 포럼 등 클럽 활동은 체스닷컴 클럽 페이지에서 이어집니다.</p>
- </div>
- <div class="grid">
- <a class="link-card" href="https://www.chess.com/clubs/about/gosu-keulreob">
- <h3>클럽에 대해</h3><div class="en">About</div>
- <p>고수 클럽 소개와 기본 정보를 확인하세요.</p>
- </a>
- <a class="link-card" href="https://www.chess.com/club/gosu-keulreob/announcements">
- <h3>공지사항</h3><div class="en">News</div>
- <p>클럽의 새 소식과 공지는 여기서 확인하세요.</p>
- </a>
- <a class="link-card" href="https://www.chess.com/clubs/forum/gosu-keulreob">
- <h3>포럼 디렉토리</h3><div class="en">Forums</div>
- <p>멤버들과 이야기를 나누는 클럽 포럼입니다.</p>
- </a>
- <a class="link-card" href="https://www.chess.com/club/notes/gosu-keulreob">
- <h3>실시간 메모장</h3><div class="en">Notes</div>
- <p>짧은 메모와 근황을 남기는 공간입니다.</p>
- </a>
- <a class="link-card" href="https://www.chess.com/clubs/members/gosu-keulreob">
- <h3>회원 목록</h3><div class="en">Members</div>
- <p>함께하는 고수 클럽 멤버들을 만나 보세요.</p>
- </a>
- <a class="link-card" href="https://www.chess.com/ko/clubs/forum/view/keulreob-gyucig-18">
- <h3>클럽 규칙</h3><div class="en">Rules</div>
- <p>즐거운 클럽 활동을 위한 규칙을 확인하세요.</p>
- </a>
- <a class="link-card" href="https://www.chess.com/ko/clubs/forum/view/keulreob-hongbo-poreom-3">
- <h3>홍보 포럼</h3><div class="en">Ad Forum</div>
- <p>클럽 홍보와 소개 글을 올리는 포럼입니다.</p>
- </a>
- <a class="link-card" href="https://gosu-club-matching.khskhs1217.workers.dev/">
- <div class="icon">♟</div><h3>매칭 시스템</h3><div class="en">Matching</div>
- <p>조건이 맞는 친선 대국 상대를 자동으로 찾아 드립니다.</p>
- </a>
- <a class="link-card" href="game.html">
- <h3>행마법 카드 체스</h3><div class="en">Card Chess</div>
- <p>행마법 카드와 시너지로 두는 고수 클럽 가입하면 무료로 즐기는 변형 체스입니다.</p>
- </a>
- <a class="link-card" href="detective.html">
- <h3>치팅 탐지</h3><div class="en">Detective</div>
- <p>단서를 읽고 치팅, 정상, 증거 부족을 판정해 보세요.</p>
- </a>
- </div>
- </div>
- </section>
 
- <section aria-label="회원 목표">
- <div class="wrap">
- <div class="sec-head">
- <div class="kicker">Member Goals Milestones</div>
- <h2>회원 목표</h2>
- <p>고수 클럽은 200명을 달성했어요. 다음 목표는 300명입니다.</p>
- </div>
- <div class="milestone">
- <div class="now">현재 <b>200명</b>달성 · 다음 목표 <b>300명</b></div>
- <div class="bar" role="img" aria-label="회원 200명, 다음 목표 300명까지 약 67퍼센트"><i></i></div>
- <div class="bar-labels"><span>200 달성</span><span>300 목표</span></div>
- <ul class="goals">
- <li class="done"> 10<small>Unlocked</small></li>
- <li class="done"> 30<small>Unlocked</small></li>
- <li class="done"> 50<small>Unlocked</small></li>
- <li class="done"> 100<small>Unlocked</small></li>
- <li class="done"> 200<small>Unlocked</small></li>
- <li class="next"> 300<small>Next Goal</small></li>
- <li> 500<small>Locked</small></li>
- <li> 1000<small>Locked</small></li>
- <li> 1500<small>Locked</small></li>
- <li> 2000<small>Locked</small></li>
- </ul>
- </div>
- </div>
- </section>
 
- <section aria-label="클럽 앤섬">
- <div class="wrap">
- <div class="sec-head">
- <div class="kicker">Club Anthem Track</div>
- <h2>클럽 앤섬</h2>
- </div>
- <div class="anthem">
- <div class="player">
- <iframe src="https://www.youtube.com/embed/qHDJSRlNhVs" title="The Weeknd - Blinding Lights" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
- <div class="track">The specture</div>
- </div>
- </div>
- </div>
- </section>
 
- <section class="join" aria-label="클럽 가입">
- <div class="wrap">
- <div class="sec-head">
- <div class="kicker">Join Us</div>
- <h2>함께 두실래요?</h2>
- <p>체스닷컴에서 고수 클럽에 가입하고 친선 매칭까지 바로 이용해 보세요.</p>
- </div>
- <a class="btn-match" href="https://www.chess.com/club/gosu-keulreob/join">고수 클럽 가입하기</a>
- </div>
- </section>
  </main>
 
  <footer>
  <div class="wrap">
- <div>♞ 고수 클럽 · OWNER <a href="https://www.chess.com/member/ouverture-e">@ouverture-e</a> · EST AUG 17, 2025</div>
+ <div>♞ 체스 랩 · <small>고수 클럽 가입하면 프리미엄 무료</small></div>
  </div>
  </footer>
 <script>
