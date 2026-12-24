@@ -125,6 +125,9 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 #bStatus.thinking{color:var(--green-dark)}
 button.btn:disabled{opacity:.55;cursor:wait}
 .pw{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.pb{color:#151515}
+.analysis-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,20,14,.55)}
+.analysis-modal.on{display:flex}.analysis-modal-card{width:min(720px,100%);max-height:86vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.analysis-modal-card h2{margin:0 44px 12px 0}.analysis-modal-close{float:right;border:0;background:var(--tint);color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 <link rel="stylesheet" href="ui.css">
@@ -417,6 +420,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div id="authArea"></div>
 </div></section>
 </main>
+<div class="analysis-modal" id="analysisModal" role="dialog" aria-modal="true" aria-labelledby="analysisModalTitle" hidden><div class="analysis-modal-card"><button class="analysis-modal-close" id="analysisModalClose" type="button" aria-label="닫기">×</button><h2 id="analysisModalTitle">분석</h2><div id="analysisModalBody"></div></div></div>
 <footer>ChessLab · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 50% 할인</small> · <a href="legal.html#operator">운영자 정보</a> · <a href="legal.html#terms">이용약관</a> · <a href="legal.html#privacy">개인정보처리방침</a></footer>
 <script src="chess.min.js"></script><!-- chess.js 0.10.3 (BSD-2-Clause) -->
 <script>
@@ -432,7 +436,7 @@ document.querySelectorAll(".tab[data-tab]").forEach(t=>t.onclick=()=>{
 });
 const TAB_ALIAS={report:"prep",scout:"prep",ratings:"prep"};
 function openTab(name){const t=document.querySelector('.tab[data-tab="'+(TAB_ALIAS[name]||name)+'"]');if(t)t.click();
- if(TAB_ALIAS[name]){const sec=document.getElementById("sec-"+name);if(sec)setTimeout(()=>sec.scrollIntoView({behavior:"smooth"}),60);}}
+ if(TAB_ALIAS[name]){const sec=document.getElementById("sec-"+name);if(sec){if(sec.tagName==="DETAILS")sec.open=true;setTimeout(()=>sec.scrollIntoView({behavior:"smooth"}),60);}}}
 window.addEventListener("hashchange",()=>{if(location.hash)openTab(location.hash.slice(1));});
 if(location.hash)openTab(location.hash.slice(1));
 // board settings
@@ -1357,7 +1361,7 @@ function sfShow(cpWhite,mateWhite,depth,pv){
  $("aCoachPlay").disabled=!coach;
 }
 function sfAnalyze(force){
- const fen=aChess.fen();
+ let fen;try{fen=aChess.fen();}catch(e){return;}
  if(!force&&fen===sfFen)return;
  sfFen=fen;sfTurn=aChess.turn();sfSeq++;
  if(aChess.in_checkmate()){
@@ -1382,8 +1386,14 @@ function sfAnalyze(force){
   sfWorker.postMessage("go depth 20");
  },120);
 }
-$("aEngine").onclick=()=>{sfFen="";if(!sfWorker)sfStart();else sfAnalyze(true);};
-$("aCoachExplain").onclick=()=>{revealCoachExplanation();};
+
+function showAnalysisPopup(title,html){const m=$("analysisModal");if(!m)return;$("analysisModalTitle").textContent=title;$("analysisModalBody").innerHTML=html;m.hidden=false;m.classList.add("on");const c=$("analysisModalClose");if(c)c.focus();}
+function closeAnalysisPopup(){const m=$("analysisModal");if(m){m.classList.remove("on");m.hidden=true;}}
+document.addEventListener("click",e=>{if(e.target.id==="analysisModal"||e.target.id==="analysisModalClose")closeAnalysisPopup();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAnalysisPopup();});
+function analysisPopupHtml(){return '<p style="font-size:34px;font-weight:800;margin:6px 0">'+esc($("aEvalScore").textContent||"…")+'</p><p>'+esc($("aEval").textContent||"분석 중이에요…")+'</p><p class="small">'+esc($("aPv").textContent||"")+'</p><div class="mini"><h3>AI 코치</h3><p>'+esc($("aCoach").textContent||"")+'</p><p class="small">'+esc($("aCoachStatus").textContent||"")+'</p></div>';}
+$("aEngine").onclick=()=>{showAnalysisPopup("분석 보드 분석",analysisPopupHtml()+"<p class=\"small\">엔진이 현재국면을 다시 분석하고 있어요. 결과가 나오면 이 팝업이 갱신됩니다.</p>");sfFen="";if(!sfWorker)sfStart();else sfAnalyze(true);setTimeout(()=>{if($("analysisModal").classList.contains("on"))showAnalysisPopup("분석 보드 분석",analysisPopupHtml());},2500);};
+$("aCoachExplain").onclick=async()=>{showAnalysisPopup("AI 코치 분석","<p>코치 설명을 준비하고 있어요…</p>");await revealCoachExplanation();showAnalysisPopup("AI 코치 분석",analysisPopupHtml()+(!$("aCoachLock").hidden?$("aCoachLock").innerHTML:""));};
 $("aCoachPlay").onclick=()=>{
  if(!sfBestUci||sfBestFen!==aChess.fen()){alert("국면이 바뀌었어요. 엔진 분석이 끝나면 다시 눌러 주세요.");return;}
  const m=aChess.move({from:sfBestUci.slice(0,2),to:sfBestUci.slice(2,4),promotion:sfBestUci[4]||"q"});
@@ -2077,7 +2087,7 @@ async function runCoachSingle(){
   white:d.white.accuracy,black:d.black.accuracy,color:d.myColor,accuracy:d.my.accuracy});
  store.set("gosu-archive",arch.slice(0,20));renderArchive();
 }
-$("rAnalyze").onclick=runCoachSingle;
+$("rAnalyze").onclick=async()=>{showAnalysisPopup("AI 코치 분석","<p>대국을 분석하고 있어요…</p>");await runCoachSingle();showAnalysisPopup("AI 코치 분석",$("rResult").innerHTML||"<p>분석 결과를 만들지 못했어요.</p>");};
 function renderArchive(){const a=store.get("gosu-archive",[]);
  $("archiveList").innerHTML=a.length?a.map((x,i)=>'<div class="mini" style="margin:8px 0"><b>'+esc(x.at)+'</b> <span class="small">'+
   (x.accuracy!==undefined?"내 정확도 "+Number(x.accuracy).toFixed(0)+"% ("+(x.color==="b"?"흑":"백")+")"
@@ -2767,7 +2777,7 @@ async function runReview(){
  }catch(e){$("reviewMsg").textContent=e.message||"게임 리뷰를 만들지 못했어요.";}
  finally{reviewBusy=false;$("reviewBtn").disabled=false;$("reviewCancelBtn").hidden=true;}
 }
-$("reviewBtn").onclick=runReview;
+$("reviewBtn").onclick=async()=>{showAnalysisPopup("게임 리뷰 분석","<p>게임 리뷰를 준비하고 있어요…</p>");await runReview();showAnalysisPopup("게임 리뷰 분석","<p>"+esc($("reviewMsg").textContent||"")+"</p>"+($("reviewOut").innerHTML||""));};
 $("reviewCancelBtn").onclick=()=>{coachCancelFlag=true;if(cheatWorker)cheatWorker.postMessage("stop");};
 
 // ---- 프리미엄 괴물 팩 ----

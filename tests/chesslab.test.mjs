@@ -128,3 +128,11 @@ test('legal, refund, card wording, oauth structure', () => {
   assert.ok(worker.includes('/api/auth/oauth/providers'));
   assert.ok(read('tools.html').includes('SNS 계정으로'));
 });
+
+test('analysis buttons open a popup', () => {
+  const tools = read('tools.html');
+  assert.ok(tools.includes('id="analysisModal"'));
+  assert.ok(tools.includes('showAnalysisPopup("분석 보드 분석"'));
+  assert.ok(tools.includes('showAnalysisPopup("AI 코치 분석"'));
+  assert.ok(tools.includes('showAnalysisPopup("게임 리뷰 분석"'));
+});
