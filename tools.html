@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 
 <title>고수 클럽 — 분석·학습·훈련</title>
-<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 고수클럽 가입하면 전부 무료입니다.">
+<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 기본 기능은 무료이고, 프리미엄은 선택입니다.">
 <style>
 :root{--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px;--sq-light:#eaeed2;--sq-dark:#739552}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
@@ -90,6 +90,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#171c18;color:var(--ink)}
 html[data-theme="dark"] .moves{background:#171c18}
 html[data-theme="dark"] .tree-row{background:var(--surface)}
+.premium-price{font-size:34px;font-weight:900;line-height:1.1}.premium-badge{background:#1f5c39;color:#fff}.premium-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}.premium-list{margin:10px 0 0;padding-left:20px}.premium-list li{margin:6px 0}button.btn[disabled]{cursor:not-allowed;opacity:.65}
 .coach-box{background:var(--tint);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
 .coach-box h3{margin:0 0 6px;font-size:17px}.coach-box p{margin:0}
 .bot-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
@@ -100,16 +101,16 @@ button.btn:disabled{opacity:.55;cursor:wait}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head><body>
-<div class="free-banner">고수클럽 가입하면 전부 무료예요. <a href="https://www.chess.com/club/gosu-keulreob/join">고수 클럽 가입하기</a></div>
+<div class="free-banner">기본 기능은 무료예요. 프리미엄은 선택이에요. <a href="https://www.chess.com/club/gosu-keulreob/join">고수 클럽 가입하기</a></div>
 <header><div class="wrap nav">
 <a class="logo" href="index.html">♞ 고수 <span>클럽</span></a>
 <nav class="nav-links">
-<a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="#settings">설정</a><a href="#account">회원</a><button class="tab" id="themeToggle" type="button" style="padding:7px 13px">다크 모드</button>
+<a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="#premium">프리미엄</a><a href="#settings">설정</a><a href="#account">회원</a><button class="tab" id="themeToggle" type="button" style="padding:7px 13px">다크 모드</button>
 <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
 </nav></div></header>
 <main class="wrap">
 <h1>분석 · 학습 · 훈련</h1>
-<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 고수클럽 가입하면 전부 무료입니다.</p>
+<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 기본 기능은 무료이고, 프리미엄은 선택입니다.</p>
 
 <div class="tabs" role="tablist">
 <button class="tab on" data-tab="analysis">분석 보드</button>
@@ -118,6 +119,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <button class="tab" data-tab="train">훈련</button>
 <button class="tab" data-tab="prep">상대 준비</button>
 <button class="tab" data-tab="tools">도구</button>
+<button class="tab" data-tab="premium">프리미엄</button>
 <button class="tab" data-tab="account">회원</button>
 <button class="tab" data-tab="settings">설정</button>
 </div>
@@ -311,7 +313,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="mini"><h3>대회 준비 체크리스트</h3><div id="checkList"></div></div>
 <div class="mini"><h3>훈련 루틴</h3><div id="routineList"></div></div>
 <div class="mini"><h3>자주 묻는 질문</h3>
-<details><summary>전부 무료인가요?</summary><p class="small">네. 고수클럽 가입하면 전부 무료예요. 유료 등급이나 재화는 없습니다.</p></details>
+<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 프리미엄은 월 9,900원 선택형 고급 기능이며, 아직 결제 준비 중이라 실제 결제는 되지 않습니다.</p></details>
 <details><summary>매칭은 어디서 하나요?</summary><p class="small">상단 매칭 시스템 버튼을 눌러 주세요.</p></details>
 <details><summary>기록은 어디에 저장되나요?</summary><p class="small">퍼즐 기록, 연구, 진도는 이 브라우저에 저장됩니다. 계정 정보는 매칭 서버에 안전하게 저장됩니다.</p></details>
 </div>
@@ -328,12 +330,25 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <p class="small">기물: cburnett 세트 (GPLv2+, Colin M.L. Burnett) · 엔진: Stockfish 19 lite (GPLv3)</p>
 </div></section>
 
+<section class="panel" id="panel-premium"><div class="card">
+<h2>프리미엄 멤버십</h2>
+<p class="muted">기존 기본 기능은 그대로 무료예요. 프리미엄은 새로 붙는 고급 기능을 원하는 사람만 선택하는 월 구독 구조입니다.</p>
+<div class="premium-grid">
+<div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드와 봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
+<div class="mini"><h3>프리미엄 <span class="badge premium-badge">선택</span></h3><div class="premium-price">월 9,900원</div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
+</div>
+<div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
+<div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
+<p class="small">아직 실제 결제는 되지 않습니다. 보호자 명의 결제 계정이 연결되기 전에는 돈이 빠져나가지 않으며, 결제 버튼도 비활성화돼 있어요.</p>
+<div id="premiumOwnerArea"></div>
+</div></section>
+
 <section class="panel" id="panel-account"><div class="card">
-<h2>회원</h2><p class="muted">고수클럽 가입하면 전부 무료예요. 사이트 계정을 만들면 닉네임과 인증 배지가 표시됩니다.</p>
+<h2>회원</h2><p class="muted">기본 기능은 무료이고 프리미엄은 선택이에요. 사이트 계정을 만들면 닉네임, 인증 배지와 프리미엄 상태가 표시됩니다.</p>
 <div id="authArea"></div>
 </div></section>
 </main>
-<footer>고수 클럽 · <a href="index.html">홈으로</a> · 고수클럽 가입하면 전부 무료</footer>
+<footer>고수 클럽 · <a href="index.html">홈으로</a> · 기본 기능 무료 · 프리미엄 선택</footer>
 <script src="chess.min.js"></script><!-- chess.js 0.10.3 (BSD-2-Clause) -->
 <script>
 "use strict";
@@ -2072,7 +2087,17 @@ let authToken=localStorage.getItem("gosu-token")||"", authMe=null, authVerifyCod
 async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"content-type":"application/json",...(authToken?{authorization:"Bearer "+authToken}:{})}});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청에 실패했어요.");return d;}
 async function refreshAuth(){try{const d=await api("/api/auth/me");authMe=d.account;authVerifyCode=d.verifyCode;lichessCode=d.lichessCode;}catch(e){authMe=null;}renderAuth();}
+const premiumLoginBtn=$("premiumLoginBtn");if(premiumLoginBtn)premiumLoginBtn.onclick=()=>{const t=document.querySelector('.tab[data-tab="account"]');if(t)t.click();};
+function premiumExpiryText(){return authMe&&authMe.premiumUntil?new Date(authMe.premiumUntil).toLocaleDateString("ko-KR"):"";}
+function renderPremium(){
+ const st=$("premiumStatus"),owner=$("premiumOwnerArea");if(!st)return;
+ if(!authMe){st.innerHTML="로그인하면 내 프리미엄 상태를 확인할 수 있어요. 기본 기능은 로그인 없이도 무료로 쓸 수 있어요.";if(owner)owner.innerHTML="";return;}
+ st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. 만료일: <b>'+esc(premiumExpiryText())+'</b>':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 프리미엄은 선택이며 아직 결제 준비 중입니다.';
+ if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>운영자 테스트</h3><p class="small">운영자 계정만 테스트용 프리미엄을 켜거나 끌 수 있어요. 일반 사용자는 스스로 켤 수 없습니다.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
+  const b=$("premiumTestBtn");if(b)b.onclick=async()=>{try{await api("/api/auth/premium/test-toggle",{method:"POST",body:"{}"});await refreshAuth();}catch(e){const m=$("premiumMsg");if(m)m.textContent=e.message;}};}
+}
 function renderAuth(){
+ renderPremium();
  const el=$("authArea");
  if(!authMe){el.innerHTML=
   '<div class="row"><div><h3>회원가입</h3><label>닉네임</label><input id="regNick"><label>체스닷컴 아이디</label><input id="regId"><label>비밀번호 (8자 이상)</label><input id="regPw" type="password"><div class="btn-row"><button class="btn" id="regBtn">가입하기</button></div></div>'+
@@ -2086,6 +2111,7 @@ function renderAuth(){
   return;}
  el.innerHTML='<div class="auth-box"><span class="who">'+esc(authMe.nickname)+'</span><span class="badge">@'+esc(authMe.chessId)+"</span>"+
   (authMe.verified?'<span class="badge">본인 인증 완료</span>':'<span class="badge">미인증</span>')+
+  (authMe.premium?'<span class="badge premium-badge">프리미엄 · '+esc(premiumExpiryText())+'까지</span>':'<span class="badge">기본 회원</span>')+
   (authMe.lichessId?'<span class="badge">리체스 '+esc(authMe.lichessId)+(authMe.lichessVerified?" 인증":"")+"</span>":"")+
   (authMe.fideId?'<span class="badge">FIDE '+esc(authMe.fideId)+" 연동</span>":"")+
   '<button class="btn ghost" id="logoutBtn">로그아웃</button></div>'+

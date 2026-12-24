@@ -1276,14 +1276,21 @@ async function ensureAuthTables(env){
     env.DB.prepare("CREATE TABLE IF NOT EXISTS login_failures (chess_id TEXT NOT NULL, ip_hash TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (chess_id, ip_hash))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS ip_bans (ip_hash TEXT PRIMARY KEY, reason TEXT, created_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS server_secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_subscriptions (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, provider TEXT, provider_subscription_id TEXT, status TEXT NOT NULL DEFAULT 'pending', price_krw INTEGER NOT NULL DEFAULT 9900, current_period_end INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_subscriptions_account ON premium_subscriptions(account_id)"),
   ]);
+  const cols=await env.DB.prepare("PRAGMA table_info(accounts)").all();
+  const names=new Set((cols.results||[]).map(c=>c.name));
+  if(!names.has("premium_until"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_until INTEGER").run();
+  if(!names.has("premium_source"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_source TEXT").run();
 }
 async function hashPassword(password, salt){
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-function publicAccount(a){return a?{id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null}:null;}
+const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,benefits:["AI 코치 심층 분석","상대 준비 상세 보고서","치팅 감지 상세 보고서","프리미엄 배지"]};
+function publicAccount(a){return a?{id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:!!(a.premium_until&&a.premium_until>now()),premiumUntil:a.premium_until||null,premiumSource:a.premium_source||null}:null;}
 async function accountFromSession(env,request){
   const h=request.headers.get("authorization")||"";
   const token=h.startsWith("Bearer ")?h.slice(7):"";
@@ -1358,7 +1365,22 @@ async function handleAuth(request,env,url,body){
   }
   const me=await accountFromSession(env,request);
   if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
+  if(path==="/api/auth/premium"&&method==="GET")return json({plan:PREMIUM_PLAN,account:publicAccount(me),paymentReady:false,message:"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다."});
   if(!me)return json({error:"로그인이 필요해요."},401);
+  if(path==="/api/auth/premium/checkout"&&method==="POST"){
+    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다.",paymentReady:false,plan:PREMIUM_PLAN},503);
+  }
+  if(path==="/api/auth/premium/test-toggle"&&method==="POST"){
+    const owner=me.chess_id==="ouverture-e"&&me.verified;
+    if(!owner)return json({error:"운영자 계정만 테스트용 프리미엄을 켤 수 있어요."},403);
+    const active=!!(me.premium_until&&me.premium_until>now());
+    const until=active?null:now()+30*24*3600*1000;
+    await env.DB.prepare("UPDATE accounts SET premium_until=?,premium_source=? WHERE id=?").bind(until,active?null:"owner-test",me.id).run();
+    await env.DB.prepare("INSERT INTO premium_subscriptions (id,account_id,provider,status,price_krw,current_period_end,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(uid(),me.id,"owner-test",active?"cancelled":"active",PREMIUM_PLAN.priceKrw,until,now(),now()).run();
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({ok:true,account:publicAccount(a),plan:PREMIUM_PLAN});
+  }
   if(path==="/api/auth/logout"&&method==="POST"){
     const token=(request.headers.get("authorization")||"").slice(7);
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha256("session:"+token)).run();
