@@ -2361,7 +2361,7 @@ html[data-theme="dark"] .badge{color:#9fd3ae}
 .pzBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(20,40,28,.18);touch-action:none;background:#739552}
 .pzSq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;padding:0;border:0}
 .pzSq.light{background:#eaeed2}.pzSq.dark{background:#739552}
-.pzSq.last{background:#f6f669}.pzSq.dark.last{background:#baca2b}.pzSq.sel{box-shadow:inset 0 0 0 100px rgba(246,246,105,.75)}.pzSq.hint{background:#7fa8c9}.pzSq.wrong{background:#e07a6a}
+.pzSq.last{background:#f6f669}.pzSq.dark.last{background:#baca2b}.pzSq.sel{box-shadow:inset 0 0 0 100px rgba(246,246,105,.75)}.pzSq.hint{background:#7fa8c9}.pzSq.wrong{background:#e07a6a}@keyframes pzShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}.pzBoard.shake{animation:pzShake .38s ease;outline:3px solid #c0453e;outline-offset:2px}.pzBoard.flash-ok{outline:3px solid #2e7d4f;outline-offset:2px}
 .pzSq .coord{position:absolute;font-size:clamp(9px,2.6vw,12px);font-weight:700;line-height:1;pointer-events:none;z-index:2}
 .pzSq .coordRank{left:3px;top:3px}.pzSq .coordFile{right:3px;bottom:3px}
 .pzSq.light .coord{color:#739552}.pzSq.dark .coord{color:#eaeed2}
@@ -2708,14 +2708,16 @@ function pzJudge(uci){
   var gen=pzGen;
   pzWrongSq=uci.slice(2,4);
   var st=pzStats();if(st.streak){st.streak=0;pzSaveStats(st)}
-  pzSetMsg("아니에요. 다시 생각해 보세요.");renderPuzzle();
-  setTimeout(function(){if(gen===pzGen){pzWrongSq=null;renderPuzzle()}},900);
+  pzSetMsg("✕ 아니에요. 다시 생각해 보세요.");renderPuzzle();
+  var bd=pzEl("pzBoard");bd.classList.remove("shake","flash-ok");void bd.offsetWidth;bd.classList.add("shake");
+  setTimeout(function(){if(gen===pzGen){pzWrongSq=null;bd.classList.remove("shake");renderPuzzle()}},1100);
   return;
  }
- pzHintSq=null;pzHintLevel=0;pzSel=null;pzState=nextState;pzLast=[uci.slice(0,2),uci.slice(2,4)];pzStep++;
+ pzWrongSq=null;pzHintSq=null;pzHintLevel=0;pzSel=null;pzState=nextState;pzLast=[uci.slice(0,2),uci.slice(2,4)];pzStep++;
  renderPuzzle();
+ var bd2=pzEl("pzBoard");bd2.classList.remove("shake","flash-ok");void bd2.offsetWidth;bd2.classList.add("flash-ok");setTimeout(function(){bd2.classList.remove("flash-ok")},1100);
  if(mates||pzStep>=pz.solution.length){pzFinish();return}
- pzSetMsg("좋아요! 상대 응수를 기다리세요.");pzBusy=true;
+ pzSetMsg("✓ 좋아요! 상대 응수를 기다리세요.");pzBusy=true;
  var gen2=pzGen;
  setTimeout(function(){
   if(gen2!==pzGen)return;

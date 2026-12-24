@@ -80,6 +80,18 @@ img{max-width:100%}
 @media(max-width:640px){.wrap{width:calc(100% - 24px)}.card{padding:16px 14px}.nav{gap:8px}.nav-links a{padding:7px 8px}}
 .chips{display:flex;gap:5px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-weight:800;font-size:13px;color:#fff}
 .chip.w{background:var(--green)}.chip.d{background:#8a958d}.chip.l{background:#b0483e}
+@keyframes boardShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.board.shake{animation:boardShake .38s ease;outline:3px solid #c0453e;outline-offset:2px}
+.board.flash-ok{outline:3px solid #2e7d4f;outline-offset:2px}
+.sq.mark-wrong{box-shadow:inset 0 0 0 100px rgba(192,69,62,.72)!important}
+.sq.mark-ok{box-shadow:inset 0 0 0 100px rgba(46,125,79,.68)!important}
+#pMsg{font-weight:700;min-height:1.6em;border-radius:8px;padding:6px 8px}
+#pMsg.msg-wrong{background:#fbf0ef;color:#9c2f29}
+#pMsg.msg-ok{background:var(--tint);color:var(--green-dark)}
+html[data-theme="dark"] #pMsg.msg-wrong{background:#3a2321;color:#ffb4ab}
+.suspectbar{height:10px;background:#e6ebe7;border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.suspectbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d4f 0%,#d9a420 55%,#c0453e 100%);background-repeat:no-repeat}
+html[data-theme="dark"] .suspectbar{background:#2c352e}
 .scorebar{height:9px;background:#e6ebe7;border-radius:999px;overflow:hidden;min-width:70px}.scorebar i{display:block;height:100%;background:var(--green)}
 .tree-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;font:inherit}
 .tree-row:hover{border-color:var(--green)}.tree-row .san{font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;min-width:64px}
@@ -217,6 +229,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <option value="endgame">엔드게임</option><option value="sacrifice">희생</option><option value="advantage">우세</option><option value="crushing">압도</option></select></div>
 <div><label>모드</label><select id="pMode"><option value="normal">일반 퍼즐</option><option value="blind">블라인드 퍼즐</option><option value="attack">퍼즐 어택 (3분)</option><option value="visual">시각화 트레이닝</option><option value="coord">좌표 훈련</option><option value="endgame">엔드게임 연습</option></select></div></div>
 <div class="btn-row"><button class="btn" id="pNext">다음 퍼즐</button><button class="btn ghost" id="pRestart">같은 과제 다시</button><button class="btn ghost" id="pHint">힌트</button><button class="btn ghost" id="pShow">정답 보기</button></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" id="pVibrate" style="width:auto"> 틀리면 진동으로 알려 주기 (선택)</label>
 <div><label>승격 기물</label><select id="pPromo"><option value="q">퀸</option><option value="r">룩</option><option value="b">비숍</option><option value="n">나이트</option></select></div>
 <p id="pInfo" class="small"></p>
 <details class="ui-fold"><summary>내 기록과 랭킹</summary><div class="fold-body"><h3>내 퍼즐 기록</h3><div id="pStats"></div>
@@ -431,7 +444,7 @@ function renderBoard(el,chess,opts={}){
   const rr=flip?7-r:r, ff=flip?7-f:f;
   const sq="abcdefgh"[ff]+(8-rr), piece=board[rr][ff];
   const b=document.createElement("button");b.type="button";
-  b.className="sq "+(((rr+ff)%2===0)?"light":"dark")+(sel===sq?" sel":"")+(last.includes(sq)?" last":"");
+  b.className="sq "+(((rr+ff)%2===0)?"light":"dark")+(sel===sq?" sel":"")+(last.includes(sq)?" last":"")+((opts.marks&&opts.marks[sq])?" mark-"+opts.marks[sq]:"");
   b.dataset.sq=sq;b.setAttribute("aria-label",sq);
   if(f===0){const c=document.createElement("span");c.className="coord rank";c.textContent=8-rr;b.appendChild(c);}
   if(r===7){const c=document.createElement("span");c.className="coord file";c.textContent="abcdefgh"[ff];b.appendChild(c);}
@@ -974,7 +987,6 @@ function coachExplainMove(fen,uci,cpWhite,mateWhite,pvSans){
  else if(move.san.includes("+"))reasons.push("체크를 걸어 상대 응수를 강제해요");
  if(move.captured){
   let text=PIECE_KO[move.captured]+"을(를) 잡아요";
-  if(VAL[move.captured]>VAL[move.piece])text+=" (더 비싼 기물과의 교환이에요)";
   reasons.push(text);
  }
  if(move.promotion)reasons.push("폰을 "+PIECE_KO[move.promotion]+"(으)로 승격해요");
@@ -1004,15 +1016,14 @@ function coachExplainMove(fen,uci,cpWhite,mateWhite,pvSans){
   const board=chess.board();
   const attacked=isSquareAttacked(board,move.to,mover==="w"?"b":"w");
   const defended=isSquareAttacked(board,move.to,mover);
-  if(attacked&&defended)reasons.push(move.to+" 칸이 공격받지만 되잡을 기물도 있어요");
-  else if(attacked)reasons.push(move.to+" 칸이 공격받는 자리라 후속 계산이 필요해요");
+  if(attacked)reasons.push(move.to+" 칸이 공격받는 자리라 후속 계산이 필요해요");
  }
  if(pvSans&&pvSans[1])reasons.push("엔진이 예상하는 상대 응수는 "+pvSans[1]+"예요");
  if(!reasons.length)reasons.push("잡기나 체크는 아니지만, 엔진 평가가 가장 높은 수예요");
  let band="";
  if(mateWhite!==null&&mateWhite!==undefined){
   const mateForMover=mover==="w"?mateWhite:-mateWhite;
-  band=mateForMover>0?"메이트가 보이는 국면이에요":"상대 메이트를 조심해야 하는 국면이에요";
+  band=mateForMover>0?"메이트가 보이는 국면이에요":mateForMover<0?"상대 메이트를 조심해야 하는 국면이에요":"메이트가 임박한 국면이에요";
  }else if(cpWhite!==null&&cpWhite!==undefined){
   const cp=mover==="w"?cpWhite:-cpWhite;
   band=cp>=300?"크게 우세한 국면이에요":cp>=120?"우세한 국면이에요":cp>=40?"조금 우세한 국면이에요":
@@ -1121,7 +1132,7 @@ function aggregateCoach(items){
   scorePct:o.games?Math.round(o.score/o.games*100):0,
   openingAvgLoss:o.openingMoves?Math.round(o.openingLoss/o.openingMoves):0}))
   .sort((a,b)=>b.games-a.games);
- const weakOpening=openingRows.filter(o=>o.games>=2)
+ const weakOpening=openingRows.filter(o=>o.games>=3)
   .sort((a,b)=>(a.scorePct-b.scorePct)||(b.openingAvgLoss-a.openingAvgLoss))[0]||null;
  return{games,scorePct:games?Math.round(score/games*100):0,
   my:{accuracy:games?Math.round(accSum/games*10)/10:0,
@@ -1759,11 +1770,22 @@ function renderPStats(){const s=pStats();
  $("pStats").innerHTML='<span class="badge">맞힌 퍼즐 '+s.solved+'</span><span class="badge">연속 '+s.streak+'</span><span class="badge">최고 연속 '+s.best+'</span><span class="badge">퍼즐 레이팅 '+s.rating+'</span>';
  $("pRank").innerHTML='<table><tr><th>순위</th><th>기록</th><th>레이팅</th></tr><tr><td>내 기록</td><td>'+s.solved+'개 해결</td><td>'+s.rating+'</td></tr></table>';
 }
+let pMarks=null,pFeedbackTimer=null;
+function pFeedback(ok,from,to){
+ const b=$("pBoard"),m=$("pMsg");
+ pMarks={};if(from)pMarks[from]=ok?"ok":"wrong";if(to)pMarks[to]=ok?"ok":"wrong";
+ b.classList.remove("shake","flash-ok");void b.offsetWidth;
+ b.classList.add(ok?"flash-ok":"shake");
+ m.className="small "+(ok?"msg-ok":"msg-wrong");
+ if(!ok){try{const v=$("pVibrate");if(v&&v.checked&&navigator.vibrate)navigator.vibrate(60);}catch(e){}}
+ clearTimeout(pFeedbackTimer);
+ pFeedbackTimer=setTimeout(()=>{pMarks=null;b.classList.remove("shake","flash-ok");m.className="small";if(pChess)renderPuzzle();},1100);
+}
 function finishPuzzle(){
  pDone=true;pBusy=false;
  if(!pRevealed){const s=pStats();s.solved++;s.tried++;s.streak++;s.best=Math.max(s.best,s.streak);
   s.rating+=Math.max(5,Math.round(((pCur.rating||1200)-s.rating)/20)+10);store.set("gosu-puzzle-stats",s);renderPStats();}
- $("pMsg").textContent="정답! 퍼즐을 풀었어요."+($("pMode").value==="attack"?" 다음 퍼즐로 넘어갑니다.":"");
+ $("pMsg").className="small msg-ok";$("pMsg").textContent="✓ 정답! 퍼즐을 풀었어요."+($("pMode").value==="attack"?" 다음 퍼즐로 넘어갑니다.":"");
  renderPuzzle();
  if($("pMode").value==="attack"&&Date.now()<attackEnd){const gen=pGen;setTimeout(()=>{if(gen===pGen)nextPuzzle();},600);}
 }
@@ -1771,8 +1793,8 @@ function renderPuzzle(){
  if(!pChess)return;
  const mode=$("pMode").value;
  renderBoard($("pBoard"),pChess,{flip:mode==="endgame"?false:!!(pCur&&pCur.flip),sel:pSel||pHintSq,hide:mode==="blind",
-  targets:pSel?pChess.moves({square:pSel,verbose:true}):[],onClick:sq=>{
-   if(mode==="coord"){if(sq===coordTarget){$("pMsg").textContent="정답! "+sq;nextCoord();}else $("pMsg").textContent="아니에요. "+coordTarget+" 칸을 눌러 보세요.";return;}
+  targets:pSel?pChess.moves({square:pSel,verbose:true}):[],marks:pMarks,onClick:sq=>{
+   if(mode==="coord"){if(sq===coordTarget){$("pMsg").textContent="✓ 정답! "+sq;pFeedback(true,sq,sq);nextCoord();}else{$("pMsg").textContent="✕ 아니에요. "+coordTarget+" 칸을 눌러 보세요.";pFeedback(false,sq,sq);}return;}
    if(pDone)return;
    if(mode==="endgame"){
     if(pSel){const m=pChess.move({from:pSel,to:sq,promotion:$("pPromo").value});
@@ -1794,7 +1816,7 @@ function renderPuzzle(){
     const played=trial.move({from:pSel,to:sq,promotion:promo||"q"});
     const mates=!!played&&trial.in_checkmate();
     if(uci===want||mates){
-     pChess.move({from:pSel,to:sq,promotion:promo||"q"});pIdx++;pSel=null;pHintSq=null;pHintLevel=0;
+     const okFrom=pSel;pChess.move({from:pSel,to:sq,promotion:promo||"q"});pIdx++;pSel=null;pHintSq=null;pHintLevel=0;pFeedback(true,okFrom,sq);
      if(mates||pIdx>=pCur.solution.length){finishPuzzle();}
      else{$("pMsg").textContent="좋아요. 상대 응수를 둡니다.";pBusy=true;const gen=pGen;
       setTimeout(()=>{if(gen!==pGen)return;const r=pCur.solution[pIdx];
@@ -1802,7 +1824,7 @@ function renderPuzzle(){
        pIdx++;pBusy=false;renderPuzzle();
        if(pIdx>=pCur.solution.length)finishPuzzle();},400);}
     }else{const s=pStats();s.streak=0;store.set("gosu-puzzle-stats",s);renderPStats();
-     $("pMsg").textContent="그 수가 아니에요. 다시 생각해 보세요.";pSel=null;}
+     const wrongFrom=pSel;$("pMsg").textContent="✕ 그 수가 아니에요. 다시 생각해 보세요.";pSel=null;pFeedback(false,wrongFrom,sq);}
     renderPuzzle();return;}
    const p=pChess.get(sq);pSel=p&&p.color===pChess.turn()?sq:null;if(pSel)pHintSq=null;renderPuzzle();
   }});
@@ -1869,6 +1891,7 @@ function restartPuzzle(){
  $("pMsg").textContent="같은 퍼즐을 처음부터 다시 풀어 보세요. "+(pChess.turn()==="w"?"백":"흑")+" 차례예요.";
  renderPuzzle();
 }
+try{$("pVibrate").checked=localStorage.getItem("gosu-puzzle-vibrate")==="1";$("pVibrate").onchange=()=>localStorage.setItem("gosu-puzzle-vibrate",$("pVibrate").checked?"1":"0");}catch(e){}
 $("pNext").onclick=()=>{if($("pMode").value==="attack"&&(!attackEnd||Date.now()>=attackEnd))attackEnd=Date.now()+180000;nextPuzzle();};
 $("pRestart").onclick=restartPuzzle;
 $("pMode").onchange=()=>{attackEnd=$("pMode").value==="attack"?Date.now()+180000:0;nextPuzzle();};
@@ -1942,7 +1965,7 @@ function renderCoachDetail(d,assumedColor,engineUsed){
   (assumedColor?'<p class="small">내 색상을 몰라 백 기준으로 분석했어요. 위에서 색상을 골라 다시 분석할 수 있어요.</p>':"")+"</div></div>"+
   '<div class="mini" style="margin-top:14px"><h3>구간별 약점</h3>'+phaseTableHtml(my)+worst+"</div>"+
   "<h3>맞춤 훈련 추천</h3>"+recButtonsHtml(coachRecommendations(d,d.openingName))+
-  '<p class="small">'+(engineUsed?"Stockfish 평가로 계산했어요.":"엔진을 불러오지 못해 브라우저 내장 평가(1수 + 잡기 탐색)로 계산한 추정이에요.")+"</p>";
+  '<p class="small">'+(engineUsed?"Stockfish 평가로 계산했어요.":"엔진을 불러오지 못해 브라우저 내장 평가(1수 + 잡기 탐색)로 계산한 추정이에요.")+(my.moves<20?" 내 수가 "+my.moves+"개뿐이라 신뢰도가 낮아요.":"")+"</p>";
 }
 function renderCoachAggregate(agg,site,user,engineUsed){
  const my=agg.my;
@@ -1958,7 +1981,7 @@ function renderCoachAggregate(agg,site,user,engineUsed){
   (openingRows?'<h3>오프닝별 성적</h3><table><tr><th>오프닝</th><th>판수</th><th>득점률</th><th>오프닝 평균 손실</th></tr>'+openingRows+"</table>":"")+"</div>"+
   "<h3>맞춤 훈련 추천</h3>"+
   recButtonsHtml(coachRecommendations(agg,agg.weakOpening?agg.weakOpening.name:""))+
-  '<p class="small">'+(site==="chesscom"?"체스닷컴":"리체스")+" 공개 대국 기준"+(engineUsed?", Stockfish 평가로 계산했어요.":", 내장 평가 추정이에요.")+"</p>";
+  '<p class="small">'+(site==="chesscom"?"체스닷컴":"리체스")+" 공개 대국 기준"+(engineUsed?", Stockfish 평가로 계산했어요.":", 내장 평가 추정이에요.")+(agg.games<10?" 표본이 "+agg.games+"판뿐이라 신뢰도가 낮아요.":"")+"</p>";
 }
 $("rResult").addEventListener("click",e=>{
  const b=e.target.closest("[data-rec-action]");if(!b)return;
@@ -2100,12 +2123,12 @@ function scorePct(a){return a.games?Math.round(a.pts/a.games*100):0;}
 function aggTable(title,rows,limit=8){
  if(!rows.length)return '<div class="mini"><h3>'+title+'</h3><p>자료가 없어요.</p></div>';
  return '<div class="mini"><h3>'+title+'</h3><table><tr><th>구분</th><th>판수</th><th>승-무-패</th><th>득점률</th><th></th></tr>'+
- rows.slice(0,limit).map(a=>'<tr><td>'+esc(a.key)+'</td><td>'+a.games+'</td><td>'+a.w+'-'+a.d+'-'+a.l+'</td><td><b>'+scorePct(a)+'%</b></td><td><div class="scorebar"><i style="width:'+scorePct(a)+'%"></i></div></td></tr>').join("")+"</table></div>";}
+ rows.slice(0,limit).map(a=>'<tr><td>'+esc(a.key)+(a.games<5?' <span class="small">(표본 적음)</span>':'')+'</td><td>'+a.games+'</td><td>'+a.w+'-'+a.d+'-'+a.l+'</td><td><b>'+scorePct(a)+'%</b></td><td><div class="scorebar"><i style="width:'+scorePct(a)+'%"></i></div></td></tr>').join("")+"</table></div>";}
 function pgnHeader(pgn,name){const m=new RegExp('\\['+name+' "([^"]*)"\\]').exec(pgn||"");return m?m[1]:"";}
 function pgnMoves(pgn){const c=new Chess();if(pgn&&c.load_pgn(pgn))return c.history();
  return (pgn||"").replace(/\[[^\]]*\]/g," ").replace(/\{[^}]*\}/g," ").split(/\s+/)
   .filter(t=>t&&!/^\d+\.+$/.test(t)&&!/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)).map(t=>t.replace(/^\d+\.+/, ""));}
-function chessOpening(g){const o=pgnHeader(g.pgn,"Opening");if(o)return o;
+function chessOpening(g){const o=pgnHeader(g.pgn,"Opening");if(o)return o.split(":")[0].trim();
  const url=pgnHeader(g.pgn,"ECOUrl");const slug=url.split("/openings/")[1];
  if(slug)return decodeURIComponent(slug).replace(/-/g," ").replace(/\s+\d.*$/,"");
  return pgnHeader(g.pgn,"ECO")||"알 수 없음";}
@@ -2124,7 +2147,7 @@ function normLichessGame(g,user){
  const me=color==="w"?wp:bp,opp=color==="w"?bp:wp;
  const score=!g.winner?0.5:((g.winner==="white")===(color==="w")?1:0);
  return{color,opp:(opp.user&&opp.user.name)||"익명",oppRating:opp.rating,myRating:me.rating,score,
-  opening:(g.opening&&g.opening.name)||"알 수 없음",eco:(g.opening&&g.opening.eco)||"",
+  opening:((g.opening&&g.opening.name)||"알 수 없음").split(":")[0].trim(),eco:(g.opening&&g.opening.eco)||"",
   tc:g.speed||"기타",date:g.createdAt||0,pgn:g.pgn||"",moves:pgnMoves(g.pgn)};}
 async function fetchScoutGames(site,user,count){
  const key=site+":"+user+":"+count,cached=scoutCache.get(key);
@@ -2138,7 +2161,7 @@ async function fetchScoutGames(site,user,count){
   for(const url of archives.slice(-4).reverse()){
    if(games.length>=count)break;
    const d=await(await fetch(url)).json();
-   games=games.concat((d.games||[]).filter(g=>g.rules==="chess"&&g.pgn));
+   games=games.concat((d.games||[]).filter(g=>g.rules==="chess"&&g.pgn&&(g.white.username.toLowerCase()===user||g.black.username.toLowerCase()===user)));
   }
   games=games.sort((a,b)=>b.end_time-a.end_time).slice(0,count).map(g=>normChessGame(g,user));
  }else{
@@ -2150,7 +2173,7 @@ async function fetchScoutGames(site,user,count){
   if(!r.ok)throw new Error("대국을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   const text=await r.text();
   games=text.split("\n").filter(Boolean).map(l=>JSON.parse(l))
-   .filter(g=>(!g.variant||g.variant==="standard")&&g.pgn)
+   .filter(g=>(!g.variant||g.variant==="standard")&&g.pgn&&!["aborted","noStart","unknownFinish"].includes(g.status))
    .map(g=>normLichessGame(g,user));
  }
  scoutCache.set(key,{at:Date.now(),games});
@@ -2186,7 +2209,7 @@ function renderScout(){
   if(g.score===1)w++;else if(g.score===0.5)d++;else l++;
  });
  const openW=aggRows(byColor.w),openB=aggRows(byColor.b);
- const weak=[...openW,...openB].filter(a=>a.games>=3).sort((x,y)=>(x.pts/x.games)-(y.pts/y.games))[0];
+ const weak=[...openW,...openB].filter(a=>a.games>=5).sort((x,y)=>(x.pts/x.games)-(y.pts/y.games))[0];
  const form=games.slice(0,10).map(g=>g.score===1?'<span class="chip w">승</span>':g.score===0.5?'<span class="chip d">무</span>':'<span class="chip l">패</span>').join("");
  const prep=[];
  if(openW[0])prep.push("상대가 백이면 주로 <b>"+esc(openW[0].key)+"</b> ("+openW[0].games+"판, 득점률 "+scorePct(openW[0])+"%)를 둡니다. 흑으로 그 오프닝 응수를 준비하세요.");
@@ -2197,6 +2220,7 @@ function renderScout(){
  $("scoutOut").innerHTML=
  '<div class="grid"><div class="mini"><h3>'+esc(user)+' 요약</h3><p>'+(site==="chesscom"?"체스닷컴":"리체스")+" 공개 대국 "+games.length+"판<br>"+
  w+"승 "+d+"무 "+l+"패 · 득점률 "+Math.round((w+d*0.5)/games.length*100)+"%</p>"+
+  (games.length<20?'<p class="small">표본이 '+games.length+'판뿐이라 신뢰도가 낮아요. 오프닝별 성적은 참고만 하세요.</p>':"")+
  '<p class="small">최근 10판 폼 (최신순)</p><div class="chips">'+form+"</div></div>"+
  '<div class="mini"><h3>상대 준비 요약</h3>'+(prep.length?"<ul>"+prep.map(p=>"<li>"+p+"</li>").join("")+"</ul>":'<p>준비 요약을 만들 자료가 부족해요.</p>')+"</div></div>"+
  '<div class="grid" style="margin-top:14px">'+
@@ -2929,7 +2953,7 @@ async function runCheatAnalysis(){
  $("cheatMsg").textContent="분석 완료: "+n+"수 (오프닝 8수와 강제수 제외)";
  $("cheatOut").innerHTML=
   '<div class="grid">'+
-  '<div class="mini"><h3>종합 이상 점수</h3><p style="font-size:34px;font-weight:800;color:var(--green-dark)">'+score+'<span style="font-size:16px"> / 100</span></p><p>'+level+'<br>신뢰도: '+confidence+'</p></div>'+
+  '<div class="mini"><h3>종합 이상 점수</h3><p style="font-size:34px;font-weight:800;color:'+(score<35?"#2e7d4f":score<55?"#8a6d1a":score<75?"#c08a2d":"#c0453e")+'">'+score+'<span style="font-size:16px"> / 100</span></p><div class="suspectbar"><i style="width:'+Math.max(score,1)+'%;background-size:'+(10000/Math.max(score,1)).toFixed(1)+'% 100%"></i></div><p>'+level+'<br>신뢰도: '+confidence+'</p></div>'+
   '<div class="mini"><h3>엔진 일치율</h3><p style="font-size:26px;font-weight:800">'+matchPct.toFixed(0)+'%</p><p>레이팅 '+rating+' · '+tc+' 기대치 약 '+expMatch.toFixed(0)+'%</p></div>'+
   '<div class="mini"><h3>평균 센티폰 손실</h3><p style="font-size:26px;font-weight:800">'+acpl.toFixed(0)+'</p><p>기대치 약 '+expCpl.toFixed(0)+' · 블런더율 '+blunderPct.toFixed(0)+'%</p></div>'+
   '</div><p class="small note">'+esc(clockNote)+'<br>이 점수는 통계적 이상 신호일 뿐 증거가 아니에요. 강한 선수의 좋은 날, 짧은 대국, 암기한 라인에서도 높게 나올 수 있습니다. 여러 판에서 반복되는지 보고, 의심되면 플랫폼에 신고해 공식 조사를 맡기세요.</p>';
