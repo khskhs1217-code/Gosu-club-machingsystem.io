@@ -169,7 +169,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <option value="2200">2200 · 마스터급</option><option value="2400">2400 · 고수</option></select></div>
 <div><label>봇 스타일</label><select id="botStyle">
 <option value="balanced" selected>균형형</option><option value="aggressive">공격형</option>
-<option value="defensive">수비형</option></select></div>
+<option value="defensive">수비형</option><option value="romantic">낭만형</option>
+<option value="fortress">철벽형</option></select></div>
 <div><label>내 색상</label><select id="botColor">
 <option value="w">백</option><option value="b">흑</option><option value="random">무작위</option></select></div>
 </div>
@@ -570,7 +571,9 @@ function botProfile(rating){
 const BOT_STYLES={
  balanced:{label:"균형형",desc:"중앙과 전개를 고르게 챙겨요."},
  aggressive:{label:"공격형",desc:"체크·잡기·폰 전진을 선호해요."},
- defensive:{label:"수비형",desc:"캐슬링과 단단한 구조를 선호해요."}
+ defensive:{label:"수비형",desc:"캐슬링과 단단한 구조를 선호해요."},
+ romantic:{label:"낭만형",desc:"미하일 탈처럼 보상 있는 기물 희생과 킹 공격, 복잡한 국면을 노려요."},
+ fortress:{label:"철벽형",desc:"블루바움 스타일을 반영해 약점을 미리 막고, 교환으로 단순화하며 단단하게 둬요. 실제 기계학습이 아닌 스타일 반영이에요."}
 };
 // style 태그는 북 선택 가중치에만 쓰입니다. 모든 라인은 합법 수순인지 테스트합니다.
 const OPENING_BOOK=[
@@ -599,7 +602,13 @@ const OPENING_BOOK=[
  {s:"balanced",m:["c4","e5","Nc3","Nf6","g3","d5","cxd5","Nxd5","Bg2","Nb6","Nf3","Nc6"]},
  {s:"defensive",m:["c4","c5","Nc3","Nc6","g3","g6","Bg2","Bg7","Nf3","Nf6","O-O","O-O"]},
  {s:"balanced",m:["Nf3","d5","g3","Nf6","Bg2","e6","O-O","Be7","c4","O-O"]},
- {s:"balanced",m:["Nf3","c5","c4","Nc6","Nc3","Nf6","g3","d5","cxd5","Nxd5","Bg2","Nc7"]}
+ {s:"balanced",m:["Nf3","c5","c4","Nc6","Nc3","Nf6","g3","d5","cxd5","Nxd5","Bg2","Nc7"]},
+ {s:"romantic",m:["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Bg5","e6","f4","Qb6"]},
+ {s:"romantic",m:["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","f4","O-O","Nf3","c5","d5","e6"]},
+ {s:"romantic",m:["e4","e5","Nf3","Nc6","Bc4","Nf6","d4","exd4","O-O","Nxe4","Re1","d5"]},
+ {s:"fortress",m:["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7","Re1","b5","Bb3","O-O","c3","d6"]},
+ {s:"fortress",m:["d4","d5","c4","e6","Nc3","Nf6","Nf3","Be7","Bf4","O-O","e3","b6"]},
+ {s:"fortress",m:["e4","c6","d4","d5","e5","Bf5","Nf3","e6","Be2","Nd7","O-O","Ne7"]}
 ];
 const normSan=s=>String(s).replace(/[+#]$/,"");
 function bookCandidates(historySans,style){
@@ -610,7 +619,10 @@ function bookCandidates(historySans,style){
   for(let i=0;i<hist.length;i++)if(normSan(line.m[i])!==hist[i]){ok=false;break;}
   if(!ok)continue;
   const san=line.m[hist.length];
-  const w=style==="balanced"?1:(line.s===style?3:line.s==="balanced"?1.4:0.55);
+  const affinity={romantic:{romantic:5,aggressive:4,balanced:1.2,defensive:0.35,fortress:0.2},
+   fortress:{fortress:5,defensive:4,balanced:1.3,aggressive:0.35,romantic:0.2}};
+  const w=affinity[style]?(affinity[style][line.s]||0.5)
+   :style==="balanced"?1:(line.s===style?3:line.s==="balanced"?1.4:0.55);
   out.set(san,(out.get(san)||0)+w);
  }
  return[...out.entries()].map(([san,weight])=>({san,weight}));
@@ -629,6 +641,62 @@ function maybeBookMove(chess,rating,style,rng){
  return pool[pool.length-1].move;
 }
 function sqRC(sq){return[8-(+sq[1]),"abcdefgh".indexOf(sq[0])];}
+
+function rcSq(r,f){return "abcdefgh"[f]+(8-r);}
+function kingRC(board,color){
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const pc=board[r][f];
+  if(pc&&pc.type==="k"&&pc.color===color)return[r,f];}
+ return null;
+}
+function attackedSet(board,by){
+ const set=new Set();
+ const add=(r,f)=>{if(r>=0&&r<8&&f>=0&&f<8)set.add(rcSq(r,f));};
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const pc=board[r][f];
+  if(!pc||pc.color!==by)continue;
+  if(pc.type==="p"){const dr=by==="w"?-1:1;add(r+dr,f-1);add(r+dr,f+1);}
+  else if(pc.type==="n"){for(const[dr,df]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,f+df);}
+  else if(pc.type==="k"){for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++)if(dr||df)add(r+dr,f+df);}
+  else{const dirs=pc.type==="b"?[[-1,-1],[-1,1],[1,-1],[1,1]]
+    :pc.type==="r"?[[-1,0],[1,0],[0,-1],[0,1]]
+    :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+   for(const[dr,df]of dirs){let rr=r+dr,ff=f+df;
+    while(rr>=0&&rr<8&&ff>=0&&ff<8){set.add(rcSq(rr,ff));
+     if(board[rr][ff])break;rr+=dr;ff+=df;}}}}
+ return set;
+}
+function zoneAttackCount(board,king,by,set){
+ if(!king)return 0;let n=0;
+ for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++){
+  const r=king[0]+dr,f=king[1]+df;
+  if(r<0||r>7||f<0||f>7)continue;
+  if(set?set.has(rcSq(r,f)):isSquareAttacked(board,rcSq(r,f),by))n++;}
+ return n;
+}
+function shelterCount(board,color){
+ const king=kingRC(board,color);if(!king)return 0;let n=0;
+ for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++){
+  const r=king[0]+dr,f=king[1]+df;
+  if(r<0||r>7||f<0||f>7)continue;
+  const pc=board[r][f];if(pc&&pc.type==="p"&&pc.color===color)n++;}
+ return n;
+}
+function hangingValue(board,color,enemySet,ownSet){
+ let total=0;
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const pc=board[r][f];
+  if(!pc||pc.color!==color||pc.type==="k")continue;
+  const sq=rcSq(r,f);
+  if(enemySet.has(sq)&&!ownSet.has(sq))total+=Math.min(VAL[pc.type],500);}
+ return total;
+}
+function pawnWeakness(board,color){
+ const files=[0,0,0,0,0,0,0,0];
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const pc=board[r][f];
+  if(pc&&pc.type==="p"&&pc.color===color)files[f]++;}
+ let n=0;
+ for(let f=0;f<8;f++){if(files[f]>1)n+=files[f]-1;
+  if(files[f]&&!(f>0&&files[f-1])&&!(f<7&&files[f+1]))n++;}
+ return n;
+}
 function styleBonus(chess,move,style){
  let bonus=0;
  const board=chess.board();
@@ -658,6 +726,83 @@ function styleBonus(chess,move,style){
   if(relRank<=(move.color==="w"?8-fromR:fromR+1)&&move.piece!=="p")bonus+=8; // 후퇴/재배치
   if(move.piece==="k"&&!castle)bonus-=12;
   if(move.piece==="p"&&relRank>=6)bonus-=10; // 과한 폰 전진 자제
+ }else if(style==="romantic"||style==="fortress"){
+  const enemy=move.color==="w"?"b":"w";
+  const enemyKingBefore=kingRC(board,enemy),ownKingBefore=kingRC(board,move.color);
+  const ownAttBefore=attackedSet(board,move.color),enemyAttBefore=attackedSet(board,enemy);
+  const attackersBefore=zoneAttackCount(board,enemyKingBefore,move.color,ownAttBefore);
+  const threatsBefore=zoneAttackCount(board,ownKingBefore,enemy,enemyAttBefore);
+  const shelterOppBefore=shelterCount(board,enemy),shelterOwnBefore=shelterCount(board,move.color);
+  const hangingBefore=hangingValue(board,move.color,enemyAttBefore,ownAttBefore);
+  const weaknessBefore=pawnWeakness(board,move.color);
+  const fromAttacked=enemyAttBefore.has(move.from);
+  const played=chess.move(move);
+  let after=board,oppMoves=[],drawish=false,queensAfter=0,matAfter=0;
+  if(played){after=chess.board();oppMoves=chess.moves({verbose:true});
+   drawish=chess.in_draw()||chess.in_threefold_repetition();
+   for(let r=0;r<8;r++)for(let f=0;f<8;f++){const pc=after[r][f];if(!pc)continue;
+    if(pc.type==="q")queensAfter++;
+    matAfter+=pc.color===move.color?VAL[pc.type]:-VAL[pc.type];}
+   chess.undo();}
+  const ownAttAfter=attackedSet(after,move.color),enemyAttAfter=attackedSet(after,enemy);
+  const attackersAfter=zoneAttackCount(after,kingRC(after,enemy),move.color,ownAttAfter);
+  const threatsAfter=zoneAttackCount(after,kingRC(after,move.color),enemy,enemyAttAfter);
+  const shelterOppAfter=shelterCount(after,enemy),shelterOwnAfter=shelterCount(after,move.color);
+  const hangingAfter=hangingValue(after,move.color,enemyAttAfter,ownAttAfter);
+  const weaknessAfter=pawnWeakness(after,move.color);
+  const destAttacked=enemyAttAfter.has(move.to);
+  const destDefended=ownAttAfter.has(move.to);
+  const movedValue=move.promotion?VAL[move.promotion]:VAL[move.piece];
+  const sacValue=destAttacked?movedValue-(move.captured?VAL[move.captured]:0):0;
+  const check=move.san.includes("+")||move.san.includes("#");
+  const endgame=queensAfter===0||ownMat+oppMat<=2600;
+  if(style==="romantic"){
+   // 미하일 탈식: 보상 있는 희생, 킹 공격, 복잡한 국면 선호
+   if(move.san.includes("#"))bonus+=220;
+   else if(check)bonus+=55;
+   if(move.captured)bonus+=Math.min(42,VAL[move.captured]/14);
+   if(move.piece==="p"&&relRank>=5)bonus+=28;
+   if(enemyKing){const before=Math.abs(fromR-enemyKing[0])+Math.abs(fromF-enemyKing[1]);
+    const afterD=Math.abs(toR-enemyKing[0])+Math.abs(toF-enemyKing[1]);
+    bonus+=Math.max(-16,Math.min(42,(before-afterD)*14));}
+   bonus+=attackersAfter*15+Math.max(0,attackersAfter-attackersBefore)*24;
+   bonus+=Math.max(0,shelterOppBefore-shelterOppAfter)*20;
+   const forcing=oppMoves.filter(m=>m.captured||m.san.includes("+")).length;
+   bonus+=Math.min(34,forcing*4); // 상대 선택지가 복잡할수록 선호
+   if(central)bonus+=12;
+   if(develop)bonus+=10;
+   if(castle)bonus+=6;
+   if(sacValue>=80){
+    const compensation=(check?1:0)+(attackersAfter>=2?1:0)+(shelterOppAfter<=1?1:0)+(destDefended?1:0);
+    if(compensation>=2)bonus+=Math.min(135,42+sacValue/3);
+    else if(compensation===1)bonus+=8;
+    else bonus-=Math.min(95,sacValue/3); // 보상 없는 공짜 헌납 방지
+   }
+   const hangingUp=hangingAfter-hangingBefore;
+   if(hangingUp>0&&!check&&attackersAfter<3)bonus-=Math.min(60,hangingUp/4);
+  }else{
+   // 철벽형(블루바움 스타일 반영): 예방, 약점 회피, 교환 단순화, 엔드게임 선호
+   if(castle)bonus+=85;
+   bonus+=(shelterOwnAfter-shelterOwnBefore)*16-Math.max(0,shelterOwnBefore-shelterOwnAfter)*22;
+   bonus+=Math.max(0,threatsBefore-threatsAfter)*24-threatsAfter*6;
+   const hangingDelta=hangingBefore-hangingAfter;
+   bonus+=Math.max(-75,Math.min(75,hangingDelta/3));
+   if(fromAttacked&&move.piece!=="p")bonus+=30; // 공격받는 기물 구하기(예방)
+   if(destDefended)bonus+=12;
+   if(destAttacked&&!destDefended&&sacValue>60)bonus-=75; // 기물 헌납 금지
+   if(move.captured&&VAL[move.captured]>=VAL[move.piece]-60)
+    bonus+=ownMat>=oppMat?44:26; // 교환으로 단순화
+   if(queensAfter===0&&ownMat>=oppMat-100)bonus+=30; // 엔드게임 선호
+   if(drawish)bonus+=matAfter<=80?48:-24; // 무승부도 마다하지 않음
+   bonus-=Math.max(0,weaknessAfter-weaknessBefore)*24;
+   bonus+=Math.max(0,weaknessBefore-weaknessAfter)*10;
+   if(develop)bonus+=14;
+   if(central)bonus+=10;
+   if(check)bonus+=8;
+   if(move.piece==="k"&&!castle)bonus+=endgame?26:-40; // 엔드게임에선 킹 활성화
+   if(move.piece==="p"&&relRank>=6&&!endgame)bonus-=14;
+   if(relRank<(move.color==="w"?8-fromR:fromR+1)&&move.piece!=="p")bonus+=12; // 재배치·후퇴
+  }
  }else{
   if(central)bonus+=16;
   if(develop)bonus+=15;
@@ -666,11 +811,15 @@ function styleBonus(chess,move,style){
   if(move.san.includes("+"))bonus+=10;
  }
  if(move.promotion)bonus+=18;
+ if(style==="romantic")return Math.max(-130,Math.min(300,bonus));
+ if(style==="fortress")return Math.max(-120,Math.min(185,bonus));
  return Math.max(-70,Math.min(70,bonus));
 }
-function finalizeScored(scored,rating){
+function finalizeScored(scored,rating,style){
  const profile=botProfile(rating);
- const scale=profile.rating>=2200?0.35:profile.rating>=1800?0.6:1;
+ let scale=profile.rating>=2200?0.35:profile.rating>=1800?0.6:1;
+ if(style==="romantic")scale*=1.55;
+ else if(style==="fortress")scale*=1.3;
  scored.forEach(x=>{x.adj=x.own+x.bonus*scale;});
  const bestOwn=Math.max(...scored.map(x=>x.own));
  scored.forEach(x=>{x.loss=Math.max(0,bestOwn-x.own);});
@@ -690,9 +839,9 @@ function scoredRootMoves(chess,rating,style){
   chess.undo();
   return{move:m,own:white?sc:-sc,bonus};
  });
- return finalizeScored(scored,rating);
+ return finalizeScored(scored,rating,style);
 }
-function chooseFromScored(scored,rating,rng){
+function chooseFromScored(scored,rating,rng,style){
  rng=rng||Math.random;
  if(!scored||!scored.length)return null;
  const profile=botProfile(rating);
@@ -707,7 +856,9 @@ function chooseFromScored(scored,rating,rng){
    return pool[pool.length-1].move;
   }
  }
- let pool=scored.filter(x=>x.loss<=profile.allow);
+ let pool=scored.filter(x=>x.loss<=profile.allow||
+  (style==="romantic"&&x.bonus>=85&&x.loss<=profile.allow+240)||
+  (style==="fortress"&&x.bonus>=70&&x.loss<=profile.allow+90));
  if(pool.length<3)pool=scored.slice(0,Math.min(3,scored.length));
  const bestAdj=pool[0].adj;
  const weights=pool.map(x=>Math.exp(-(bestAdj-x.adj)/profile.temp));
@@ -718,7 +869,7 @@ function chooseFromScored(scored,rating,rng){
 function pickBotMoveMinimax(chess,rating,style,rng){
  const book=maybeBookMove(chess,rating,style,rng);
  if(book)return book;
- return chooseFromScored(scoredRootMoves(chess,rating,style),rating,rng);
+ return chooseFromScored(scoredRootMoves(chess,rating,style),rating,rng,style);
 }
 function botThinkMs(chess,rating,rng){
  rng=rng||Math.random;
@@ -1213,7 +1364,7 @@ async function botEngineScored(chess,rating,style){
    (m.promotion&&m.from+m.to+m.promotion===l.uci));
   return move?{move,own:l.own,bonus:styleBonus(chess,move,style)}:null;
  }).filter(Boolean);
- return scored.length?finalizeScored(scored,rating):null;
+ return scored.length?finalizeScored(scored,rating,style):null;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function botTurn(){
@@ -1229,7 +1380,7 @@ async function botTurn(){
    try{
     const scored=await botEngineScored(bChess,rating,style);
     if(gen!==bGen)return;
-    if(scored)move=chooseFromScored(scored,rating);
+    if(scored)move=chooseFromScored(scored,rating,null,style);
     else engineFailed=true;
    }catch(e){engineFailed=true;}
   }
@@ -1239,7 +1390,7 @@ async function botTurn(){
    const wait=thinkMs-(Date.now()-started);
    if(wait>0)await sleep(wait);
    if(gen!==bGen)return;
-   move=chooseFromScored(scoredRootMoves(bChess,rating,style),rating);
+   move=chooseFromScored(scoredRootMoves(bChess,rating,style),rating,null,style);
   }else{
    const wait=thinkMs-(Date.now()-started);
    if(wait>0)await sleep(wait);
