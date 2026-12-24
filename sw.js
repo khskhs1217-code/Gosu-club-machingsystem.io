@@ -1,20 +1,6 @@
 "use strict";
-const CACHE = "chesslab-v6";
-const ASSETS = [
-  "./",
-  "./index.html",
-  "./tools.html",
-  "./game.html",
-  "./detective.html",
-  "./links.html",
-  "./manifest.webmanifest",
-  "./icon.svg",
-  "./chess.min.js",
-  "./i18n.js",
-  "./ui.css",
-  "./ui.js",
-  "./engine/stockfish-worker.js"
-];
+const CACHE = "chesslab-v7";
+const ASSETS = ["./","./index.html","./manifest.webmanifest","./icon-192.png","./ui.css","./ui.js"];
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)

@@ -145,9 +145,27 @@ main.wrap>.lead{max-width:760px;margin-bottom:22px}
 .case-head{display:flex!important;align-items:center;gap:14px;flex-wrap:nowrap!important}
 .case-head .level{margin-left:auto;text-align:right;flex:0 0 auto}
 @media(max-width:640px){
- .nav-links>a:nth-of-type(2),.nav-links>a:nth-of-type(3),.gosu-lang-wrap{display:none!important}
+ .nav-links>a:nth-of-type(2),.nav-links>a:nth-of-type(3){display:none!important}
+ .gosu-lang-wrap select{width:72px!important;padding:7px 20px 7px 7px!important}
  .nav-links{overflow:visible}
  .feature-grid .btn-match{width:auto!important}
  .score{padding:10px 6px!important}.score .num{font-size:18px!important}.score .label{font-size:12px!important}
  .avatar{width:48px!important;height:48px!important;flex:0 0 auto}
+}
+
+/* Dark-mode contrast fixes for page-local light surfaces. */
+html[data-theme="dark"] .goals li{background:var(--tint);color:var(--muted)}
+html[data-theme="dark"] .goals li.next,html[data-theme="dark"] a.mini-card:hover{background:var(--surface)}
+html[data-theme="dark"] .moves,html[data-theme="dark"] .log,html[data-theme="dark"] details.rules,
+html[data-theme="dark"] .context,html[data-theme="dark"] .clue{background:var(--tint);color:var(--ink)}
+html[data-theme="dark"] .choice,html[data-theme="dark"] .btn.secondary{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] #pMsg.msg-wrong,html[data-theme="dark"] .result.wrong{background:#3a2422;color:#ffb4ab}
+html[data-theme="dark"] .choice.sel[data-v="cheat"]{background:#3a2422;color:#ffb4ab}
+html[data-theme="dark"] .choice.sel[data-v="unknown"]{background:#382f1d;color:#ffd88a}
+
+/* Mobile navigation: keep language visible without pushing the logo off-screen. */
+@media(max-width:640px){
+ .nav,.topnav{flex-wrap:wrap!important;row-gap:4px!important}
+ .nav-links,.topnav nav{order:2;flex:1 1 100%;margin-left:0!important;overflow-x:auto!important;max-width:100%}
+ .logo{margin-right:auto}
 }

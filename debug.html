@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f5c39">
+<link rel="icon" href="icon-192.png">
+<title>ChessLab 점검</title>
+<meta name="description" content="ChessLab 핵심 기능 점검 페이지입니다.">
+<style>
+:root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--red:#b3261e;--red-bg:#fbf0ef}
+html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--ink:#e8ede9;--muted:#a7b3aa;--green:#3f9e63;--green-dark:#7fc79a;--tint:#243028;--line:#333d35;--red:#ffb4ab;--red-bg:#3a2422}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.55}
+.wrap{width:min(920px,calc(100% - 32px));margin:0 auto;padding:36px 0 56px}
+h1{margin:0 0 8px;font-size:clamp(30px,6vw,44px);letter-spacing:-.03em}.lead{color:var(--muted);margin:0 0 22px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+button,a.btn{border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:750;cursor:pointer;background:var(--green);color:#fff;text-decoration:none}
+button.ghost,a.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-weight:750}
+.results{display:grid;gap:10px;margin-top:14px}
+.result{display:grid;grid-template-columns:86px 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.badge{align-self:start;text-align:center;border-radius:999px;padding:4px 8px;font-size:13px;font-weight:850;background:var(--tint);color:var(--green-dark)}
+.result.fail .badge{background:var(--red-bg);color:var(--red)}
+.result b{display:block}.detail{color:var(--muted);font-size:14px;word-break:break-word}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(320px,100%);aspect-ratio:1;border-radius:8px;overflow:hidden;margin-top:18px}
+.sq{display:grid;place-items:center;font-size:28px}.light{background:#eaeed2;color:#111}.dark{background:#739552;color:#111}
+@media(max-width:560px){.result{grid-template-columns:72px 1fr}}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light"}catch(e){}</script>
+</head>
+<body>
+<main class="wrap">
+<h1>ChessLab 점검</h1>
+<p class="lead">핵심 기능을 한 번에 점검합니다. 실패한 항목은 빨간색으로 표시됩니다.</p>
+<div class="bar">
+<button id="run" type="button">전체 점검 다시 실행</button>
+<button id="theme" class="ghost" type="button">다크 모드</button>
+<a class="btn ghost" href="./">홈으로</a>
+</div>
+<div class="summary" id="summary">점검을 시작합니다…</div>
+<div class="results" id="results" aria-live="polite"></div>
+<div class="board" id="board" aria-label="점검용 체스 보드"></div>
+</main>
+<script src="chess.min.js"></script>
+<script>
+const results=document.getElementById('results'),summary=document.getElementById('summary');
+let passed=0,failed=0;
+function add(name,ok,detail){
+  if(ok)passed++;else failed++;
+  const row=document.createElement('div');row.className='result'+(ok?'':' fail');
+  row.innerHTML='<span class="badge">'+(ok?'통과':'실패')+'</span><span><b></b><span class="detail"></span></span>';
+  row.querySelector('b').textContent=name;row.querySelector('.detail').textContent=detail||'';
+  results.appendChild(row);
+  summary.textContent='통과 '+passed+'개 · 실패 '+failed+'개';
+}
+async function check(name,fn){
+  try{const detail=await fn();add(name,true,detail||'정상');}
+  catch(error){add(name,false,error&&error.message?error.message:String(error));}
+}
+async function fetchText(url){
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error(url+' HTTP '+response.status);
+  return response.text();
+}
+async function fetchJson(url){
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error(url+' HTTP '+response.status);
+  return response.json();
+}
+function assert(condition,message){if(!condition)throw new Error(message);}
+async function run(){
+  passed=0;failed=0;results.innerHTML='';summary.textContent='점검 중입니다…';
+  const pages=[['홈','./'],['도구','tools.html'],['행마법 카드 체스','game.html'],['치팅 탐지','detective.html'],['링크 모음','links.html'],['매칭','matching']];
+  for(const [name,url] of pages){
+    await check(name+' 페이지',async()=>{
+      const html=await fetchText(url);
+      assert(/ChessLab/.test(html),'ChessLab 제목이 없습니다.');
+      assert(/<title>/.test(html),'제목이 없습니다.');
+      return '열리고 제목이 있습니다.';
+    });
+  }
+  await check('공유 미리보기와 검색 정보',async()=>{
+    const html=await fetchText('./');
+    for(const key of ['og:title','og:description','og:image','canonical'])assert(html.includes(key),key+'가 없습니다.');
+    await fetchText('robots.txt');await fetchText('sitemap.xml');
+    return 'OG, 대표 주소, robots, sitemap이 있습니다.';
+  });
+  await check('프리미엄 가격',async()=>{
+    const data=await fetchJson('/api/auth/premium');
+    const plan=data.plan||{};
+    assert(plan.priceKrw===4900,'월 가격이 4,900원이 아닙니다.');
+    assert(plan.annualMonthlyEquivalentKrw===3900,'연간 월 환산이 3,900원이 아닙니다.');
+    assert(plan.clubPriceKrw===2450,'클럽 가격이 2,450원이 아닙니다.');
+    assert(plan.paymentReady===false,'결제 준비 중 상태가 아닙니다.');
+    return '월 4,900원, 연간 월 환산 3,900원, 클럽 50% 할인, 결제 준비 중';
+  });
+  await check('매칭 API',async()=>{
+    const data=await fetchJson('/api/state?t='+Date.now());
+    assert(data&&typeof data==='object','상태 응답이 비었습니다.');
+    return '대기열 상태를 불러왔습니다.';
+  });
+  await check('회원 연구 API',async()=>{
+    const data=await fetchJson('/api/studies?q=&tag=');
+    assert(data&&typeof data==='object','연구 응답이 비었습니다.');
+    return '공개 연구 목록을 불러왔습니다.';
+  });
+  await check('퍼즐 API와 정답 수순',async()=>{
+    const data=await fetchJson('/api/puzzles?fresh=1&t='+Date.now());
+    const list=Array.isArray(data)?data:(data.puzzles||data.items||[]);
+    assert(list.length>0,'퍼즐이 없습니다.');
+    const puzzle=list[0];
+    assert(puzzle.fen&&Array.isArray(puzzle.solution)&&puzzle.solution.length,'퍼즐 국면이나 정답이 없습니다.');
+    const game=new Chess(puzzle.fen);
+    for(const uci of puzzle.solution){
+      const move=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});
+      assert(move,'정답 수순이 합법적이지 않습니다: '+uci);
+    }
+    return '퍼즐 '+list.length+'개, 첫 퍼즐 정답 '+puzzle.solution.length+'수 검증';
+  });
+  await check('보드와 체스 규칙',async()=>{
+    const game=new Chess();
+    assert(game.moves().length===20,'시작 합법 수가 20개가 아닙니다.');
+    assert(game.move('e4')&&game.move('e5')&&game.move('Nf3'),'기본 수순이 동작하지 않습니다.');
+    const board=document.getElementById('board');board.innerHTML='';
+    const glyphs={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+    new Chess().board().flat().forEach((piece,index)=>{
+      const sq=document.createElement('div');
+      sq.className='sq '+(((index>>3)+index)%2?'dark':'light');
+      sq.textContent=piece?glyphs[piece.type]:'';
+      sq.style.color=piece&&piece.color==='w'?'#fff':'#111';
+      board.appendChild(sq);
+    });
+    assert(board.children.length===64,'보드가 64칸이 아닙니다.');
+    return '64칸 보드와 기본 수순이 정상입니다.';
+  });
+  await check('엔진',async()=>{
+    const worker=new Worker('engine/stockfish-worker.js');
+    try{
+      const best=await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('엔진 응답이 20초 안에 오지 않았습니다.')),20000);
+        worker.onmessage=(event)=>{
+          const line=String(event.data||'');
+          if(line.startsWith('bestmove')){clearTimeout(timer);resolve(line.split(/\s+/)[1]);}
+        };
+        worker.onerror=()=>{clearTimeout(timer);reject(new Error('엔진 워커 오류'));};
+        worker.postMessage('uci');worker.postMessage('position startpos');worker.postMessage('go depth 8');
+      });
+      assert(/^[a-h][1-8][a-h][1-8]/.test(best),'최선수 형식이 이상합니다: '+best);
+      return 'Stockfish 최선수 '+best;
+    }finally{worker.terminate();}
+  });
+  await check('다크 모드',async()=>{
+    const before=document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme='dark';
+    const dark=getComputedStyle(document.body).backgroundColor;
+    document.documentElement.dataset.theme='light';
+    const light=getComputedStyle(document.body).backgroundColor;
+    document.documentElement.dataset.theme=before||'light';
+    assert(dark!==light,'다크와 라이트 배경이 같습니다.');
+    return '다크/라이트 전환이 됩니다.';
+  });
+  await check('번역 파일',async()=>{
+    const text=await fetchText('i18n.js');
+    assert(text.includes('50%'),'할인 번역이 없습니다.');
+    assert(!/Za darmo dla członków|Bure kwa wanachama/.test(text),'할인이 무료로 오역됐습니다.');
+    return '번역 파일과 할인 문구가 정상입니다.';
+  });
+  await check('모바일 가로 넘침',async()=>{
+    const overflow=document.documentElement.scrollWidth-document.documentElement.clientWidth;
+    assert(overflow<=2,'가로로 '+overflow+'px 넘칩니다.');
+    return '현재 화면 너비에서 넘침이 없습니다.';
+  });
+  summary.textContent='점검 완료 · 통과 '+passed+'개 · 실패 '+failed+'개';
+}
+document.getElementById('run').addEventListener('click',run);
+document.getElementById('theme').addEventListener('click',()=>{
+  const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem('gosu-theme',next)}catch(e){}
+});
+run();
+</script>
+</body>
+</html>

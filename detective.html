@@ -14,6 +14,17 @@
 
 <title>치팅 탐지 — ChessLab</title>
 <meta name="description" content="가상의 선수 사건 단서를 보고 치팅, 정상, 증거 부족을 판정하는 치팅 탐지.">
+<link rel="canonical" href="https://chesslab-kr.pages.dev/detective">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ChessLab">
+<meta property="og:title" content="치팅 탐지 — ChessLab">
+<meta property="og:description" content="가상의 선수 사건 단서를 보고 치팅, 정상, 증거 부족을 판정하는 치팅 탐지입니다.">
+<meta property="og:url" content="https://chesslab-kr.pages.dev/detective">
+<meta property="og:image" content="https://chesslab-kr.pages.dev/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="치팅 탐지 — ChessLab">
+<meta name="twitter:description" content="가상의 선수 사건 단서를 보고 치팅, 정상, 증거 부족을 판정하는 치팅 탐지입니다.">
+<meta name="twitter:image" content="https://chesslab-kr.pages.dev/icon-512.png">
 <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px}
 *{box-sizing:border-box}
@@ -212,7 +223,7 @@ const CONTEXTS = {
  cheat: [
  "온라인 대회에서 우승했지만, 오프라인 대회에서는 같은 레이팅대 선수들에게 연패했습니다.",
  "화면 공유 검수 요청에 응하지 않았고, 경기 중 자주 자리를 비우는 모습이 신고됐습니다.",
- "복잡한 중반局面에서도 거의 같은 속도로 수를 두는 장면이 여러 번 포착됐습니다."
+ "복잡한 중반국면에서도 거의 같은 속도로 수를 두는 장면이 여러 번 포착됐습니다."
  ],
  clean: [
  "오프라인 대회에서도 비슷한 성적을 꾸준히 내고 있는 선수입니다.",
@@ -403,6 +414,6 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
 document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
-<script src="ui.js" defer></script><script src="i18n.js"></script>
+<script src="ui.js" defer></script><script src="i18n.js" defer></script>
 </body>
 </html>

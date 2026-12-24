@@ -11,6 +11,17 @@
 
 <title>ChessLab — 분석·학습·훈련</title>
 <meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 기본 기능은 무료이고, 프리미엄은 월 4,900원, 연간 월 환산 3,900원 선택형이며 고수 클럽 회원은 50% 할인입니다.">
+<link rel="canonical" href="https://chesslab-kr.pages.dev/tools">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ChessLab">
+<meta property="og:title" content="ChessLab — 분석·학습·훈련">
+<meta property="og:description" content="분석 보드와 AI 코치, 봇 대국, 오프닝 학습, 퍼즐 훈련, 상대 준비를 한곳에서 이용하세요. 기본 기능은 무료입니다.">
+<meta property="og:url" content="https://chesslab-kr.pages.dev/tools">
+<meta property="og:image" content="https://chesslab-kr.pages.dev/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ChessLab — 분석·학습·훈련">
+<meta name="twitter:description" content="분석 보드와 AI 코치, 봇 대국, 오프닝 학습, 퍼즐 훈련, 상대 준비를 한곳에서 이용하세요. 기본 기능은 무료입니다.">
+<meta name="twitter:image" content="https://chesslab-kr.pages.dev/icon-512.png">
 <style>
 :root{--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px;--sq-light:#eaeed2;--sq-dark:#739552}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
@@ -157,7 +168,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <button class="btn" id="aEngine">다시 분석</button>
 <button class="btn ghost" id="aUndo">한 수 무르기</button>
 <button class="btn ghost" id="aFlip">보드 뒤집기</button>
-<button class="btn ghost" id="aReset">처음局面</button>
+<button class="btn ghost" id="aReset">처음국면</button>
 <button class="btn ghost" id="aClear">빈 보드</button>
 </div>
 <label>FEN 불러오기</label><div class="row"><input id="aFen" placeholder="FEN을 붙여넣으세요"><button class="btn ghost" id="aFenBtn">FEN 적용</button></div>
@@ -168,7 +179,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="moves" id="aMoves">아직 수가 없어요.</div>
 <h3>연구 저장</h3>
 <div class="row"><input id="studyName" placeholder="연구 이름"><input id="studyNote" placeholder="메모"></div>
-<div class="btn-row"><button class="btn" id="studySave">현재局面 저장</button></div>
+<div class="btn-row"><button class="btn" id="studySave">현재국면 저장</button></div>
 <div id="studyList"></div>
 <p class="small">보드 색상과 기물 스타일은 <a href="#settings">설정</a>에서 바꿀 수 있어요.</p>
 </div></div></div></section>
@@ -201,7 +212,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <p id="lessonDesc" class="muted"></p>
 <div class="progress"><i id="lessonProg" style="width:0%"></i></div>
 <div class="btn-row"><button class="btn ghost" id="lessonRestart">처음부터</button><button class="btn ghost" id="lessonHint">힌트</button></div>
-<h3>오프닝 탐색기</h3><p class="small">현재 레슨局面에서 자주 나오는 다음 수를 보여 줍니다.</p>
+<h3>오프닝 탐색기</h3><p class="small">현재 레슨국면에서 자주 나오는 다음 수를 보여 줍니다.</p>
 <div id="explorer"></div>
 </div></div>
 <details class="ui-fold" id="publicStudiesBox"><summary>회원 연구</summary><div class="fold-body">
@@ -212,7 +223,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <label>제목</label><input id="pubStudyTitle" maxlength="80" placeholder="예: 나이도프에서 내가 개발한 반격">
 <label>설명</label><textarea id="pubStudyDesc" rows="3" maxlength="1000" placeholder="어떤 아이디어인지, 어디서 써먹을 수 있는지 적어 주세요"></textarea>
 <label>오프닝 태그</label><input id="pubStudyTags" placeholder="쉼표로 구분 예: 나이도프, 시실리안, 반격">
-<label>FEN</label><input id="pubStudyFen" placeholder="핵심局面 FEN (PGN과 둘 중 하나는 필수)">
+<label>FEN</label><input id="pubStudyFen" placeholder="핵심국면 FEN (PGN과 둘 중 하나는 필수)">
 <label>PGN</label><textarea id="pubStudyPgn" rows="5" placeholder="연구 수순 PGN을 붙여넣으세요"></textarea>
 <div class="btn-row"><button class="btn" id="pubStudySave" type="button">연구 공개하기</button><button class="btn ghost" id="pubStudyCancel" type="button" hidden>수정 취소</button></div>
 <p id="pubStudyMsg" class="small"></p>
@@ -388,7 +399,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div id="monsterOppOut"></div>
 <h3>연구 클라우드 저장</h3>
 <p class="muted">프리미엄 회원은 연구를 계정에 저장해 다른 기기에서도 불러올 수 있어요.</p>
-<label>연구 제목</label><input id="studyTitle" placeholder="예: 나이도프 핵심局面">
+<label>연구 제목</label><input id="studyTitle" placeholder="예: 나이도프 핵심국면">
 <label>FEN</label><input id="studyFen" placeholder="FEN을 붙여넣으세요">
 <label>PGN 또는 메모</label><textarea id="studyPgn" rows="3" placeholder="PGN이나 메모를 넣어 주세요"></textarea>
 <div class="btn-row"><button class="btn" id="studySaveBtn" type="button">클라우드에 저장</button><button class="btn ghost" id="studyLoadBtn" type="button">내 연구 불러오기</button></div>
@@ -1088,7 +1099,7 @@ function analyzeFromEvals(pgn,myColor,evals){
   white,black,myColor:color,my:color==="w"?white:black};
 }
 function analyzePgnDetailed(pgn,myColor){
- // 내장 평가 폴백: 각局面을 1수 + 잡기 탐색으로 평가합니다.
+ // 내장 평가 폴백: 각국면을 1수 + 잡기 탐색으로 평가합니다.
  const game=new Chess();if(!pgn||!game.load_pgn(pgn))return null;
  const hist=game.history({verbose:true});if(!hist.length)return null;
  const replay=new Chess(),evals=[];
@@ -1205,7 +1216,7 @@ function renderAnalysis(){
 // Stockfish 19 lite single-threaded, stockfish.js (GPLv3). 출처는 화면과 engine/STOCKFISH-LICENSE.txt 참고.
 const SF_WASM="https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-lite-single.wasm";
 let sfWorker=null,sfReady=false,sfFen="",sfTurn="w",sfTimer=null,sfLoadTimer=null,sfSeq=0,sfBestUci=null,sfBestFen="",sfSearchFen="";
-// AI 코치 이유 설명: 무료 3회(같은局面 재열람은 차감 없음), 이후 프리미엄
+// AI 코치 이유 설명: 무료 3회(같은국면 재열람은 차감 없음), 이후 프리미엄
 const COACH_FREE_LIMIT=3,COACH_USAGE_KEY="chesslab-coach-free-explanations-v1";
 let coachLatest=null,coachAuthChecked=!localStorage.getItem("gosu-token");
 function coachUsage(){
@@ -1243,7 +1254,7 @@ function renderCoachGate(){
  const seen=coachUsage().seen.includes(coachLatest.key);
  if(seen){
   box.textContent=coachLatest.text;
-  status.textContent=remaining>0?"무료 설명 "+remaining+"번 남았어요. 같은局面 설명은 다시 봐도 차감되지 않아요.":"무료 설명을 다 썼어요. 이미 본 이局面 설명은 다시 볼 수 있고, 새 설명은 프리미엄이에요.";
+  status.textContent=remaining>0?"무료 설명 "+remaining+"번 남았어요. 같은국면 설명은 다시 봐도 차감되지 않아요.":"무료 설명을 다 썼어요. 이미 본 이국면 설명은 다시 볼 수 있고, 새 설명은 프리미엄이에요.";
   btn.disabled=true;btn.textContent="설명 표시 중";return;
  }
  if(!coachAuthChecked){
@@ -1352,12 +1363,12 @@ function sfAnalyze(force){
   $("aEvalScore").textContent=aChess.turn()==="w"?"흑 승":"백 승";
   $("aEvalBar").style.height=aChess.turn()==="w"?"0%":"100%";
   $("aEval").textContent="체크메이트예요.";$("aPv").textContent="";
-  coachLatest={terminal:"체크메이트로 끝난局面이에요."};renderCoachGate();$("aCoachPlay").disabled=true;return;
+  coachLatest={terminal:"체크메이트로 끝난국면이에요."};renderCoachGate();$("aCoachPlay").disabled=true;return;
  }
  if(aChess.in_draw()||aChess.in_stalemate()){
   $("aEvalScore").textContent="0.00";$("aEvalBar").style.height="50%";
   $("aEval").textContent=aChess.in_stalemate()?"스테일메이트예요.":"무승부예요.";$("aPv").textContent="";
-  coachLatest={terminal:aChess.in_stalemate()?"스테일메이트라 둘 수 있는 수가 없어요.":"무승부로 끝난局面이에요."};renderCoachGate();
+  coachLatest={terminal:aChess.in_stalemate()?"스테일메이트라 둘 수 있는 수가 없어요.":"무승부로 끝난국면이에요."};renderCoachGate();
   $("aCoachPlay").disabled=true;return;
  }
  if(!sfWorker){sfStart();return;}
@@ -1373,7 +1384,7 @@ function sfAnalyze(force){
 $("aEngine").onclick=()=>{sfFen="";if(!sfWorker)sfStart();else sfAnalyze(true);};
 $("aCoachExplain").onclick=()=>{revealCoachExplanation();};
 $("aCoachPlay").onclick=()=>{
- if(!sfBestUci||sfBestFen!==aChess.fen()){alert("局面이 바뀌었어요. 엔진 분석이 끝나면 다시 눌러 주세요.");return;}
+ if(!sfBestUci||sfBestFen!==aChess.fen()){alert("국면이 바뀌었어요. 엔진 분석이 끝나면 다시 눌러 주세요.");return;}
  const m=aChess.move({from:sfBestUci.slice(0,2),to:sfBestUci.slice(2,4),promotion:sfBestUci[4]||"q"});
  if(m){aSel=null;aHistory=aChess.history({verbose:true});aIdx=aHistory.length;renderAnalysis();}
 };
@@ -1878,9 +1889,9 @@ async function nextPuzzle(){
  pChess=new Chess(pCur.fen);pCur.flip=pChess.turn()==="b";pEndgame=null;
  $("pMsg").textContent=(pChess.turn()==="w"?"백":"흑")+" 차례, 최선의 수를 찾으세요.";
  renderPuzzle();
- if(mode==="visual"){$("pMsg").textContent="局面을 외우세요. 5초 뒤 기물이 사라집니다.";const gen=pGen;
+ if(mode==="visual"){$("pMsg").textContent="국면을 외우세요. 5초 뒤 기물이 사라집니다.";const gen=pGen;
   visualTimer=setTimeout(()=>{if(gen!==pGen)return;renderBoard($("pBoard"),pChess,{flip:pCur.flip,hide:true,onClick:()=>{}});
-   $("pMsg").textContent="기물을 가렸어요. 머릿속으로 계산해 보세요. 다음 퍼즐을 누르면 새局面이 나옵니다.";},5000);}
+   $("pMsg").textContent="기물을 가렸어요. 머릿속으로 계산해 보세요. 다음 퍼즐을 누르면 새국면이 나옵니다.";},5000);}
 }
 function restartPuzzle(){
  const mode=$("pMode").value;pGen++;clearTimeout(visualTimer);
@@ -2001,7 +2012,7 @@ $("rResult").addEventListener("click",e=>{
   openTab("bot");
  }
 });
-// Stockfish로 각局面을 평가해 코치 분석에 씁니다. 치팅 감지와 같은 워커를 공유해요.
+// Stockfish로 각국면을 평가해 코치 분석에 씁니다. 치팅 감지와 같은 워커를 공유해요.
 function coachEngineEvalFen(fen,depth,nodes){
  return new Promise((resolve,reject)=>{
   if(cheatPending)return reject(new Error("엔진이 다른 분석 중이에요."));
@@ -2052,7 +2063,7 @@ async function runCoachSingle(){
  let d=null,engineUsed=false;
  try{
   d=await coachAnalyze(pgn,color,{depth:11,nodes:60000,
-   onProgress:(done,total)=>{$("rResult").innerHTML='<p class="small">코치가 분석하는 중이에요… '+done+" / "+total+"局面</p>";}});
+   onProgress:(done,total)=>{$("rResult").innerHTML='<p class="small">코치가 분석하는 중이에요… '+done+" / "+total+"국면</p>";}});
   engineUsed=!!d;
  }catch(e){d=null;}
  if(!d){await sleep(20);d=analyzePgnDetailed(pgn,color);}
@@ -2189,7 +2200,7 @@ function scoutTreeHtml(){
  nodeGames.forEach(g=>{const san=g.moves[scoutTreePath.length];if(san)agg(children,san,g.score);});
  const rows=aggRows(children);
  const total={games:nodeGames.length,pts:nodeGames.reduce((s,g)=>s+g.score,0)};
- const pathLabel=scoutTreePath.length?scoutTreePath.map((m,i)=>(i%2===0?(i/2+1)+". ":"")+m).join(" "):"시작局面";
+ const pathLabel=scoutTreePath.length?scoutTreePath.map((m,i)=>(i%2===0?(i/2+1)+". ":"")+m).join(" "):"시작국면";
  return '<div class="mini"><h3>오프닝 트리</h3>'+
  '<div class="btn-row"><button class="btn '+(scoutTreeColor==="w"?"":"ghost")+'" data-tree-color="w">백일 때</button>'+
  '<button class="btn '+(scoutTreeColor==="b"?"":"ghost")+'" data-tree-color="b">흑일 때</button>'+
@@ -2721,7 +2732,7 @@ async function runReview(){
   if(!premium){$("reviewMsg").textContent="게임 리뷰는 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.";$("reviewOut").innerHTML="";return;}
   $("reviewMsg").textContent="Stockfish로 게임 리뷰를 만드는 중…";
   const detail=await coachAnalyze(pgn,color,{depth:10,nodes:30000,returnEvals:true,
-   onProgress:(done,total)=>{$("reviewMsg").textContent="게임 리뷰 분석 중… "+done+" / "+total+"局面";}});
+   onProgress:(done,total)=>{$("reviewMsg").textContent="게임 리뷰 분석 중… "+done+" / "+total+"국면";}});
   if(!detail)throw new Error("리뷰를 만들지 못했어요.");
   const rows=reviewRows(pgn,detail);
   const counts={};rows.forEach(r=>counts[r.label]=(counts[r.label]||0)+1);
@@ -2782,9 +2793,9 @@ async function runMonster(){
   '<div class="grid" style="margin-top:14px">'+
   '<div class="mini"><h3>내 블런더 맞춤 퍼즐</h3>'+(puzzles.length?puzzles.slice(0,5).map((w,i)=>'<p><b>'+(i+1)+'. vs '+esc(w.opp)+'</b> '+w.moveNo+'수 '+esc(w.san)+' (손실 '+(w.loss/100).toFixed(1)+'폰)<br><span class="small">'+esc(w.fenBefore)+'</span></p><div class="btn-row"><button class="btn ghost" data-monster-puzzle="'+i+'">분석 보드에서 풀기</button><button class="btn ghost" data-monster-answer="'+i+'">정답 보기</button></div><p class="small" id="monsterAnswer'+i+'"></p>').join(""):'<p>큰 블런더가 없어 맞춤 퍼즐을 만들지 않았어요. 좋은 신호예요.</p>')+"</div>"+
   '<div class="mini"><h3>오프닝 레퍼토리 훈련</h3><p>'+(strong?'강한 오프닝 <b>'+esc(strong.name)+'</b> '+strong.scorePct+'%는 더 깊게 파세요.':'강한 오프닝 표본이 부족해요.')+'</p><p>'+(weak?'약한 오프닝 <b>'+esc(weak.name)+'</b> '+weak.scorePct+'%는 레슨과 복기로 메우세요.':'약한 오프닝이 뚜렷하지 않아요.')+'</p>'+recButtonsHtml(recs)+'</div>'+
-  '<div class="mini"><h3>시간 관리 분석</h3>'+(timeStats.moves?'<p>평균 수당 <b>'+timeStats.avgUsed.toFixed(1)+'초</b><br>30초 미만 시간 압박 수 '+timeStats.lowTime+'회</p><p>'+(timeStats.lowTime>=5?'초반에 시간을 아끼고 핵심局面에 남기는 연습이 필요해요.':'시간 압박이 크지 않아요. 계산 깊이를 조금 더 써도 돼요.')+'</p>':'<p>시계 기록이 없어 시간 분석을 할 수 없어요.</p>')+'</div>'+
+  '<div class="mini"><h3>시간 관리 분석</h3>'+(timeStats.moves?'<p>평균 수당 <b>'+timeStats.avgUsed.toFixed(1)+'초</b><br>30초 미만 시간 압박 수 '+timeStats.lowTime+'회</p><p>'+(timeStats.lowTime>=5?'초반에 시간을 아끼고 핵심국면에 남기는 연습이 필요해요.':'시간 압박이 크지 않아요. 계산 깊이를 조금 더 써도 돼요.')+'</p>':'<p>시계 기록이 없어 시간 분석을 할 수 없어요.</p>')+'</div>'+
   '<div class="mini"><h3>레이팅 전망</h3>'+(forecast?'<p>현재 표본 레이팅 <b>'+forecast.last+'</b><br>상대 평균 '+forecast.avgOpp+', 득점률 '+forecast.scorePct+'%<br>퍼포먼스 레이팅 <b>'+forecast.perf+'</b><br>최근 추세로 30판 뒤 <b>'+forecast.forecast30+'</b> 전망</p><p class="small">추세 전망은 표본이 적으면 크게 흔들려요.</p>':'<p>레이팅 자료가 부족해요.</p>')+'</div>'+
-  '<div class="mini"><h3>대회 준비 팩</h3><ul><li>약한 오프닝 응수 1개 준비</li><li>강한 오프닝 첫 10수 점검</li><li>엔딩 기본형 2개 복습</li><li>시간 배분: 오프닝 빠르게, 핵심局面 천천히</li><li>전날 게임 리뷰로 블런더 패턴 확인</li></ul></div>'+
+  '<div class="mini"><h3>대회 준비 팩</h3><ul><li>약한 오프닝 응수 1개 준비</li><li>강한 오프닝 첫 10수 점검</li><li>엔딩 기본형 2개 복습</li><li>시간 배분: 오프닝 빠르게, 핵심국면 천천히</li><li>전날 게임 리뷰로 블런더 패턴 확인</li></ul></div>'+
   '<div class="mini"><h3>약점별 7일 훈련 계획</h3><ol>'+plan.map(x=>'<li>'+esc(x.replace(/^\d일차: /,""))+"</li>").join("")+"</ol></div></div>";
  $("monsterOut").querySelectorAll("[data-monster-puzzle]").forEach(b=>b.onclick=()=>{
   const w=puzzles[+b.dataset.monsterPuzzle];$("aFen").value=w.fenBefore;$("aFenBtn").click();openTab("analysis");
@@ -3047,5 +3058,5 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
  });
 })();
 </script>
-<script src="ui.js" defer></script><script src="i18n.js"></script>
+<script src="ui.js" defer></script><script src="i18n.js" defer></script>
 </body></html>

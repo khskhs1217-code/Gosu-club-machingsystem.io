@@ -2348,6 +2348,16 @@ async function handleApi(request, env, url) {
 const PAGE = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>체스 친선 매칭 — ChessLab</title>
+<meta name="description" content="원하는 상대 레이팅과 특수 조건을 입력하면 AI가 조건을 확인해 맞는 상대와 매칭합니다.">
+<link rel="canonical" href="https://chesslab-kr.pages.dev/matching">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ChessLab">
+<meta property="og:title" content="체스 친선 매칭 — ChessLab">
+<meta property="og:description" content="원하는 상대 레이팅과 특수 조건으로 친선 대국 상대를 찾으세요.">
+<meta property="og:url" content="https://chesslab-kr.pages.dev/matching">
+<meta property="og:image" content="https://chesslab-kr.pages.dev/icon-512.png">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="체스 친선 매칭 — ChessLab">
+<meta name="twitter:description" content="원하는 상대 레이팅과 특수 조건으로 친선 대국 상대를 찾으세요.">
+<meta name="theme-color" content="#1f5c39"><link rel="icon" href="https://chesslab-kr.pages.dev/icon-192.png">
 <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--card:#fff;--line:#dde5df;--text:#1d2621;--ink:#1d2621;--muted:#5d6a62;--accent:#2e7d4f;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--dark:#fff}
 html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--card:#20261f;--line:#333d35;--text:#e8ede9;--ink:#e8ede9;--muted:#a7b3aa;--accent:#3f9e63;--green:#3f9e63;--green-dark:#2e7d4f;--tint:#243028;--dark:#fff}
