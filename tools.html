@@ -1727,28 +1727,50 @@ $("pubStudySave").onclick=async()=>{
 setTimeout(loadPublicStudies,0);
 // ---- training ----
 let puzzles=[],pCur=null,pChess=null,pIdx=0,pSel=null,pDone=false,attackEnd=0,coordTarget=null,visualTimer=null;
+let pBusy=false,pGen=0,pHintLevel=0,pHintSq=null,pRevealed=false,pRecent=[];
 const ENDGAMES=[
  {name:"퀸 메이트 연습",goal:"win",desc:"킹과 퀸으로 체크메이트하세요.",fen:"8/8/8/8/8/3k4/8/3KQ3 w - - 0 1"},
  {name:"룩 메이트 연습",goal:"win",desc:"킹과 룩으로 체크메이트하세요. 스테일메이트를 조심하세요.",fen:"8/8/8/8/8/3k4/8/3KR3 w - - 0 1"},
  {name:"폰 승격 연습",goal:"win",desc:"폰을 승격시켜 이기세요.",fen:"8/8/4P3/8/8/3k4/8/3K4 w - - 0 1"},
  {name:"룩 대 폰 승리",goal:"win",desc:"룩으로 폰을 막고 잡은 뒤 메이트하세요.",fen:"8/8/8/8/3p4/3k4/8/3K1R2 w - - 0 1"},
  {name:"폰 엔딩 무승부 지키기",goal:"draw",desc:"이 폰 엔딩은 무승부가 목표예요. 지지 않게 지키세요.",fen:"8/8/4k3/8/3PK3/8/8/8 w - - 0 1"},
- {name:"퀸 대 폰 무승부 지키기",goal:"draw",desc:"상대 퀸을 상대로 폰을 지켜 무승부를 만드세요.",fen:"8/2P5/8/8/8/8/3k4/3K1q2 w - - 0 1"},
+ {name:"퀸 대 폰 무승부 지키기",goal:"draw",desc:"c폰을 미끼로 스테일메이트를 노려 퀸을 상대로 무승부를 만드세요.",fen:"2K5/2P5/8/8/8/4k3/8/6q1 w - - 0 1"},
 ];
 let pEndgame=null;
+function validPuzzle(p){
+ if(!p||!p.fen||!Array.isArray(p.solution)||!p.solution.length)return false;
+ const c=new Chess(p.fen);
+ for(const u of p.solution){
+  if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))return false;
+  if(!c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}))return false;
+ }
+ return true;
+}
 async function loadPuzzles(){
- try{const r=await fetch("/api/puzzles");
-  const d=await r.json();puzzles=d.puzzles||[];}catch(e){puzzles=[];}
+ try{const r=await fetch("/api/puzzles?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok)throw new Error("puzzle load "+r.status);
+  const d=await r.json();
+  const seen=new Set(puzzles.map(p=>p.id));
+  for(const p of (d.puzzles||[]))if(validPuzzle(p)&&!seen.has(p.id)){puzzles.push(p);seen.add(p.id);}
+ }catch(e){/* 기존 목록 유지 */}
 }
 function pStats(){return store.get("gosu-puzzle-stats",{solved:0,tried:0,streak:0,best:0,rating:1200});}
 function renderPStats(){const s=pStats();
  $("pStats").innerHTML='<span class="badge">맞힌 퍼즐 '+s.solved+'</span><span class="badge">연속 '+s.streak+'</span><span class="badge">최고 연속 '+s.best+'</span><span class="badge">퍼즐 레이팅 '+s.rating+'</span>';
  $("pRank").innerHTML='<table><tr><th>순위</th><th>기록</th><th>레이팅</th></tr><tr><td>내 기록</td><td>'+s.solved+'개 해결</td><td>'+s.rating+'</td></tr></table>';
 }
+function finishPuzzle(){
+ pDone=true;pBusy=false;
+ if(!pRevealed){const s=pStats();s.solved++;s.tried++;s.streak++;s.best=Math.max(s.best,s.streak);
+  s.rating+=Math.max(5,Math.round(((pCur.rating||1200)-s.rating)/20)+10);store.set("gosu-puzzle-stats",s);renderPStats();}
+ $("pMsg").textContent="정답! 퍼즐을 풀었어요."+($("pMode").value==="attack"?" 다음 퍼즐로 넘어갑니다.":"");
+ renderPuzzle();
+ if($("pMode").value==="attack"&&Date.now()<attackEnd){const gen=pGen;setTimeout(()=>{if(gen===pGen)nextPuzzle();},600);}
+}
 function renderPuzzle(){
  if(!pChess)return;
  const mode=$("pMode").value;
- renderBoard($("pBoard"),pChess,{flip:mode==="endgame"?false:!!(pCur&&pCur.flip),sel:pSel,hide:mode==="blind",
+ renderBoard($("pBoard"),pChess,{flip:mode==="endgame"?false:!!(pCur&&pCur.flip),sel:pSel||pHintSq,hide:mode==="blind",
   targets:pSel?pChess.moves({square:pSel,verbose:true}):[],onClick:sq=>{
    if(mode==="coord"){if(sq===coordTarget){$("pMsg").textContent="정답! "+sq;nextCoord();}else $("pMsg").textContent="아니에요. "+coordTarget+" 칸을 눌러 보세요.";return;}
    if(pDone)return;
@@ -1759,19 +1781,30 @@ function renderPuzzle(){
       setTimeout(()=>{if(pDone)return;const r=bestMove(pChess,3);if(r)pChess.move(r.move);renderPuzzle();checkEndgame();},300);return;}}
     const p=pChess.get(sq);pSel=p&&p.color==="w"&&pChess.turn()==="w"?sq:null;renderPuzzle();return;
    }
-   if(!pCur)return;
-   if(pSel){const uci=pSel+sq;const want=pCur.solution[pIdx];
-    if(uci===want.slice(0,4)){pChess.move({from:pSel,to:sq,promotion:want[4]||"q"});pIdx++;pSel=null;
-     if(pIdx>=pCur.solution.length){pDone=true;const s=pStats();s.solved++;s.tried++;s.streak++;s.best=Math.max(s.best,s.streak);
-      s.rating+=Math.max(5,Math.round(((pCur.rating||1200)-s.rating)/20)+10);store.set("gosu-puzzle-stats",s);renderPStats();
-      $("pMsg").textContent="정답! 퍼즐을 풀었어요."+(mode==="attack"?" 다음 퍼즐로 넘어갑니다.":"");
-      if(mode==="attack"&&Date.now()<attackEnd)setTimeout(nextPuzzle,600);
-     }else{$("pMsg").textContent="좋아요. 상대 응수를 둡니다.";
-      setTimeout(()=>{const r=pCur.solution[pIdx];pChess.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||"q"});pIdx++;renderPuzzle();},400);}
+   if(!pCur||pBusy)return;
+   if(mode==="attack"&&attackEnd&&Date.now()>=attackEnd){pDone=true;$("pMsg").textContent="퍼즐 어택 시간이 끝났어요.";renderPuzzle();return;}
+   if(pSel){
+    const piece=pChess.get(sq);
+    if(piece&&piece.color===pChess.turn()&&sq!==pSel){pSel=sq;pHintSq=null;renderPuzzle();return;}
+    const legal=pChess.moves({square:pSel,verbose:true}).filter(m=>m.to===sq);
+    if(!legal.length){$("pMsg").textContent="그 수는 둘 수 없어요. 합법적인 수를 골라 주세요.";pSel=null;renderPuzzle();return;}
+    const promo=legal.some(m=>m.promotion)?$("pPromo").value:"";
+    const uci=pSel+sq+promo;const want=pCur.solution[pIdx];
+    const trial=new Chess(pChess.fen());
+    const played=trial.move({from:pSel,to:sq,promotion:promo||"q"});
+    const mates=!!played&&trial.in_checkmate();
+    if(uci===want||mates){
+     pChess.move({from:pSel,to:sq,promotion:promo||"q"});pIdx++;pSel=null;pHintSq=null;pHintLevel=0;
+     if(mates||pIdx>=pCur.solution.length){finishPuzzle();}
+     else{$("pMsg").textContent="좋아요. 상대 응수를 둡니다.";pBusy=true;const gen=pGen;
+      setTimeout(()=>{if(gen!==pGen)return;const r=pCur.solution[pIdx];
+       if(r)pChess.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||"q"});
+       pIdx++;pBusy=false;renderPuzzle();
+       if(pIdx>=pCur.solution.length)finishPuzzle();},400);}
     }else{const s=pStats();s.streak=0;store.set("gosu-puzzle-stats",s);renderPStats();
      $("pMsg").textContent="그 수가 아니에요. 다시 생각해 보세요.";pSel=null;}
     renderPuzzle();return;}
-   const p=pChess.get(sq);pSel=p&&p.color===pChess.turn()?sq:null;renderPuzzle();
+   const p=pChess.get(sq);pSel=p&&p.color===pChess.turn()?sq:null;if(pSel)pHintSq=null;renderPuzzle();
   }});
  if(pCur)$("pInfo").innerHTML='<span class="badge">레이팅 '+(pCur.rating||"-")+'</span>'+(pCur.themes||[]).slice(0,4).map(t=>'<span class="badge">'+esc(t)+"</span>").join("");
 }
@@ -1800,28 +1833,74 @@ function startEndgame(e){
 function nextCoord(){coordTarget="abcdefgh"[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8));
  $("pMsg").textContent=coordTarget+" 칸을 눌러 보세요.";}
 async function nextPuzzle(){
- const mode=$("pMode").value;pDone=false;pSel=null;pIdx=0;
- if(mode==="coord"){pChess=new Chess();pCur=null;renderPuzzle();nextCoord();return;}
+ const mode=$("pMode").value;pGen++;clearTimeout(visualTimer);
+ pDone=false;pSel=null;pIdx=0;pBusy=false;pHintLevel=0;pHintSq=null;pRevealed=false;
+ if(mode==="coord"){pChess=new Chess();pCur=null;pEndgame=null;renderPuzzle();nextCoord();return;}
  if(mode==="endgame"){startEndgame(ENDGAMES[Math.floor(Math.random()*ENDGAMES.length)]);return;}
- if(!puzzles.length)await loadPuzzles();
+ if(mode==="attack"&&!attackEnd)attackEnd=Date.now()+180000;
+ $("pMsg").textContent="퍼즐을 불러오는 중이에요…";
+ await loadPuzzles();
  const theme=$("pTheme").value;
- let pool=theme?puzzles.filter(p=>(p.themes||[]).some(t=>t.toLowerCase().includes(theme))):puzzles;
- if(!pool.length)pool=puzzles;
- if(!pool.length){$("pMsg").textContent="퍼즐을 불러오지 못했어요. 다시 시도해 주세요.";return;}
+ let pool=theme?puzzles.filter(p=>(p.themes||[]).some(t=>t.toLowerCase().includes(theme))):puzzles.slice();
+ if(theme&&!pool.length){$("pMsg").textContent="이 테마 퍼즐을 불러오지 못했어요. 테마를 전체로 바꾸거나 다음 퍼즐을 눌러 주세요.";return;}
+ if(!pool.length){$("pMsg").textContent="퍼즐을 불러오지 못했어요. 잠시 뒤 다음 퍼즐을 눌러 주세요.";return;}
+ const fresh=pool.filter(p=>!pRecent.includes(p.id));
+ if(fresh.length)pool=fresh;
  pCur=pool[Math.floor(Math.random()*pool.length)];
- pChess=new Chess(pCur.fen);pCur.flip=pChess.turn()==="b";
+ pRecent.push(pCur.id);pRecent=pRecent.slice(-30);
+ pChess=new Chess(pCur.fen);pCur.flip=pChess.turn()==="b";pEndgame=null;
  $("pMsg").textContent=(pChess.turn()==="w"?"백":"흑")+" 차례, 최선의 수를 찾으세요.";
  renderPuzzle();
- if(mode==="visual"){clearTimeout(visualTimer);$("pMsg").textContent="局面을 외우세요. 5초 뒤 기물이 사라집니다.";
-  visualTimer=setTimeout(()=>{renderBoard($("pBoard"),pChess,{flip:pCur.flip,hide:true,onClick:()=>{}});
+ if(mode==="visual"){$("pMsg").textContent="局面을 외우세요. 5초 뒤 기물이 사라집니다.";const gen=pGen;
+  visualTimer=setTimeout(()=>{if(gen!==pGen)return;renderBoard($("pBoard"),pChess,{flip:pCur.flip,hide:true,onClick:()=>{}});
    $("pMsg").textContent="기물을 가렸어요. 머릿속으로 계산해 보세요. 다음 퍼즐을 누르면 새局面이 나옵니다.";},5000);}
 }
-$("pNext").onclick=()=>{if($("pMode").value==="attack"&&!attackEnd)attackEnd=180000+Date.now();nextPuzzle();};
-$("pRestart").onclick=()=>{if($("pMode").value==="endgame"&&pEndgame)startEndgame(pEndgame);else nextPuzzle();};
+function restartPuzzle(){
+ const mode=$("pMode").value;pGen++;clearTimeout(visualTimer);
+ pDone=false;pSel=null;pIdx=0;pBusy=false;pHintLevel=0;pHintSq=null;pRevealed=false;
+ if(mode==="endgame"&&pEndgame){startEndgame(pEndgame);return;}
+ if(mode==="coord"){nextPuzzle();return;}
+ if(!pCur){nextPuzzle();return;}
+ pChess=new Chess(pCur.fen);
+ $("pMsg").textContent="같은 퍼즐을 처음부터 다시 풀어 보세요. "+(pChess.turn()==="w"?"백":"흑")+" 차례예요.";
+ renderPuzzle();
+}
+$("pNext").onclick=()=>{if($("pMode").value==="attack"&&(!attackEnd||Date.now()>=attackEnd))attackEnd=Date.now()+180000;nextPuzzle();};
+$("pRestart").onclick=restartPuzzle;
 $("pMode").onchange=()=>{attackEnd=$("pMode").value==="attack"?Date.now()+180000:0;nextPuzzle();};
 $("pTheme").onchange=nextPuzzle;
-$("pHint").onclick=()=>{if(pCur&&pIdx<pCur.solution.length)$("pMsg").textContent="힌트: "+pCur.solution[pIdx].slice(0,2)+" 칸 기물을 보세요.";};
-$("pShow").onclick=()=>{if(pCur)$("pMsg").textContent="정답 수순: "+pCur.solution.join(" ");};
+$("pHint").onclick=()=>{
+ const mode=$("pMode").value;
+ if(mode==="endgame"&&pChess&&!pDone){const r=bestMove(pChess,3);$("pMsg").textContent=r?"힌트: "+r.move.from+" 칸 기물을 보세요.":"힌트를 찾을 수 없어요.";return;}
+ if(!pCur){$("pMsg").textContent="퍼즐을 먼저 불러올게요.";nextPuzzle();return;}
+ if(pBusy){$("pMsg").textContent="상대 응수를 기다려 주세요.";return;}
+ if(pDone||pIdx>=pCur.solution.length){$("pMsg").textContent="이미 푼 퍼즐이에요. 다음 퍼즐을 눌러 주세요.";return;}
+ pHintLevel=Math.min(3,pHintLevel+1);
+ const want=pCur.solution[pIdx];
+ pHintSq=pHintLevel===1?want.slice(0,2):want.slice(2,4);pSel=null;
+ $("pMsg").textContent=pHintLevel===1?"힌트 1/3: 표시된 기물을 움직이세요."
+  :pHintLevel===2?"힌트 2/3: 표시된 칸으로 가세요."
+  :"힌트 3/3: "+want.slice(0,2)+"에서 "+want.slice(2,4)+(want[4]?"로 승격하며":"로")+" 움직이세요.";
+ renderPuzzle();
+};
+$("pShow").onclick=()=>{
+ const mode=$("pMode").value;
+ if(mode==="endgame"){$("pMsg").textContent="엔드게임 연습은 정답 수순 대신 힌트를 이용해 보세요.";return;}
+ if(!pCur){$("pMsg").textContent="퍼즐을 먼저 불러올게요.";nextPuzzle();return;}
+ if(pBusy)return;
+ if(pDone){$("pMsg").textContent="이미 푼 퍼즐이에요. 정답 수순: "+pCur.solution.join(" ");return;}
+ pRevealed=true;pBusy=true;pSel=null;pHintSq=null;
+ const s=pStats();if(s.streak){s.streak=0;store.set("gosu-puzzle-stats",s);renderPStats();}
+ $("pMsg").textContent="정답 수순을 재생해요: "+pCur.solution.join(" ");
+ const gen=pGen;
+ const iv=setInterval(()=>{
+  if(gen!==pGen){clearInterval(iv);return;}
+  if(pIdx>=pCur.solution.length){clearInterval(iv);pBusy=false;pDone=true;renderPuzzle();
+   $("pMsg").textContent="정답을 다 봤어요. 다음 퍼즐로 넘어가 보세요.";return;}
+  const r=pCur.solution[pIdx];
+  pChess.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||"q"});pIdx++;renderPuzzle();
+ },700);
+};
 // ---- AI 코치 (대국 보고서) ----
 let coachGames=[],coachMeta=null,coachBusy=false,coachCancelFlag=false;
 function coachColorFor(detailHeaders){
