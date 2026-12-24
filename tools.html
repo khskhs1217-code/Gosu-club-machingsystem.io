@@ -337,7 +337,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <p class="muted">기존 기본 기능은 그대로 무료예요. 체스닷컴 아이디가 고수클럽에 가입돼 있으면 프리미엄이 무료로 지급되고, 클럽에서 나가면 바로 끝납니다. 비회원만 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p>
 <div class="premium-grid">
 <div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드와 봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
-<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 <span class="premium-price-value">9,900원</span></div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
+<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 <span class="premium-price-value">9,900원</span></div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>내 블런더 맞춤 퍼즐</li><li>오프닝 레퍼토리 훈련</li><li>레이팅 전망</li><li>대회 준비 팩</li><li>약점별 7일 훈련 계획</li><li>연구 클라우드 저장</li><li>프리미엄 배지</li></ul></div>
 </div>
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
 <div class="mini" style="margin-top:16px"><h3>체스닷컴 통찰</h3>
@@ -353,6 +353,22 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="row"><div><label>내 색상</label><select id="reviewColor"><option value="w">백</option><option value="b">흑</option></select></div>
 <div><label>&nbsp;</label><div class="btn-row" style="margin:0"><button class="btn" id="reviewBtn" type="button">게임 리뷰 시작</button><button class="btn ghost" id="reviewCancelBtn" type="button" hidden>취소</button></div></div></div>
 <p id="reviewMsg" class="small"></p><div id="reviewOut"></div></div>
+
+<div class="mini" style="margin-top:16px"><h3>프리미엄 괴물 팩</h3>
+<p class="muted">상세 통찰을 먼저 실행하면 내 블런더 맞춤 퍼즐, 오프닝 레퍼토리 훈련, 시간 관리 분석, 레이팅 전망, 대회 준비 팩, 약점별 7일 훈련 계획을 한 번에 만들어요.</p>
+<div class="btn-row"><button class="btn" id="monsterBtn" type="button">괴물 팩 만들기</button><button class="btn ghost" id="monsterCopyBtn" type="button">대회 준비 팩 복사</button></div>
+<p id="monsterMsg" class="small"></p><div id="monsterOut"></div>
+<h3>상대 상세 보고서</h3>
+<div class="row"><div><label>상대 체스닷컴 아이디</label><input id="monsterOpp" placeholder="상대 아이디"></div>
+<div><label>&nbsp;</label><button class="btn ghost" id="monsterOppBtn" type="button">상대 보고서 만들기</button></div></div>
+<div id="monsterOppOut"></div>
+<h3>연구 클라우드 저장</h3>
+<p class="muted">프리미엄 회원은 연구를 계정에 저장해 다른 기기에서도 불러올 수 있어요.</p>
+<label>연구 제목</label><input id="studyTitle" placeholder="예: 나이도프 핵심局面">
+<label>FEN</label><input id="studyFen" placeholder="FEN을 붙여넣으세요">
+<label>PGN 또는 메모</label><textarea id="studyPgn" rows="3" placeholder="PGN이나 메모를 넣어 주세요"></textarea>
+<div class="btn-row"><button class="btn" id="studySaveBtn" type="button">클라우드에 저장</button><button class="btn ghost" id="studyLoadBtn" type="button">내 연구 불러오기</button></div>
+<p id="studyMsg" class="small"></p><div id="studyOut"></div></div>
 
 <div class="note" style="margin-top:14px"><h3>환불 정책</h3><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
@@ -1030,7 +1046,7 @@ function analyzeFromEvals(pgn,myColor,evals){
   else if(loss>=150)bucket.mistakes++;
   else if(loss>=80)bucket.inaccuracies++;
   if(loss>=80)bucket.worst.push({moveNo,color:m.color,san:m.san,phase,loss,
-   bestSan,capture:!!m.captured,check:m.san.includes("+")});
+   bestSan,capture:!!m.captured,check:m.san.includes("+"),fenBefore});
  });
  const summarize=b=>{
   const n=b.losses.length;
@@ -2160,7 +2176,7 @@ function renderAuth(){
   const el2=$("fideRatings");if(el2&&p.id)el2.innerHTML=esc(p.name)+" "+(p.title||"")+"<br>스탠다드 <b>"+(p.standard??"-")+"</b> · 래피드 <b>"+(p.rapid??"-")+"</b> · 블리츠 <b>"+(p.blitz??"-")+"</b>";}).catch(()=>{});
 }
 // ---- 프리미엄 통찰 & 게임 리뷰 (공개 기보 자체 계산) ----
-let insightBusy=false;
+let insightBusy=false,lastInsight=null,lastMonsterText="";
 function insightGroup(games,keyFn){
  const m=new Map();
  games.forEach(g=>{const k=keyFn(g)||"기타";const a=m.get(k)||{key:k,games:0,pts:0,w:0,d:0,l:0};a.games++;a.pts+=g.score;if(g.score===1)a.w++;else if(g.score===0.5)a.d++;else a.l++;m.set(k,a);});
@@ -2302,7 +2318,8 @@ async function runInsight(detail){
    Object.entries(timeStats.byPhase).map(([k,v])=>'<tr><td>'+PHASE_KO[k]+'</td><td>'+(v.n?(v.used/v.n).toFixed(1)+'초':'-')+'</td></tr>').join("")+"</table>":'<p>PGN에 시계 기록이 없어 시간 사용을 계산할 수 없어요.</p>')+"</div></div>"+
    strengthWeaknessHtml(agg,games,details,timeStats)+
    '<p class="small">체스닷컴 공개 기보를 Stockfish 평가로 자체 계산한 결과예요. 표본이 적으면 강점·약점 판단이 흔들릴 수 있어요.</p>';
-  $("insightMsg").textContent="프리미엄 상세 통찰이 끝났어요.";
+  lastInsight={agg,games,details,timeStats,user};
+  $("insightMsg").textContent="프리미엄 상세 통찰이 끝났어요. 아래 괴물 팩도 만들 수 있어요.";
  }catch(e){$("insightMsg").textContent=e.message||"통찰을 만들지 못했어요.";}
  finally{insightBusy=false;$("insightBasicBtn").disabled=false;$("insightDetailBtn").disabled=false;$("insightCancelBtn").hidden=true;}
 }
@@ -2395,6 +2412,101 @@ async function runReview(){
 }
 $("reviewBtn").onclick=runReview;
 $("reviewCancelBtn").onclick=()=>{coachCancelFlag=true;if(cheatWorker)cheatWorker.postMessage("stop");};
+
+// ---- 프리미엄 괴물 팩 ----
+function monsterRatingForecast(games){
+ const rated=games.filter(g=>g.myRating&&g.oppRating);
+ if(rated.length<3)return null;
+ const avgOpp=rated.reduce((a,g)=>a+g.oppRating,0)/rated.length;
+ const score=rated.reduce((a,g)=>a+g.score,0)/rated.length;
+ const perf=Math.round(avgOpp+400*Math.log10(Math.max(.01,Math.min(.99,score))/(1-Math.max(.01,Math.min(.99,score)))));
+ const chrono=[...rated].sort((a,b)=>a.date-b.date);
+ const first=chrono[0].myRating,last=chrono[chrono.length-1].myRating;
+ const trendPerGame=chrono.length>1?(last-first)/(chrono.length-1):0;
+ return {avgOpp:Math.round(avgOpp),scorePct:Math.round(score*100),perf,last,forecast30:Math.round(last+trendPerGame*30),trendPerGame};
+}
+async function runMonster(){
+ if(!lastInsight){$("monsterMsg").textContent="먼저 위에서 프리미엄 상세 통찰을 실행해 주세요.";return;}
+ const premium=await ensurePremiumForFeature();
+ if(!premium){$("monsterMsg").textContent="괴물 팩은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";return;}
+ const {agg,games,details,timeStats,user}=lastInsight,my=agg.my;
+ const puzzles=[];
+ details.forEach(x=>x.detail.my.worst.filter(w=>w.loss>=150&&w.fenBefore&&w.bestSan).forEach(w=>puzzles.push({...w,opp:x.game.opp,opening:x.game.opening})));
+ puzzles.sort((a,b)=>b.loss-a.loss);
+ const forecast=monsterRatingForecast(games);
+ const weak=agg.weakOpening,strong=[...agg.openings].filter(o=>o.games>=2).sort((a,b)=>b.scorePct-a.scorePct)[0];
+ const recs=coachRecommendations(agg,weak?weak.name:"");
+ const plan=[
+  "1일차: "+(recs[0]?recs[0].title:"전술 퍼즐")+" 25분",
+  "2일차: 약한 오프닝 "+(weak?weak.name:"복습")+" 수순 점검 20분",
+  "3일차: 내 블런더 맞춤 퍼즐 다시 풀기 20분",
+  "4일차: 엔드게임 기본형 20분",
+  "5일차: 시간 관리 연습 대국 1판",
+  "6일차: 강한 오프닝 "+(strong?strong.name:"레퍼토리")+" 확장 20분",
+  "7일차: 실전 대국 후 게임 리뷰로 복기"
+ ];
+ lastMonsterText=["고수클럽 대회 준비 팩 - "+user,
+  "평균 정확도 "+my.accuracy+"%, 득점률 "+agg.scorePct+"%",
+  weak?"약한 오프닝: "+weak.name+" ("+weak.games+"판, "+weak.scorePct+"%)":"",
+  strong?"강한 오프닝: "+strong.name+" ("+strong.games+"판, "+strong.scorePct+"%)":"",
+  forecast?"레이팅 전망: 현재 "+forecast.last+", 퍼포먼스 "+forecast.perf+", 30판 뒤 추세 전망 "+forecast.forecast30:"",
+  "7일 훈련 계획:",...plan].filter(Boolean).join("\n");
+ $("monsterOut").innerHTML=
+  '<div class="grid" style="margin-top:14px">'+
+  '<div class="mini"><h3>내 블런더 맞춤 퍼즐</h3>'+(puzzles.length?puzzles.slice(0,5).map((w,i)=>'<p><b>'+(i+1)+'. vs '+esc(w.opp)+'</b> '+w.moveNo+'수 '+esc(w.san)+' (손실 '+(w.loss/100).toFixed(1)+'폰)<br><span class="small">'+esc(w.fenBefore)+'</span></p><div class="btn-row"><button class="btn ghost" data-monster-puzzle="'+i+'">분석 보드에서 풀기</button><button class="btn ghost" data-monster-answer="'+i+'">정답 보기</button></div><p class="small" id="monsterAnswer'+i+'"></p>').join(""):'<p>큰 블런더가 없어 맞춤 퍼즐을 만들지 않았어요. 좋은 신호예요.</p>')+"</div>"+
+  '<div class="mini"><h3>오프닝 레퍼토리 훈련</h3><p>'+(strong?'강한 오프닝 <b>'+esc(strong.name)+'</b> '+strong.scorePct+'%는 더 깊게 파세요.':'강한 오프닝 표본이 부족해요.')+'</p><p>'+(weak?'약한 오프닝 <b>'+esc(weak.name)+'</b> '+weak.scorePct+'%는 레슨과 복기로 메우세요.':'약한 오프닝이 뚜렷하지 않아요.')+'</p>'+recButtonsHtml(recs)+'</div>'+
+  '<div class="mini"><h3>시간 관리 분석</h3>'+(timeStats.moves?'<p>평균 수당 <b>'+timeStats.avgUsed.toFixed(1)+'초</b><br>30초 미만 시간 압박 수 '+timeStats.lowTime+'회</p><p>'+(timeStats.lowTime>=5?'초반에 시간을 아끼고 핵심局面에 남기는 연습이 필요해요.':'시간 압박이 크지 않아요. 계산 깊이를 조금 더 써도 돼요.')+'</p>':'<p>시계 기록이 없어 시간 분석을 할 수 없어요.</p>')+'</div>'+
+  '<div class="mini"><h3>레이팅 전망</h3>'+(forecast?'<p>현재 표본 레이팅 <b>'+forecast.last+'</b><br>상대 평균 '+forecast.avgOpp+', 득점률 '+forecast.scorePct+'%<br>퍼포먼스 레이팅 <b>'+forecast.perf+'</b><br>최근 추세로 30판 뒤 <b>'+forecast.forecast30+'</b> 전망</p><p class="small">추세 전망은 표본이 적으면 크게 흔들려요.</p>':'<p>레이팅 자료가 부족해요.</p>')+'</div>'+
+  '<div class="mini"><h3>대회 준비 팩</h3><ul><li>약한 오프닝 응수 1개 준비</li><li>강한 오프닝 첫 10수 점검</li><li>엔딩 기본형 2개 복습</li><li>시간 배분: 오프닝 빠르게, 핵심局面 천천히</li><li>전날 게임 리뷰로 블런더 패턴 확인</li></ul></div>'+
+  '<div class="mini"><h3>약점별 7일 훈련 계획</h3><ol>'+plan.map(x=>'<li>'+esc(x.replace(/^\d일차: /,""))+"</li>").join("")+"</ol></div></div>";
+ $("monsterOut").querySelectorAll("[data-monster-puzzle]").forEach(b=>b.onclick=()=>{
+  const w=puzzles[+b.dataset.monsterPuzzle];$("aFen").value=w.fenBefore;$("aFenBtn").click();openTab("analysis");
+ });
+ $("monsterOut").querySelectorAll("[data-monster-answer]").forEach(b=>b.onclick=()=>{
+  const w=puzzles[+b.dataset.monsterAnswer];$("monsterAnswer"+b.dataset.monsterAnswer).textContent="정답 후보: "+w.bestSan+" (실제로 둔 수 "+w.san+")";
+ });
+ $("monsterMsg").textContent="괴물 팩을 만들었어요.";
+}
+$("monsterBtn").onclick=runMonster;
+$("monsterCopyBtn").onclick=async()=>{
+ if(!lastMonsterText){$("monsterMsg").textContent="먼저 괴물 팩을 만들어 주세요.";return;}
+ await navigator.clipboard.writeText(lastMonsterText);$("monsterMsg").textContent="대회 준비 팩을 복사했어요.";
+};
+$("monsterOppBtn").onclick=async()=>{
+ const user=$("monsterOpp").value.trim().toLowerCase();
+ if(!user){$("monsterOppOut").innerHTML='<p class="small">상대 아이디를 입력해 주세요.</p>';return;}
+ const premium=await ensurePremiumForFeature();
+ if(!premium){$("monsterOppOut").innerHTML='<p class="small">상대 상세 보고서는 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.</p>';return;}
+ $("monsterOppOut").innerHTML='<p class="small">상대 공개 대국을 가져오는 중…</p>';
+ try{
+  const games=await fetchScoutGames("chesscom",user,50);
+  if(!games.length)throw new Error("공개 대국이 없어요.");
+  const openings=insightGroup(games,g=>g.opening),colors=insightGroup(games,g=>g.color==="w"?"백":"흑"),tcs=insightGroup(games,g=>g.tc);
+  const weak=[...openings].filter(o=>o.games>=3).sort((a,b)=>a.scorePct-b.scorePct)[0];
+  const form=games.slice(0,10).map(g=>g.score===1?"승":g.score===0.5?"무":"패").join(" ");
+  $("monsterOppOut").innerHTML='<div class="grid" style="margin-top:14px"><div class="mini"><h3>'+esc(user)+' 상세 보고서</h3><p>최근 '+games.length+'판 폼: '+esc(form)+'</p><p>'+(weak?'공략 후보: <b>'+esc(weak.key)+'</b> 득점률 '+weak.scorePct+'%':'공략 후보 표본이 부족해요.')+'</p></div>'+ratingTrendHtml(games)+"</div>"+
+   '<div class="grid" style="margin-top:14px">'+insightTable("오프닝별 성적",openings)+insightTable("색상별 성적",colors)+insightTable("시간 컨트롤별 성적",tcs)+"</div>";
+ }catch(e){$("monsterOppOut").innerHTML='<p class="small">'+esc(e.message)+"</p>";}
+};
+async function loadStudies(){
+ const premium=await ensurePremiumForFeature();
+ if(!premium){$("studyMsg").textContent="연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";return;}
+ try{
+  const d=await api("/api/auth/premium/studies");
+  $("studyOut").innerHTML=d.studies.length?d.studies.map(s=>'<div class="mini" style="margin:8px 0"><b>'+esc(s.title)+'</b><p class="small">'+esc(s.fen||"")+'</p><p class="small">'+esc((s.pgn||s.note||"").slice(0,160))+'</p><div class="btn-row">'+(s.fen?'<button class="btn ghost" data-study-fen="'+esc(s.fen)+'">분석 보드로</button>':"")+'<button class="btn ghost" data-study-del="'+esc(s.id)+'">삭제</button></div></div>').join(""):'<p class="small">저장된 연구가 없어요.</p>';
+  $("studyOut").querySelectorAll("[data-study-fen]").forEach(b=>b.onclick=()=>{$("aFen").value=b.dataset.studyFen;$("aFenBtn").click();openTab("analysis");});
+  $("studyOut").querySelectorAll("[data-study-del]").forEach(b=>b.onclick=async()=>{await api("/api/auth/premium/studies",{method:"DELETE",body:JSON.stringify({id:b.dataset.studyDel})});loadStudies();});
+ }catch(e){$("studyMsg").textContent=e.message;}
+}
+$("studySaveBtn").onclick=async()=>{
+ const premium=await ensurePremiumForFeature();
+ if(!premium){$("studyMsg").textContent="연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";return;}
+ try{
+  await api("/api/auth/premium/studies",{method:"POST",body:JSON.stringify({title:$("studyTitle").value,fen:$("studyFen").value,pgn:$("studyPgn").value})});
+  $("studyMsg").textContent="연구를 클라우드에 저장했어요.";loadStudies();
+ }catch(e){$("studyMsg").textContent=e.message;}
+};
+$("studyLoadBtn").onclick=loadStudies;
 
 $("prepAll").onclick=()=>{
  const fide=$("prepFide").value.trim(),cc=$("prepCc").value.trim(),li=$("prepLi").value.trim(),my=$("prepMy").value.trim();

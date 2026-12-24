@@ -1278,6 +1278,8 @@ async function ensureAuthTables(env){
     env.DB.prepare("CREATE TABLE IF NOT EXISTS server_secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_subscriptions (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, provider TEXT, provider_subscription_id TEXT, status TEXT NOT NULL DEFAULT 'pending', price_krw INTEGER NOT NULL DEFAULT 9900, current_period_end INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_subscriptions_account ON premium_subscriptions(account_id)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_studies (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, title TEXT NOT NULL, fen TEXT, pgn TEXT, note TEXT, created_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_studies_account ON premium_studies(account_id)"),
   ]);
   const cols=await env.DB.prepare("PRAGMA table_info(accounts)").all();
   const names=new Set((cols.results||[]).map(c=>c.name));
@@ -1296,7 +1298,7 @@ async function hashPassword(password, salt){
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
+const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
 // 한국 월 9,900원을 기준으로 구매력·평균 소득 비율을 반영해 반올림한 나라별 가격표입니다.
 const PREMIUM_PRICES={
  KR:{amount:9900,currency:"KRW",display:"9,900원"},US:{amount:15,currency:"USD",display:"$15"},FR:{amount:10,currency:"EUR",display:"€10"},
@@ -1451,6 +1453,7 @@ async function handleAuth(request,env,url,body){
     const token=await makeSession(env,a.id);
     return json({token,account:publicAccount(synced),verifyCode:synced.verified?null:synced.verify_code,verifyExpiresAt:synced.verified?null:synced.verify_expires_at});
   }
+
   let me=await accountFromSession(env,request);
   if(me&&(path==="/api/auth/me"||path==="/api/auth/premium"||path==="/api/auth/premium/checkout"))me=await syncClubPremium(env,me,path!=="/api/auth/me");
   if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
@@ -1468,6 +1471,26 @@ async function handleAuth(request,env,url,body){
     if(!me.premium_first_used_at)await env.DB.prepare("UPDATE accounts SET premium_first_used_at=? WHERE id=?").bind(now(),me.id).run();
     const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
     return json({ok:true,account:publicAccount(a)});
+  }
+  if(path.startsWith("/api/auth/premium/studies")){
+    const synced=await syncClubPremium(env,me,true);me=synced;
+    if(!publicAccount(me).premium)return json({error:"연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다."},403);
+    if(path==="/api/auth/premium/studies"&&method==="GET"){
+      const rows=await env.DB.prepare("SELECT id,title,fen,pgn,note,created_at FROM premium_studies WHERE account_id=? ORDER BY created_at DESC LIMIT 100").bind(me.id).all();
+      return json({studies:rows.results||[]});
+    }
+    if(path==="/api/auth/premium/studies"&&method==="POST"){
+      const title=clean(body.title,80)||"내 연구",fen=clean(body.fen,200),pgn=String(body.pgn||"").slice(0,20000),note=clean(body.note,500);
+      if(!fen&&!pgn)return json({error:"FEN이나 PGN 중 하나는 넣어 주세요."},400);
+      const id=uid();
+      await env.DB.prepare("INSERT INTO premium_studies (id,account_id,title,fen,pgn,note,created_at) VALUES (?,?,?,?,?,?,?)").bind(id,me.id,title,fen||null,pgn||null,note||null,now()).run();
+      if(!me.premium_first_used_at)await env.DB.prepare("UPDATE accounts SET premium_first_used_at=? WHERE id=?").bind(now(),me.id).run();
+      return json({ok:true,id});
+    }
+    if(path==="/api/auth/premium/studies"&&method==="DELETE"){
+      await env.DB.prepare("DELETE FROM premium_studies WHERE id=? AND account_id=?").bind(String(body.id||""),me.id).run();
+      return json({ok:true});
+    }
   }
   if(path==="/api/auth/premium/checkout"&&method==="POST"){
     const pricing=premiumPricing(request);
