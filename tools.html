@@ -313,14 +313,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
 // tabs
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
- document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+document.querySelectorAll(".tab[data-tab]").forEach(t=>t.onclick=()=>{
+ document.querySelectorAll(".tab[data-tab]").forEach(x=>x.classList.toggle("on",x===t));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="panel-"+t.dataset.tab));
  location.hash=t.dataset.tab;if(t.dataset.tab==="analysis"&&window.sfAnalyze)sfAnalyze(true);
 });
 const TAB_ALIAS={report:"prep",scout:"prep",ratings:"prep"};
 function openTab(name){const t=document.querySelector('.tab[data-tab="'+(TAB_ALIAS[name]||name)+'"]');if(t)t.click();
  if(TAB_ALIAS[name]){const sec=document.getElementById("sec-"+name);if(sec)setTimeout(()=>sec.scrollIntoView({behavior:"smooth"}),60);}}
+window.addEventListener("hashchange",()=>{if(location.hash)openTab(location.hash.slice(1));});
 if(location.hash)openTab(location.hash.slice(1));
 // board settings
 const THEMES={brown:["#f0d9b5","#b58863"],green:["#eaeed2","#739552"],blue:["#dee3e6","#8ca2ad"],gray:["#e8e8e8","#9a9a9a"]};
@@ -646,7 +647,7 @@ const VIDEOS=[
  {opening:"레티 오프닝",channel:"ChessMood",title:"Reti Opening: Explained by a Grandmaster",id:"gO277qxaRJ8"},
  {opening:"체크메이트 패턴",channel:"천명신화의 체스이야기",title:"[체스왕초보 탈출 강의 시리즈] 3강 체크메이트가 이루어지는 패턴을 익히자!",id:"MTSXM7Xazvc"},
 ];
-$("videoGrid").innerHTML=VIDEOS.map(v=>'<a class="video-card" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'"><img loading="lazy" alt="" onerror="this.style.display='none'" src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg"><div class="vt"><b>'+esc(v.title)+'</b><span>'+esc(v.channel)+' · '+esc(v.opening)+'</span></div></a>').join("");
+$("videoGrid").innerHTML=VIDEOS.map(v=>'<a class="video-card" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'"><img loading="lazy" alt="" onerror="this.style.display=&quot;none&quot;" src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg"><div class="vt"><b>'+esc(v.title)+'</b><span>'+esc(v.channel)+' · '+esc(v.opening)+'</span></div></a>').join("");
 let lChess=new Chess(),lIdx=0,lSel=null;
 $("lessonSel").innerHTML=LESSONS.map((l,i)=>'<option value="'+i+'">'+esc(l.name)+'</option>').join("");
 function lesson(){return LESSONS[+$("lessonSel").value];}
