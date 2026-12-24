@@ -2072,7 +2072,10 @@ async function handleApi(request, env, url) {
     // Lichess directly (no CORS), so this proxy caches in D1 and serves the
     // last good batch (or a built-in seed) when upstream rate-limits us.
     await puzzleCacheRead(env);
-    const fresh = puzzleCache.list.length && now() - puzzleCache.at < 10 * 60 * 1000;
+    const wantFresh = url.searchParams.get("fresh") === "1";
+    const exclude = new Set(String(url.searchParams.get("exclude") || "").split(",").filter(Boolean).slice(0, 100));
+    const cacheAge = now() - puzzleCache.at;
+    const fresh = puzzleCache.list.length && cacheAge < 10 * 60 * 1000 && !(wantFresh && cacheAge > 60 * 1000);
     if (!fresh) {
       try {
         const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
@@ -2082,7 +2085,13 @@ async function handleApi(request, env, url) {
           const d = await res.json();
           const list = (Array.isArray(d && d.puzzles) ? d.puzzles : [])
             .map((item) => chNormalizePuzzle(item)).filter(Boolean);
-          if (list.length) await puzzleCacheWrite(env, list);
+          if (list.length) {
+            const seen = new Set(); const merged = [];
+            for (const item of [...list, ...puzzleCache.list]) {
+              if (item && item.id && !seen.has(item.id)) { seen.add(item.id); merged.push(item); }
+            }
+            await puzzleCacheWrite(env, merged.slice(0, 200));
+          }
         }
       } catch (e) { /* fall through to cache / seed below */ }
     }
@@ -2090,8 +2099,10 @@ async function handleApi(request, env, url) {
       ? puzzleCache.list
       : PUZZLE_FALLBACK.map((item) => chNormalizePuzzle(item)).filter(Boolean);
     if (!list.length) return json({ error: "리체스 퍼즐을 불러오지 못했어요. 다시 시도해 주세요." }, 502);
-    if (path === "/api/puzzle") return json(list[Math.floor(Math.random() * list.length)]);
-    return json({ puzzles: list, cached: fresh });
+    const filtered = exclude.size ? list.filter((item) => !exclude.has(item.id)) : list;
+    const serve = filtered.length ? filtered : list;
+    if (path === "/api/puzzle") return json(serve[Math.floor(Math.random() * serve.length)]);
+    return json({ puzzles: serve, cached: fresh });
   }
 
   if (path.startsWith("/api/chess/") && method === "GET") {
@@ -2606,7 +2617,7 @@ var PZ_FALLBACK=[
 ];
 async function pzFetchBatch(){
  try{
-  var r=await pzFetchJson("/api/puzzles?t="+Date.now());
+  var r=await pzFetchJson("/api/puzzles?fresh=1&exclude="+encodeURIComponent(pzRecent().slice(-50).join(","))+"&t="+Date.now());
   var d=null;try{d=await r.json()}catch(e){}
   if(r.ok){
    var list=((d&&d.puzzles)||[]).map(chNormalizePuzzle).filter(Boolean);

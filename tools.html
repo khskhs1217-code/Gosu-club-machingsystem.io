@@ -1727,7 +1727,7 @@ $("pubStudySave").onclick=async()=>{
 setTimeout(loadPublicStudies,0);
 // ---- training ----
 let puzzles=[],pCur=null,pChess=null,pIdx=0,pSel=null,pDone=false,attackEnd=0,coordTarget=null,visualTimer=null;
-let pBusy=false,pGen=0,pHintLevel=0,pHintSq=null,pRevealed=false,pRecent=[];
+let pBusy=false,pGen=0,pHintLevel=0,pHintSq=null,pRevealed=false,pRecent=store.get("gosu-puzzle-recent",[]);
 const ENDGAMES=[
  {name:"퀸 메이트 연습",goal:"win",desc:"킹과 퀸으로 체크메이트하세요.",fen:"8/8/8/8/8/3k4/8/3KQ3 w - - 0 1"},
  {name:"룩 메이트 연습",goal:"win",desc:"킹과 룩으로 체크메이트하세요. 스테일메이트를 조심하세요.",fen:"8/8/8/8/8/3k4/8/3KR3 w - - 0 1"},
@@ -1746,8 +1746,8 @@ function validPuzzle(p){
  }
  return true;
 }
-async function loadPuzzles(){
- try{const r=await fetch("/api/puzzles?t="+Date.now(),{cache:"no-store"});
+async function loadPuzzles(force){
+ try{const r=await fetch("/api/puzzles?"+(force?"fresh=1&":"")+"exclude="+encodeURIComponent(pRecent.slice(-50).join(","))+"&t="+Date.now(),{cache:"no-store"});
   if(!r.ok)throw new Error("puzzle load "+r.status);
   const d=await r.json();
   const seen=new Set(puzzles.map(p=>p.id));
@@ -1839,7 +1839,9 @@ async function nextPuzzle(){
  if(mode==="endgame"){startEndgame(ENDGAMES[Math.floor(Math.random()*ENDGAMES.length)]);return;}
  if(mode==="attack"&&!attackEnd)attackEnd=Date.now()+180000;
  $("pMsg").textContent="퍼즐을 불러오는 중이에요…";
- await loadPuzzles();
+ const theme0=$("pTheme").value;
+ const freshCount=puzzles.filter(p=>!pRecent.includes(p.id)&&(!theme0||(p.themes||[]).some(t=>t.toLowerCase().includes(theme0)))).length;
+ await loadPuzzles(freshCount<5);
  const theme=$("pTheme").value;
  let pool=theme?puzzles.filter(p=>(p.themes||[]).some(t=>t.toLowerCase().includes(theme))):puzzles.slice();
  if(theme&&!pool.length){$("pMsg").textContent="이 테마 퍼즐을 불러오지 못했어요. 테마를 전체로 바꾸거나 다음 퍼즐을 눌러 주세요.";return;}
@@ -1847,7 +1849,9 @@ async function nextPuzzle(){
  const fresh=pool.filter(p=>!pRecent.includes(p.id));
  if(fresh.length)pool=fresh;
  pCur=pool[Math.floor(Math.random()*pool.length)];
- pRecent.push(pCur.id);pRecent=pRecent.slice(-30);
+ pRecent=pRecent.filter(id=>id!==pCur.id);pRecent.push(pCur.id);pRecent=pRecent.slice(-100);
+ store.set("gosu-puzzle-recent",pRecent);
+ if(puzzles.filter(p=>!pRecent.includes(p.id)).length<5)loadPuzzles(true);
  pChess=new Chess(pCur.fen);pCur.flip=pChess.turn()==="b";pEndgame=null;
  $("pMsg").textContent=(pChess.turn()==="w"?"백":"흑")+" 차례, 최선의 수를 찾으세요.";
  renderPuzzle();
