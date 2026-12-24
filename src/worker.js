@@ -1285,18 +1285,20 @@ async function ensureAuthTables(env){
   if(!names.has("premium_source"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_source TEXT").run();
   if(!names.has("club_member"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN club_member INTEGER NOT NULL DEFAULT 0").run();
   if(!names.has("club_checked_at"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN club_checked_at INTEGER").run();
+  if(!names.has("premium_refund_policy_agreed_at"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_refund_policy_agreed_at INTEGER").run();
+  if(!names.has("premium_first_used_at"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_first_used_at INTEGER").run();
 }
 async function hashPassword(password, salt){
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","상대 준비 상세 보고서","치팅 감지 상세 보고서","프리미엄 배지"]};
+const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","상대 준비 상세 보고서","치팅 감지 상세 보고서","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
 function publicAccount(a){
   if(!a)return null;
   const paid=!!(a.premium_until&&a.premium_until>now());
   const club=!!(a.verified&&a.club_member);
-  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid||club,premiumUntil:paid?a.premium_until:null,premiumSource:club?"club":(paid?(a.premium_source||"paid"):null),clubMember:club,clubCheckedAt:a.club_checked_at||null};
+  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid||club,premiumUntil:paid?a.premium_until:null,premiumSource:club?"club":(paid?(a.premium_source||"paid"):null),clubMember:club,clubCheckedAt:a.club_checked_at||null,premiumRefundPolicyAgreedAt:a.premium_refund_policy_agreed_at||null,premiumFirstUsedAt:a.premium_first_used_at||null};
 }
 async function fetchChessJson(url){
   const bust=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -1425,8 +1427,23 @@ async function handleAuth(request,env,url,body){
   if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
   if(path==="/api/auth/premium"&&method==="GET")return json({plan:PREMIUM_PLAN,account:publicAccount(me),paymentReady:false,message:me&&me.verified&&me.club_member?"고수클럽 회원이라 프리미엄이 무료로 적용 중이에요. 클럽에서 나가면 바로 종료됩니다.":"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다. 고수클럽 회원은 프리미엄이 무료입니다."});
   if(!me)return json({error:"로그인이 필요해요."},401);
+  if(path==="/api/auth/premium/refund-consent"&&method==="POST"){
+    if(body.agreed!==true)return json({error:"환불 정책에 별도로 동의해야 결제를 진행할 수 있어요."},400);
+    await env.DB.prepare("UPDATE accounts SET premium_refund_policy_agreed_at=? WHERE id=?").bind(now(),me.id).run();
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({ok:true,account:publicAccount(a),refundPolicy:PREMIUM_PLAN.refundPolicy});
+  }
+  if(path==="/api/auth/premium/use"&&method==="POST"){
+    const pub=publicAccount(me);
+    if(!pub.premium)return json({error:"프리미엄 이용 중이 아니에요."},403);
+    if(!me.premium_first_used_at)await env.DB.prepare("UPDATE accounts SET premium_first_used_at=? WHERE id=?").bind(now(),me.id).run();
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({ok:true,account:publicAccount(a)});
+  }
   if(path==="/api/auth/premium/checkout"&&method==="POST"){
     if(me.verified&&me.club_member)return json({ok:true,account:publicAccount(me),plan:PREMIUM_PLAN,message:"고수클럽 회원이라 프리미엄이 무료로 적용 중이에요."});
+    if(body.refundPolicyAgreed!==true&&!me.premium_refund_policy_agreed_at)return json({error:"결제 전에 환불 정책에 별도로 동의해 주세요. 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."},400);
+    if(body.refundPolicyAgreed===true&&!me.premium_refund_policy_agreed_at)await env.DB.prepare("UPDATE accounts SET premium_refund_policy_agreed_at=? WHERE id=?").bind(now(),me.id).run();
     return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수클럽에 가입하면 프리미엄이 무료입니다.",paymentReady:false,plan:PREMIUM_PLAN},503);
   }
   if(path==="/api/auth/premium/test-toggle"&&method==="POST"){

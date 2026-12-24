@@ -338,6 +338,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 9,900원</div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
 </div>
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
+<div class="note" style="margin-top:14px"><h3>환불 정책</h3><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
 <p class="small">고수클럽 회원은 결제 없이 프리미엄이 적용돼요. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
 <div id="premiumOwnerArea"></div>
@@ -2088,9 +2089,11 @@ async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청에 실패했어요.");return d;}
 async function refreshAuth(){try{const d=await api("/api/auth/me");authMe=d.account;authVerifyCode=d.verifyCode;lichessCode=d.lichessCode;}catch(e){authMe=null;}renderAuth();}
 const premiumLoginBtn=$("premiumLoginBtn");if(premiumLoginBtn)premiumLoginBtn.onclick=()=>{const t=document.querySelector('.tab[data-tab="account"]');if(t)t.click();};
+const refundAgree=$("refundPolicyAgree");if(refundAgree)refundAgree.onchange=async()=>{const m=$("refundPolicyMsg");if(!refundAgree.checked){if(m)m.textContent="동의하지 않으면 비회원 결제를 진행할 수 없어요.";return;}if(!authMe){if(m)m.textContent="동의 기록은 로그인 후 저장돼요. 결제할 때 다시 확인합니다.";return;}try{await api("/api/auth/premium/refund-consent",{method:"POST",body:JSON.stringify({agreed:true})});if(m)m.textContent="환불 정책 동의가 기록됐어요.";await refreshAuth();}catch(e){if(m)m.textContent=e.message;}};
 function premiumExpiryText(){return authMe&&authMe.premiumUntil?new Date(authMe.premiumUntil).toLocaleDateString("ko-KR"):"";}
 function renderPremium(){
  const st=$("premiumStatus"),owner=$("premiumOwnerArea");if(!st)return;
+ const agree=$("refundPolicyAgree");if(agree&&authMe&&authMe.premiumRefundPolicyAgreedAt)agree.checked=true;
  if(!authMe){st.innerHTML="로그인하면 내 프리미엄 상태를 확인할 수 있어요. 기본 기능은 로그인 없이도 무료로 쓸 수 있어요.";if(owner)owner.innerHTML="";return;}
  st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수클럽 회원이라 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수클럽 가입 여부가 확인되면 프리미엄이 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 고수클럽에 가입하면 프리미엄이 무료이고, 비회원은 월 9,900원 선택형입니다.');
  if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>운영자 테스트</h3><p class="small">운영자 계정만 테스트용 프리미엄을 켜거나 끌 수 있어요. 일반 사용자는 스스로 켤 수 없습니다.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
