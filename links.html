@@ -19,41 +19,40 @@ section{margin-top:34px}h2{font-size:24px;margin:0 0 14px}.grid{display:grid;gri
 .card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:14.5px}.host{margin-top:12px;color:var(--green-dark);font-size:13px;font-weight:700;word-break:break-all}
 footer{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);text-align:center;padding:28px 0 40px;font-size:14px}
 @media(max-width:640px){.wrap{width:calc(100% - 28px)}.nav{justify-content:center}.nav-links{margin-left:0;justify-content:center}}
-</style><script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script></head>
+</style><script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script><link rel="stylesheet" href="ui.css">
+</head>
 <body><header><div class="wrap nav"><a class="logo" href="./">♞ 체스 <span>랩</span></a>
-<nav class="nav-links"><a href="./">홈</a><a href="tools.html">도구</a><a href="links.html">링크 모음</a><a href="tools.html#premium">프리미엄</a><a href="tools.html#settings">설정</a>
-<button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
-<a href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a></nav></div></header>
+<nav class="nav-links"><a href="./">홈</a><a href="tools.html">도구</a><a href="index.html#mini-games">미니 게임</a><a href="tools.html#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></nav></div></header>
 <main class="wrap"><h1>체스 링크 모음</h1>
 <p class="lead">대국, 학습, 퍼즐, 대회, 레이팅과 기보를 찾을 때 쓰는 체스 사이트를 목적별로 모았어요. 주소가 확인된 사이트만 넣었습니다.</p>
-<input class="search" id="linkSearch" type="search" placeholder="사이트 이름이나 목적 검색" aria-label="링크 검색">
-<section data-category><h2>대국</h2><div class="grid">
+<div class="link-tools"><input class="search" id="linkSearch" type="search" placeholder="사이트 이름이나 목적 검색" aria-label="링크 검색"><div class="filter-row" role="group" aria-label="링크 분류"><button class="filter-btn on" type="button" data-link-filter="all">전체</button><button class="filter-btn" type="button" data-link-filter="대국">대국</button><button class="filter-btn" type="button" data-link-filter="학습">학습</button><button class="filter-btn" type="button" data-link-filter="퍼즐 · 훈련">퍼즐 · 훈련</button><button class="filter-btn" type="button" data-link-filter="대회">대회</button><button class="filter-btn" type="button" data-link-filter="레이팅 · 기보">레이팅 · 기보</button></div></div>
+<section data-category="대국"><h2>대국</h2><div class="grid">
 <a class="card" href="https://www.chess.com/" target="_blank" rel="noopener"><h3>Chess.com</h3><p>온라인 대국, 클럽, 퍼즐과 학습을 한곳에서 이용하는 대표 체스 플랫폼입니다.</p><div class="host">chess.com</div></a>
 <a class="card" href="https://lichess.org/" target="_blank" rel="noopener"><h3>Lichess</h3><p>무료 온라인 대국, 분석, 퍼즐과 스터디를 제공하는 오픈소스 체스 플랫폼입니다.</p><div class="host">lichess.org</div></a>
 <a class="card" href="https://chessarena.com/" target="_blank" rel="noopener"><h3>Chess Arena</h3><p>FIDE 아레나 대국과 온라인 레이팅 대회를 확인하는 사이트입니다.</p><div class="host">chessarena.com</div></a>
 </div></section>
-<section data-category><h2>학습</h2><div class="grid">
+<section data-category="학습"><h2>학습</h2><div class="grid">
 <a class="card" href="https://www.chessable.com/" target="_blank" rel="noopener"><h3>Chessable</h3><p>반복 학습으로 오프닝, 전술과 엔드게임 코스를 공부하는 학습 사이트입니다.</p><div class="host">chessable.com</div></a>
 <a class="card" href="tools.html#learn"><h3>오프닝 학습</h3><p>체스 랩의 오프닝 레슨과 강의 영상으로 바로 공부합니다.</p><div class="host">체스 랩 도구</div></a>
 <a class="card" href="tools.html#analysis"><h3>분석 보드</h3><p>Stockfish 평가와 AI 코치 설명으로 내 대국을 복기합니다.</p><div class="host">체스 랩 도구</div></a>
 </div></section>
-<section data-category><h2>퍼즐 · 훈련</h2><div class="grid">
+<section data-category="퍼즐 · 훈련"><h2>퍼즐 · 훈련</h2><div class="grid">
 <a class="card" href="https://lichess.org/training" target="_blank" rel="noopener"><h3>Lichess 퍼즐</h3><p>테마별 전술 퍼즐을 풀고 퍼즐 레이팅을 올립니다.</p><div class="host">lichess.org/training</div></a>
 <a class="card" href="tools.html#train"><h3>퍼즐 훈련</h3><p>테마별·블라인드·시각화 퍼즐과 엔드게임 연습을 합니다.</p><div class="host">체스 랩 도구</div></a>
 <a class="card" href="game.html"><h3>행마법 카드 체스</h3><p>행마법 카드를 뽑아 같은 기물을 움직이는 변형 체스입니다.</p><div class="host">체스 랩</div></a>
 </div></section>
-<section data-category><h2>대회</h2><div class="grid">
+<section data-category="대회"><h2>대회</h2><div class="grid">
 <a class="card" href="https://www.chessqueen.kr/" target="_blank" rel="noopener"><h3>체스퀸</h3><p>국내 체스 대회 일정, 참가자 명단과 결과를 확인합니다.</p><div class="host">chessqueen.kr</div></a>
 <a class="card" href="https://chess-results.com/" target="_blank" rel="noopener"><h3>Chess-Results</h3><p>전 세계 대회의 대진, 순위와 최종 결과를 검색합니다.</p><div class="host">chess-results.com</div></a>
 <a class="card" href="https://www.theweekinchess.com/" target="_blank" rel="noopener"><h3>The Week in Chess</h3><p>세계 주요 대회 소식과 기보를 주간 단위로 확인합니다.</p><div class="host">theweekinchess.com</div></a>
 </div></section>
-<section data-category><h2>레이팅 · 기보</h2><div class="grid">
+<section data-category="레이팅 · 기보"><h2>레이팅 · 기보</h2><div class="grid">
 <a class="card" href="https://ratings.fide.com/" target="_blank" rel="noopener"><h3>FIDE 레이팅</h3><p>FIDE 선수 프로필과 스탠다드·래피드·블리츠 레이팅을 조회합니다.</p><div class="host">ratings.fide.com</div></a>
 <a class="card" href="tools.html#prep"><h3>상대 준비</h3><p>공개 기보로 상대 오프닝과 약점을 분석하고 레이팅을 조회합니다.</p><div class="host">체스 랩 도구</div></a>
 <a class="card" href="tools.html#premium"><h3>프리미엄 통찰</h3><p>정확도 추세, 블런더 패턴, 강점·약점과 게임 리뷰를 확인합니다.</p><div class="host">체스 랩 프리미엄</div></a>
 </div></section>
 <p id="noResult" hidden>검색 결과가 없어요. 다른 단어로 검색해 주세요.</p>
-</main><footer><div class="wrap">♞ 체스 랩 · <small>고수 클럽 가입하면 프리미엄 무료</small></div></footer>
+</main><footer><div class="wrap">♞ 체스 랩 · <small>고수 클럽 가입하면 무료</small></div></footer>
 <script>
 (function(){var b=document.getElementById("themeToggle");function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();
@@ -61,4 +60,4 @@ var q=document.getElementById("linkSearch");q.addEventListener("input",function(
 document.querySelectorAll("[data-category]").forEach(function(sec){var secAny=false;sec.querySelectorAll(".card").forEach(function(card){var show=!v||card.textContent.toLowerCase().includes(v);card.hidden=!show;if(show)secAny=true;});sec.hidden=!secAny;if(secAny)any=true;});
 document.getElementById("noResult").hidden=any;});})();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
-</script><script src="i18n.js" defer></script></body></html>
+</script><script src="ui.js" defer></script><script src="i18n.js" defer></script></body></html>

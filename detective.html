@@ -107,17 +107,13 @@ img{max-width:100%}
 .theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer;font:inherit;font-size:14px}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <header>
  <div class="wrap nav">
  <a class="logo" href="./">♞ 체스 <span>랩</span></a>
- <nav class="nav-links" aria-label="주요 링크">
- <a href="./">홈</a><a href="links.html">링크 모음</a>
- <a href="game.html">행마법 카드 체스</a>
- <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
- <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
- </nav>
+ <nav class="nav-links" aria-label="주요 링크"><a href="./">홈</a><a href="tools.html">도구</a><a href="game.html">행마법 카드 체스</a><a href="links.html">링크 모음</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></nav>
  </div>
 </header>
 
@@ -407,6 +403,6 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
 document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
-<script src="i18n.js"></script>
+<script src="ui.js" defer></script><script src="i18n.js"></script>
 </body>
 </html>

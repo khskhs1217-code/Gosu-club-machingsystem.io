@@ -2273,11 +2273,27 @@ html[data-theme="dark"] .badge{color:#9fd3ae}
 #pzGhost .pzPiece{width:100%;height:100%}
 .pzPromoBtn{position:relative}.pzPromoBtn .pzGlyph{font-size:34px}
 #notice{white-space:pre-wrap}.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.stats span{background:var(--tint);border:1px solid var(--line);padding:7px 13px;border-radius:999px}
+
+/* UI cleanup */
+body{font-size:15.5px;line-height:1.55}.wrap{width:min(1120px,calc(100% - 40px))}
+.topnav{min-height:58px;padding:8px 0;gap:18px;flex-wrap:nowrap;border-bottom:1px solid var(--line)}
+.topnav nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.topnav nav::-webkit-scrollbar{display:none}
+.topnav nav a{flex:0 0 auto;padding:8px 10px;white-space:nowrap}.theme-btn{flex:0 0 auto;border-radius:8px;padding:8px 10px;font-size:13px}
+header{text-align:left;padding:38px 0 18px}.piece{display:none}h1{font-size:clamp(34px,5vw,48px);margin:0 0 8px}header p{max-width:720px;margin:0}
+.stats{justify-content:flex-start;margin-top:16px}.stats span{padding:6px 11px;font-size:13px}
+.card{border-radius:12px;padding:20px;margin-top:14px;box-shadow:0 1px 2px rgba(25,45,32,.04)}h2{font-size:21px}
+details.ui-fold{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
+details.ui-fold>summary{cursor:pointer;list-style:none;padding:16px 20px;font-size:18px;font-weight:750;display:flex;justify-content:space-between;gap:16px}
+details.ui-fold>summary::-webkit-details-marker{display:none}details.ui-fold>summary::after{content:"+";color:var(--green);font-size:22px;font-weight:500}
+details.ui-fold[open]>summary::after{content:"−"}details.ui-fold>.fold-body{padding:0 20px 20px}
+input,select,textarea{min-height:42px;border-radius:9px}.primary,.ghost,.danger{border-radius:9px;min-height:40px}
+.item{border-radius:10px}.badge{font-size:11px}
+@media(max-width:640px){.wrap{width:calc(100% - 28px)}.topnav{gap:10px}.topnav nav a{padding:7px 8px;font-size:13.5px}header{padding:30px 0 14px}.card{padding:16px}.row{grid-template-columns:1fr}details.ui-fold>summary{padding:15px 16px}details.ui-fold>.fold-body{padding:0 16px 16px}}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head><body><div class="wrap">
 <div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ 체스 <span>랩</span></a>
-<nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/links.html">링크 모음</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
+<nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/links.html">링크 모음</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
 <script>(function(){var b=document.getElementById("themeToggle");function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
 <header><div class="piece">♞</div><h1>체스 친선 매칭</h1>
@@ -2287,31 +2303,9 @@ b.addEventListener("click",function(){var n=document.documentElement.dataset.the
 <div class="card" id="myCard" style="display:none"></div>
 <div class="card" id="noticeCard" style="display:none"><h2>알림</h2><div id="notice"></div><button class="ghost" onclick="readNotis()">모두 읽음</button></div>
 
-<section class="card"><h2>진행 중 매칭</h2><div id="activeMatches"><p>진행 중 매칭을 불러오는 중이에요…</p></div></section>
-
-<section class="card"><h2>대기 중 퍼즐</h2>
-<div class="pzWrap">
-<div class="pzBoardCol"><div class="pzBoard" id="pzBoard" aria-label="체스 퍼즐 보드">${PZ_EMPTY_BOARD}</div><div id="pzGhost" aria-hidden="true"></div><p class="small" id="pzTurn">퍼즐을 불러오는 중이에요…</p></div>
-<div class="pzSide">
-<p id="pzInfo" class="small">퍼즐을 불러오는 중이에요…</p>
-<p id="pzMsg"></p>
-<button class="primary" id="pzRetry" style="display:none;width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">퍼즐 다시 불러오기</button>
-<div id="pzPromo" style="display:none;margin:8px 0"></div>
-<div class="pzButtons">
-<button class="ghost" onclick="if(window.pzHint)pzHint()">힌트</button>
-<button class="ghost" onclick="if(window.pzShowSolution)pzShowSolution()">정답 보기</button>
-<button class="ghost" onclick="if(window.pzReset)pzReset()">처음부터</button>
-<button class="primary" style="width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">다음 퍼즐</button>
-</div>
-<p class="small" id="pzStats"></p>
-<p class="small">퍼즐 출처: <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style="color:var(--green)">Lichess 퍼즐</a> · 기물을 눌러서(또는 끌어서) 움직이세요.</p>
-</div>
-</div>
-</section>
-
 <div class="grid">
 <section class="card"><h2>매칭 신청</h2>
-<label>닉네임</label><input id="nickname" maxlength="30" placeholder="예: 현수">
+<label>닉네임</label><input id="nickname" maxlength="30" placeholder="닉네임">
 <label>체스닷컴 아이디</label><div class="row"><input id="chessId" maxlength="40" placeholder="예: chess-id"><button class="ghost" onclick="loadRating()">레이팅 불러오기</button></div>
 <div class="row"><div><label>레이팅 종류</label><select id="ratingType"><option value="rapid">래피드</option><option value="blitz">블리츠</option><option value="bullet">불릿</option><option value="classic">클래식</option></select></div>
 <div><label>내 레이팅 (시간 컨트롤 기준으로 자동)</label><input id="rating" type="number" readonly placeholder="신청하면 서버가 체스닷컴에서 가져와요"></div></div>
@@ -2339,6 +2333,29 @@ b.addEventListener("click",function(){var n=document.documentElement.dataset.the
 <div id="queue"></div></section>
 </div>
 <p class="small" style="text-align:center">신청 정보는 이 브라우저의 비밀 토큰으로 보호돼요.</p>
+<details class="ui-fold"><summary>진행 중 매칭</summary><div class="fold-body"><div id="activeMatches"><p>진행 중 매칭을 불러오는 중이에요…</p></div></div></details>
+
+<details class="ui-fold"><summary>대기 중 퍼즐</summary><div class="fold-body">
+<div class="pzWrap">
+<div class="pzBoardCol"><div class="pzBoard" id="pzBoard" aria-label="체스 퍼즐 보드">${PZ_EMPTY_BOARD}</div><div id="pzGhost" aria-hidden="true"></div><p class="small" id="pzTurn">퍼즐을 불러오는 중이에요…</p></div>
+<div class="pzSide">
+<p id="pzInfo" class="small">퍼즐을 불러오는 중이에요…</p>
+<p id="pzMsg"></p>
+<button class="primary" id="pzRetry" style="display:none;width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">퍼즐 다시 불러오기</button>
+<div id="pzPromo" style="display:none;margin:8px 0"></div>
+<div class="pzButtons">
+<button class="ghost" onclick="if(window.pzHint)pzHint()">힌트</button>
+<button class="ghost" onclick="if(window.pzShowSolution)pzShowSolution()">정답 보기</button>
+<button class="ghost" onclick="if(window.pzReset)pzReset()">처음부터</button>
+<button class="primary" style="width:auto;padding:10px 22px;margin-top:0" onclick="if(window.loadPuzzle)loadPuzzle();else location.reload()">다음 퍼즐</button>
+</div>
+<p class="small" id="pzStats"></p>
+<p class="small">퍼즐 출처: <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style="color:var(--green)">Lichess 퍼즐</a> · 기물을 눌러서(또는 끌어서) 움직이세요.</p>
+</div>
+</div>
+</div></details>
+
+
 </div>
 <script>
 setTimeout(function(){if(!window.__pzReady){var i=document.getElementById("pzInfo"),t=document.getElementById("pzTurn"),m=document.getElementById("pzMsg"),b=document.getElementById("pzRetry");if(i)i.textContent="퍼즐을 불러오지 못했어요.";if(t)t.textContent="퍼즐 보드를 불러오지 못했어요.";if(m)m.textContent="아래 버튼으로 다시 시도해 주세요. 계속 안 되면 페이지를 새로고침해 주세요.";if(b)b.style.display="inline-block"}},6000);

@@ -98,21 +98,13 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 .theme-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer;font:inherit;font-size:14px}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
  <header>
  <div class="wrap nav">
  <a class="logo" href="#">♞ 체스 <span>랩</span></a>
- <nav class="nav-links" aria-label="주요 링크">
- <a href="tools.html">도구</a>
- <a href="tools.html#prep">상대 준비</a>
- <a href="#mini-games">미니 게임</a>
- <a href="#tournaments">대회 일정</a>
- <a href="links.html">링크 모음</a><a href="tools.html#premium">프리미엄</a>
- <a href="tools.html#settings">설정</a>
- <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
- <a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
- </nav>
+ <nav class="nav-links" aria-label="주요 링크"><a href="tools.html">도구</a><a href="#mini-games">미니 게임</a><a href="links.html">링크 모음</a><a href="tools.html#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></nav>
  </div>
  </header>
 
@@ -126,14 +118,14 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <div class="cta-row">
  <a class="btn-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템 바로가기</a>
  <a class="btn-ghost" href="game.html">행마법 카드 체스</a>
- <a class="btn-ghost" href="tools.html#premium">프리미엄 보기</a>
- </div>
- <p class="owner"><small>고수 클럽 가입하면 프리미엄 무료</small></p>
+  </div>
+ <p class="owner"><small>고수 클럽 가입하면 무료</small></p>
  </div>
  </div>
 
 
- <section aria-label="매칭 시스템">
+ <div class="wrap feature-grid">
+<section aria-label="매칭 시스템">
  <div class="wrap">
  <div class="match-card">
  <h2>♟ 친선 매칭 시스템</h2>
@@ -198,7 +190,8 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <a class="btn-match" href="https://www.chessqueen.kr/" target="_blank" rel="noopener">체스퀸 대회 일정 보기</a>
  </div></div></div></section>
 
- <section id="features" aria-label="분석 학습 훈련">
+ </div>
+<section id="features" aria-label="분석 학습 훈련">
  <div class="wrap">
  <div class="sec-head"><div class="kicker">Free Basics</div>
  <h2>분석 · 학습 · 훈련</h2>
@@ -217,9 +210,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  </div></div></section>
 
  <section id="premium" aria-label="프리미엄 멤버십">
- <div class="wrap">
- <div class="match-card">
- <h2>프리미엄 멤버십</h2>
+ <div class="wrap"><details class="ui-fold"><summary>프리미엄 멤버십</summary><div class="fold-body">
  <p>비회원은 <strong>월 <span class="premium-price-value">9,900원</span></strong> 선택형이에요. 기본 기능은 모두에게 무료로 유지합니다.</p>
  <ul class="chips">
  <li>AI 코치 심층 분석</li>
@@ -234,20 +225,18 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  </ul>
  <p><small>고수 클럽 가입하면 무료입니다. 클럽에서 나가면 프리미엄이 바로 끝납니다.</small> 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p><p><strong>환불 정책:</strong> 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다. 결제 전에 별도 동의를 받습니다.</p>
  <a class="btn-ghost" href="tools.html#premium" aria-disabled="true">결제 준비 중 · 프리미엄 보기</a>
- </div>
- </div>
+ </div></details></div>
  </section>
 
  <section id="install-app" aria-label="앱 설치">
 <div class="wrap">
-<div class="sec-head"><div class="kicker">Install App</div>
-<h2>앱으로 설치하기</h2>
+<details class="ui-fold"><summary>앱으로 설치하기</summary><div class="fold-body"><div class="sec-head">
 <p>홈 화면에 설치하면 앱처럼 전체 화면으로 열리고, 오프라인에서도 기본 화면을 볼 수 있어요.</p></div>
 <div class="mini-grid">
 <div class="mini-card"><h3>안드로이드</h3><p>크롬 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 눌러 주세요.</p>
 <p style="margin-top:14px"><button class="btn-match" data-install-app hidden style="border:0;cursor:pointer;font:inherit">앱 설치하기</button></p></div>
 <div class="mini-card"><h3>아이폰</h3><p>사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택해 주세요.</p></div>
-</div></div></section>
+</div></div></details></div></section>
 
 <section id="mini-games" aria-label="미니 게임">
  <div class="wrap">
@@ -267,7 +256,9 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <h3>치팅 탐지</h3>
  <p>엔진 일치율과 시간 단서를 읽고 치팅 여부를 판정합니다.</p>
  </a>
- <div class="mini-card soon" aria-label="레이팅 주식 준비 중">
+ </div>
+<details class="ui-fold"><summary>준비 중인 미니 게임</summary><div class="fold-body"><div class="mini-grid soon-grid">
+<div class="mini-card soon" aria-label="레이팅 주식 준비 중">
  <span class="status soon">준비 중</span>
  <h3>레이팅 주식</h3>
  <p>선수 레이팅이 오를지 내릴지 포인트를 걸고 순위를 겨룹니다.</p>
@@ -372,7 +363,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <h3>기물 공장</h3>
  <p>폰을 생산하고 합성해 퀸까지 만드는 방치형 공장입니다.</p>
  </div>
- </div>
+</div></div></details>
  </div>
  </section>
 
@@ -383,7 +374,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 
  <footer>
  <div class="wrap">
- <div>♞ 체스 랩 · <small>고수 클럽 가입하면 프리미엄 무료</small></div>
+ <div>♞ 체스 랩 · <small>고수 클럽 가입하면 무료</small></div>
  </div>
  </footer>
 <script>
@@ -427,6 +418,6 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
 document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
-<script src="i18n.js"></script>
+<script src="ui.js" defer></script><script src="i18n.js"></script>
 </body>
 </html>

@@ -101,16 +101,14 @@ button.btn:disabled{opacity:.55;cursor:wait}
 .pw{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.pb{color:#151515}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
+<link rel="stylesheet" href="ui.css">
 </head><body>
 <header><div class="wrap nav">
 <a class="logo" href="index.html">♞ 체스 <span>랩</span></a>
-<nav class="nav-links">
-<a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="links.html">링크 모음</a><a href="#premium">프리미엄</a><a href="#settings">설정</a><a href="#account">회원</a><button class="tab" id="themeToggle" type="button" style="padding:7px 13px">다크 모드</button>
-<a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">♟ 매칭 시스템</a>
-</nav></div></header>
+<nav class="nav-links"><a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="links.html">링크 모음</a><a href="#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></nav></div></header>
 <main class="wrap">
 <h1>분석 · 학습 · 훈련</h1>
-<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 기본 기능은 무료이고, 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 선택형입니다.</p>
+<p class="lead">필요한 기능만 탭에서 골라 쓰세요. 기본 기능은 무료입니다.</p>
 
 <div class="tabs" role="tablist">
 <button class="tab on" data-tab="analysis">분석 보드</button>
@@ -190,8 +188,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <h3>오프닝 탐색기</h3><p class="small">현재 레슨局面에서 자주 나오는 다음 수를 보여 줍니다.</p>
 <div id="explorer"></div>
 </div></div>
-<h3>유튜브 강의</h3><p class="small">오프닝별 유명 유튜버 강의예요. 영상은 유튜브에서 재생됩니다.</p>
-<div class="video-grid" id="videoGrid"></div>
+<details class="ui-fold"><summary>유튜브 강의</summary><div class="fold-body"><p class="small">오프닝별 유명 유튜버 강의예요. 영상은 유튜브에서 재생됩니다.</p>
+<div class="video-grid" id="videoGrid"></div></div></details>
 </div></section>
 
 <section class="panel" id="panel-train"><div class="card">
@@ -204,8 +202,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="btn-row"><button class="btn" id="pNext">다음 퍼즐</button><button class="btn ghost" id="pRestart">같은 과제 다시</button><button class="btn ghost" id="pHint">힌트</button><button class="btn ghost" id="pShow">정답 보기</button></div>
 <div><label>승격 기물</label><select id="pPromo"><option value="q">퀸</option><option value="r">룩</option><option value="b">비숍</option><option value="n">나이트</option></select></div>
 <p id="pInfo" class="small"></p>
-<h3>내 퍼즐 기록</h3><div id="pStats"></div>
-<h3>퍼즐 랭킹</h3><p class="small">이 브라우저 기록 기준이에요. 클럽 랭킹은 매칭 시스템과 공지에서 확인하세요.</p><div id="pRank"></div>
+<details class="ui-fold"><summary>내 기록과 랭킹</summary><div class="fold-body"><h3>내 퍼즐 기록</h3><div id="pStats"></div>
+<h3>퍼즐 랭킹</h3><p class="small">이 브라우저 기록 기준이에요. 클럽 랭킹은 매칭 시스템과 공지에서 확인하세요.</p><div id="pRank"></div></div></details>
 </div></div></div></section>
 
 <section class="panel" id="panel-prep"><div class="card">
@@ -219,8 +217,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="btn-row"><button class="btn" id="prepAll">한 번에 분석</button></div>
 <p class="small">이름만으로 아이디를 추정하지는 않아요. 본인이 공개한 아이디만 넣어 주세요.</p>
 </div>
-<div class="card" id="sec-scout">
-<h2>상대 기보 분석</h2><p class="muted">체스닷컴 또는 리체스 아이디를 넣으면 공개 대국을 가져와 오프닝, 첫 수, 시간 컨트롤별 성적과 최근 폼을 요약합니다. 대회 전에 상대를 준비할 때 쓰세요.</p>
+<details class="ui-fold" id="sec-scout"><summary>상대 기보 분석</summary><div class="fold-body"><p class="muted">체스닷컴 또는 리체스 아이디를 넣으면 공개 대국을 가져와 오프닝, 첫 수, 시간 컨트롤별 성적과 최근 폼을 요약합니다. 대회 전에 상대를 준비할 때 쓰세요.</p>
 <div class="row scout-row">
 <div><label>사이트</label><select id="scoutSite"><option value="chesscom">체스닷컴</option><option value="lichess">리체스</option></select></div>
 <div><label>상대 아이디</label><input id="scoutUser" placeholder="예: chess-id"></div>
@@ -240,9 +237,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="row"><div><label>FOA 아이디 또는 프로필 링크</label><input id="foaUser" placeholder="예: @username 또는 https://chessarena.com/@username"></div>
 <div><label>&nbsp;</label><button class="btn ghost" id="foaBtn">FOA 기보 가져오기</button></div></div>
 <div id="foaOut"></div>
-</div>
-<div class="card" id="sec-ratings">
-<h2>레이팅 조회 · 상대 준비</h2><p class="muted">체스닷컴, 리체스, FIDE 공개 레이팅을 조회하고 상대 준비 체크리스트를 만듭니다.</p>
+</div></details>
+<details class="ui-fold" id="sec-ratings"><summary>레이팅 조회 · 상대 준비</summary><div class="fold-body"><p class="muted">체스닷컴, 리체스, FIDE 공개 레이팅을 조회하고 상대 준비 체크리스트를 만듭니다.</p>
 <div class="grid">
 <div class="mini"><h3>체스닷컴</h3><label>아이디</label><input id="ccUser" placeholder="체스닷컴 아이디">
 <div class="btn-row"><button class="btn" id="ccBtn">조회</button></div><div id="ccOut" class="small"></div></div>
@@ -253,9 +249,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="btn-row"><button class="btn" id="fideBtn">조회</button></div><div id="fideOut" class="small"></div></div>
 </div>
 <div id="prepOut"></div>
-</div>
-<div class="card" id="sec-cheat">
-<h3>치팅 감지</h3>
+</div></details>
+<details class="ui-fold" id="sec-cheat"><summary>치팅 감지</summary><div class="fold-body">
 <p class="muted">엔진으로 각 수를 분석해 통계적 이상 신호를 계산합니다. 오프닝 초반 8수는 암기 구간이라 제외하고, 레이팅과 시간 컨트롤을 반영해 기대치를 조정해요.</p>
 <p class="small note"><b>중요:</b> 이 결과는 증거가 아니라 통계적 이상 신호예요. 한 판만으로 특정인을 치터라고 단정할 수 없습니다. 의심되면 해당 플랫폼에 신고해 공식 조사를 맡기세요.</p>
 <label>PGN 붙여넣기</label><textarea id="cheatPgn" rows="6" placeholder="분석할 대국 PGN을 붙여넣으세요"></textarea>
@@ -275,9 +270,8 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="progress" id="cheatProgWrap" style="display:none"><i id="cheatProg" style="width:0%"></i></div>
 <p id="cheatMsg" class="small"></p>
 <div id="cheatOut"></div>
-</div>
-<div class="card" id="sec-report">
-<h2>AI 코치 · 대국 분석</h2><p class="muted">PGN을 붙여넣거나 체스닷컴·리체스 아이디로 최근 대국을 불러오면, 내 색상 기준으로 구간별 약점과 아쉬운 수, 맞춤 훈련을 알려 드려요.</p>
+</div></details>
+<details class="ui-fold" id="sec-report"><summary>AI 코치 · 대국 분석</summary><div class="fold-body"><p class="muted">PGN을 붙여넣거나 체스닷컴·리체스 아이디로 최근 대국을 불러오면, 내 색상 기준으로 구간별 약점과 아쉬운 수, 맞춤 훈련을 알려 드려요.</p>
 <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
 <div><label>사이트</label><select id="rSite"><option value="chesscom">체스닷컴</option><option value="lichess">리체스</option></select></div>
 <div><label>내 아이디</label><input id="rUser" placeholder="예: chess-id"></div>
@@ -289,7 +283,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="btn-row"><button class="btn" id="rAnalyze">AI 코치 분석</button></div>
 <div id="rResult"></div>
 <h3>대국 보관함</h3><p class="small">분석한 PGN을 브라우저에 저장합니다.</p><div id="archiveList"></div>
-</div></section>
+</div></details></section>
 
 <section class="panel" id="panel-tools"><div class="card">
 <h2>도구</h2>
@@ -339,21 +333,21 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 <span class="premium-price-value">9,900원</span></div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>내 블런더 맞춤 퍼즐</li><li>오프닝 레퍼토리 훈련</li><li>레이팅 전망</li><li>대회 준비 팩</li><li>약점별 7일 훈련 계획</li><li>연구 클라우드 저장</li><li>프리미엄 배지</li></ul></div>
 </div>
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
-<div class="mini" style="margin-top:16px"><h3>체스닷컴 통찰</h3>
+<details class="ui-fold"><summary>체스닷컴 통찰</summary><div class="fold-body">
 <p class="muted">체스닷컴 공개 대국을 자체 계산해 정확도 추세, 오프닝·색상·시간 컨트롤별 성적, 블런더 패턴, 시간 사용, 레이팅 변화와 강점·약점을 보여 줘요.</p>
 <div class="row"><div><label>체스닷컴 아이디</label><input id="insightUser" placeholder="예: chess-id"></div>
 <div><label>가져올 대국 수</label><select id="insightCount"><option value="20">최근 20판</option><option value="50">최근 50판</option><option value="100">최근 100판</option></select></div></div>
 <div class="btn-row"><button class="btn ghost" id="insightBasicBtn" type="button">기본 요약 보기</button><button class="btn" id="insightDetailBtn" type="button">프리미엄 상세 통찰</button><button class="btn ghost" id="insightCancelBtn" type="button" hidden>분석 취소</button></div>
-<p id="insightMsg" class="small"></p><div id="insightOut"></div></div>
+<p id="insightMsg" class="small"></p><div id="insightOut"></div></div></details>
 
-<div class="mini" style="margin-top:16px"><h3>프리미엄 게임 리뷰</h3>
+<details class="ui-fold"><summary>프리미엄 게임 리뷰</summary><div class="fold-body">
 <p class="muted">PGN을 붙여넣으면 Stockfish 평가로 수마다 분류하고 정확도, 평가 그래프, 핵심 장면, 최선수와 이유를 보여 줘요. 보상 있는 희생이나 유일한 승부수처럼 엄격한 기준을 통과한 수만 <b>!!! 성진수</b>로 표시합니다.</p>
 <label>PGN</label><textarea id="reviewPgn" rows="5" placeholder="PGN을 붙여넣으세요"></textarea>
 <div class="row"><div><label>내 색상</label><select id="reviewColor"><option value="w">백</option><option value="b">흑</option></select></div>
 <div><label>&nbsp;</label><div class="btn-row" style="margin:0"><button class="btn" id="reviewBtn" type="button">게임 리뷰 시작</button><button class="btn ghost" id="reviewCancelBtn" type="button" hidden>취소</button></div></div></div>
-<p id="reviewMsg" class="small"></p><div id="reviewOut"></div></div>
+<p id="reviewMsg" class="small"></p><div id="reviewOut"></div></div></details>
 
-<div class="mini" style="margin-top:16px"><h3>프리미엄 괴물 팩</h3>
+<details class="ui-fold"><summary>프리미엄 괴물 팩</summary><div class="fold-body">
 <p class="muted">상세 통찰을 먼저 실행하면 내 블런더 맞춤 퍼즐, 오프닝 레퍼토리 훈련, 시간 관리 분석, 레이팅 전망, 대회 준비 팩, 약점별 7일 훈련 계획을 한 번에 만들어요.</p>
 <div class="btn-row"><button class="btn" id="monsterBtn" type="button">괴물 팩 만들기</button><button class="btn ghost" id="monsterCopyBtn" type="button">대회 준비 팩 복사</button></div>
 <p id="monsterMsg" class="small"></p><div id="monsterOut"></div>
@@ -367,9 +361,9 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <label>FEN</label><input id="studyFen" placeholder="FEN을 붙여넣으세요">
 <label>PGN 또는 메모</label><textarea id="studyPgn" rows="3" placeholder="PGN이나 메모를 넣어 주세요"></textarea>
 <div class="btn-row"><button class="btn" id="studySaveBtn" type="button">클라우드에 저장</button><button class="btn ghost" id="studyLoadBtn" type="button">내 연구 불러오기</button></div>
-<p id="studyMsg" class="small"></p><div id="studyOut"></div></div>
+<p id="studyMsg" class="small"></p><div id="studyOut"></div></div></details>
 
-<div class="note" style="margin-top:14px"><h3>환불 정책</h3><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div>
+<details class="ui-fold"><summary>환불 정책</summary><div class="fold-body"><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div></details>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
 <p class="small">고수 클럽 가입하면 무료입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
 <div id="premiumOwnerArea"></div>
@@ -380,7 +374,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div id="authArea"></div>
 </div></section>
 </main>
-<footer>체스 랩 · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 프리미엄 무료</small></footer>
+<footer>체스 랩 · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 무료</small></footer>
 <script src="chess.min.js"></script><!-- chess.js 0.10.3 (BSD-2-Clause) -->
 <script>
 "use strict";
@@ -2719,5 +2713,5 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
  });
 })();
 </script>
-<script src="i18n.js"></script>
+<script src="ui.js" defer></script><script src="i18n.js"></script>
 </body></html>
