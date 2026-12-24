@@ -1280,6 +1280,10 @@ async function ensureAuthTables(env){
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_subscriptions_account ON premium_subscriptions(account_id)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_studies (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, title TEXT NOT NULL, fen TEXT, pgn TEXT, note TEXT, created_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_studies_account ON premium_studies(account_id)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS public_studies (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT, tags TEXT, fen TEXT, pgn TEXT, status TEXT NOT NULL DEFAULT 'public', report_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_public_studies_created ON public_studies(status, created_at DESC)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_public_studies_account ON public_studies(account_id, created_at DESC)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS public_study_reports (study_id TEXT NOT NULL, account_id TEXT NOT NULL, reason TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (study_id, account_id))"),
   ]);
   const cols=await env.DB.prepare("PRAGMA table_info(accounts)").all();
   const names=new Set((cols.results||[]).map(c=>c.name));
@@ -1593,6 +1597,86 @@ async function handleAuth(request,env,url,body){
       await env.DB.prepare("DELETE FROM login_failures WHERE ip_hash=?").bind(String(body.ipHash)).run();}
     else{await env.DB.prepare("DELETE FROM ip_bans").run();await env.DB.prepare("DELETE FROM login_failures").run();}
     return json({ok:true});
+  }
+  return json({error:"찾을 수 없는 주소예요."},404);
+}
+
+// ---- 회원 공개 연구 ----
+function studyTags(v){
+  const raw=Array.isArray(v)?v.join(","):String(v||"");
+  return [...new Set(raw.split(/[,\s#]+/).map(t=>clean(t,30)).filter(Boolean))].slice(0,5);
+}
+function studyInput(body){
+  const title=clean(body.title,80), description=clean(body.description,1000);
+  const fen=clean(body.fen,200), pgn=clean(body.pgn,10000), tags=studyTags(body.tags);
+  if(title.length<2)return {error:"연구 제목을 2자 이상 입력해 주세요."};
+  if(!fen&&!pgn)return {error:"PGN이나 FEN 중 하나는 넣어 주세요."};
+  if(fen&&!/^[1-8pnbrqkPNBRQK]+\/[1-8pnbrqkPNBRQK\/]+ [wb] /.test(fen))return {error:"FEN 형식을 확인해 주세요."};
+  return {title,description,fen:fen||null,pgn:pgn||null,tags:tags.join(",")};
+}
+function publicStudyRow(r,me){
+  return {id:r.id,title:r.title,description:r.description||"",tags:(r.tags||"").split(",").filter(Boolean),
+    fen:r.fen||"",pgn:r.pgn||"",author:r.nickname||"",authorChessId:r.chess_id||"",mine:!!(me&&me.id===r.account_id),
+    views:r.views||0,createdAt:r.created_at,updatedAt:r.updated_at};
+}
+async function handlePublicStudies(request,env,url,body){
+  const path=url.pathname,method=request.method;
+  await ensureAuthTables(env);
+  const me=await accountFromSession(env,request);
+  const idMatch=path.match(/^\/api\/studies\/([^/]+)$/);
+  const reportMatch=path.match(/^\/api\/studies\/([^/]+)\/report$/);
+  if(path==="/api/studies"&&method==="GET"){
+    const q=clean(url.searchParams.get("q"),80),tag=clean(url.searchParams.get("tag"),30);
+    const like="%"+q.replace(/[%_]/g,"")+"%",tagLike="%"+tag.replace(/[%_]/g,"")+"%";
+    const rows=await env.DB.prepare(
+      "SELECT s.*,a.nickname,a.chess_id FROM public_studies s JOIN accounts a ON a.id=s.account_id "+
+      "WHERE s.status='public' AND (?='' OR s.title LIKE ? OR s.description LIKE ? OR s.tags LIKE ? OR a.nickname LIKE ?) "+
+      "AND (?='' OR s.tags LIKE ?) ORDER BY s.created_at DESC LIMIT 60"
+    ).bind(q,like,like,like,like,tag,tagLike).all();
+    return json({studies:(rows.results||[]).map(r=>publicStudyRow(r,me)),loggedIn:!!me});
+  }
+  if(idMatch&&method==="GET"){
+    const r=await env.DB.prepare("SELECT s.*,a.nickname,a.chess_id FROM public_studies s JOIN accounts a ON a.id=s.account_id WHERE s.id=? AND s.status='public'").bind(decodeURIComponent(idMatch[1])).first();
+    if(!r)return json({error:"연구를 찾을 수 없어요."},404);
+    await env.DB.prepare("UPDATE public_studies SET views=views+1 WHERE id=?").bind(r.id).run();
+    r.views=(r.views||0)+1;
+    return json({study:publicStudyRow(r,me),loggedIn:!!me});
+  }
+  if(!me)return json({error:"로그인한 회원만 연구를 올릴 수 있어요."},401);
+  if(path==="/api/studies"&&method==="POST"){
+    const input=studyInput(body);if(input.error)return json({error:input.error},400);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS c, MAX(created_at) AS last FROM public_studies WHERE account_id=? AND created_at>?").bind(me.id,now()-24*3600*1000).first();
+    if(recent&&recent.c>=5)return json({error:"스팸 방지를 위해 연구는 하루 5개까지 올릴 수 있어요."},429);
+    if(recent&&recent.last&&now()-recent.last<5*60*1000)return json({error:"연구는 5분에 하나씩 올릴 수 있어요. 조금 뒤 다시 시도해 주세요."},429);
+    const id=uid();
+    await env.DB.prepare("INSERT INTO public_studies (id,account_id,title,description,tags,fen,pgn,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'public',?,?)")
+      .bind(id,me.id,input.title,input.description,input.tags,input.fen,input.pgn,now(),now()).run();
+    return json({ok:true,id});
+  }
+  if(idMatch&&method==="PUT"){
+    const input=studyInput(body);if(input.error)return json({error:input.error},400);
+    const r=await env.DB.prepare("UPDATE public_studies SET title=?,description=?,tags=?,fen=?,pgn=?,updated_at=? WHERE id=? AND account_id=?")
+      .bind(input.title,input.description,input.tags,input.fen,input.pgn,now(),decodeURIComponent(idMatch[1]),me.id).run();
+    if(!r.meta||!r.meta.changes)return json({error:"본인 연구만 수정할 수 있어요."},403);
+    return json({ok:true});
+  }
+  if(idMatch&&method==="DELETE"){
+    const r=await env.DB.prepare("DELETE FROM public_studies WHERE id=? AND account_id=?").bind(decodeURIComponent(idMatch[1]),me.id).run();
+    if(!r.meta||!r.meta.changes)return json({error:"본인 연구만 삭제할 수 있어요."},403);
+    await env.DB.prepare("DELETE FROM public_study_reports WHERE study_id=?").bind(decodeURIComponent(idMatch[1])).run();
+    return json({ok:true});
+  }
+  if(reportMatch&&method==="POST"){
+    const id=decodeURIComponent(reportMatch[1]);
+    const study=await env.DB.prepare("SELECT account_id FROM public_studies WHERE id=? AND status='public'").bind(id).first();
+    if(!study)return json({error:"연구를 찾을 수 없어요."},404);
+    if(study.account_id===me.id)return json({error:"본인 연구는 신고할 수 없어요."},400);
+    const ins=await env.DB.prepare("INSERT OR IGNORE INTO public_study_reports (study_id,account_id,reason,created_at) VALUES (?,?,?,?)")
+      .bind(id,me.id,clean(body.reason,300),now()).run();
+    if(ins.meta&&ins.meta.changes){
+      await env.DB.prepare("UPDATE public_studies SET report_count=report_count+1,status=CASE WHEN report_count+1>=3 THEN 'hidden' ELSE status END WHERE id=?").bind(id).run();
+    }
+    return json({ok:true,message:"신고가 접수됐어요."});
   }
   return json({error:"찾을 수 없는 주소예요."},404);
 }
@@ -1973,6 +2057,7 @@ async function handleApi(request, env, url) {
   if (method === "OPTIONS") return json({ ok: true });
   if (path === "/api/translate" && method === "POST") return handleTranslate(request, env, body);
   if (path.startsWith("/api/auth/")) return handleAuth(request, env, url, body);
+  if (path === "/api/studies" || path.startsWith("/api/studies/")) return handlePublicStudies(request, env, url, body);
   if (path.startsWith("/api/card/")) return handleCard(request, env, url, body);
 
   if (path === "/api/state" && method === "GET") {
