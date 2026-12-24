@@ -325,9 +325,10 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="btn-row"><button class="btn" id="eloBtn">계산</button></div><div id="eloOut" class="small"></div></div>
 <div class="mini"><h3>체스 시계</h3>
 <label>분 (양쪽)</label><input id="clockMin" type="number" value="10">
-<label>추가 시간 (초)</label><input id="clockInc" type="number" value="5">
+<label>추가 시간 (초)</label><input id="clockInc" type="number" value="5" step="0.1" min="0">
+<label>시간 표시</label><select id="clockPrec"><option value="auto">자동 (20초 미만이면 0.1초)</option><option value="tenth">항상 0.1초</option><option value="second">초 단위</option></select>
 <div class="btn-row"><button class="btn" id="clockStart">시작/초기화</button></div>
-<div class="clock"><div class="face" id="clockW">10:00</div><div class="face" id="clockB">10:00</div></div>
+<div class="clock"><div class="face" id="clockW">10:00.0</div><div class="face" id="clockB">10:00.0</div></div>
 <p class="small">자기 시계를 눌러 상대 차례로 넘기세요. 시간 관리 연습에도 쓸 수 있어요.</p></div>
 <div class="mini"><h3>시청자 참가 대국 신청</h3>
 <label>닉네임</label><input id="arenaNick"><label>체스닷컴 아이디</label><input id="arenaId">
@@ -2391,17 +2392,45 @@ $("fideBtn").onclick=async()=>{const q=$("fideQ").value.trim();if(!q)return;
 $("eloBtn").onclick=()=>{const me=+$("eloMe").value,opp=+$("eloOpp").value,k=+$("eloK").value;
  const exp=1/(1+Math.pow(10,(opp-me)/400));
  $("eloOut").innerHTML="기대 승점 <b>"+exp.toFixed(2)+"</b><br>승리 시 +"+(k*(1-exp)).toFixed(1)+" · 무승부 시 "+(k*(0.5-exp)).toFixed(1)+" · 패배 시 "+(-k*exp).toFixed(1);};
-let clock={w:600,b:600,turn:null,timer:null,inc:5};
-function fmtClock(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+let clock={w:600000,b:600000,turn:null,timer:null,inc:5000,lastTs:0};
+function fmtClock(ms){
+ ms=Math.max(0,Math.round(ms));
+ const prec=($("clockPrec")||{}).value||"auto";
+ const showTenth=prec==="tenth"||(prec==="auto"&&ms<20000);
+ if(!showTenth){
+  const totalSec=Math.ceil(ms/1000);
+  return Math.floor(totalSec/60)+":"+String(totalSec%60).padStart(2,"0");
+ }
+ const totalTenth=Math.ceil(ms/100);
+ const min=Math.floor(totalTenth/600),sec=Math.floor(totalTenth%600/10),tenth=totalTenth%10;
+ return min+":"+String(sec).padStart(2,"0")+"."+tenth;
+}
 function renderClock(){$("clockW").textContent=fmtClock(clock.w);$("clockB").textContent=fmtClock(clock.b);
- $("clockW").classList.toggle("active",clock.turn==="w");$("clockB").classList.toggle("active",clock.turn==="b");}
-$("clockStart").onclick=()=>{clock={w:+$("clockMin").value*60,b:+$("clockMin").value*60,turn:"w",inc:+$("clockInc").value,timer:null};
- clearInterval(clock.timer);renderClock();
- clock.timer=setInterval(()=>{if(!clock.turn)return;clock[clock.turn]-=0.25;
-  if(clock[clock.turn]<=0){clock[clock.turn]=0;clearInterval(clock.timer);alert((clock.turn==="w"?"백":"흑")+" 시간 초과!");}
-  renderClock();},250);};
-$("clockW").onclick=()=>{if(clock.turn==="w"){clock.w+=clock.inc;clock.turn="b";renderClock();}};
-$("clockB").onclick=()=>{if(clock.turn==="b"){clock.b+=clock.inc;clock.turn="w";renderClock();}};
+ $("clockW").classList.toggle("active",clock.turn==="w");$("clockB").classList.toggle("active",clock.turn==="b");
+ $("clockW").style.color=clock.w<10000&&clock.turn?"#c0453e":"";$("clockB").style.color=clock.b<10000&&clock.turn?"#c0453e":"";}
+function clockTick(){
+ if(!clock.turn)return;
+ const now=performance.now();
+ const elapsed=now-clock.lastTs;clock.lastTs=now;
+ clock[clock.turn]-=elapsed;
+ if(clock[clock.turn]<=0){clock[clock.turn]=0;const loser=clock.turn;clock.turn=null;clearInterval(clock.timer);renderClock();alert((loser==="w"?"백":"흑")+" 시간 초과!");return;}
+ renderClock();
+}
+$("clockStart").onclick=()=>{
+ clearInterval(clock.timer);
+ const baseMs=Math.max(0,(+$("clockMin").value||0)*60000);
+ clock={w:baseMs,b:baseMs,turn:"w",inc:Math.max(0,(+$("clockInc").value||0)*1000),timer:null,lastTs:performance.now()};
+ renderClock();
+ clock.timer=setInterval(clockTick,31);
+};
+function clockPress(color){
+ if(clock.turn!==color)return;
+ clockTick();if(!clock.turn)return;
+ clock[color]+=clock.inc;clock.turn=color==="w"?"b":"w";clock.lastTs=performance.now();renderClock();
+}
+$("clockW").onclick=()=>clockPress("w");
+$("clockB").onclick=()=>clockPress("b");
+$("clockPrec").onchange=renderClock;
 function renderArena(){const list=store.get("gosu-arena",[]);
  $("arenaList").innerHTML=list.length?list.map((a,i)=>(i+1)+". "+esc(a.nick)+" ("+esc(a.id)+") · "+esc(a.tc)).join("<br>"):"신청이 없어요.";}
 $("arenaAdd").onclick=()=>{const list=store.get("gosu-arena",[]);
