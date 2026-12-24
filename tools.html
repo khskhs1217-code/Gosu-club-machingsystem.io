@@ -91,6 +91,7 @@ html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="da
 html[data-theme="dark"] .moves{background:#171c18}
 html[data-theme="dark"] .tree-row{background:var(--surface)}
 .premium-price{font-size:34px;font-weight:900;line-height:1.1}.premium-badge{background:#1f5c39;color:#fff}.premium-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}.premium-list{margin:10px 0 0;padding-left:20px}.premium-list li{margin:6px 0}button.btn[disabled]{cursor:not-allowed;opacity:.65}
+.insight-lock{position:relative;overflow:hidden}.insight-blur{filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}.insight-bars{display:flex;align-items:flex-end;gap:5px;height:110px;border-bottom:1px solid var(--line);padding-top:10px}.insight-bar{flex:1;min-width:14px;background:var(--green);border-radius:5px 5px 0 0;position:relative}.insight-bar span{position:absolute;left:50%;transform:translateX(-50%);top:-20px;font-size:11px;font-weight:800;white-space:nowrap}.review-move{cursor:pointer}.review-move:hover{background:var(--tint)}.seongjin{font-weight:900;color:var(--green-dark)}
 .coach-box{background:var(--tint);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
 .coach-box h3{margin:0 0 6px;font-size:17px}.coach-box p{margin:0}
 .bot-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
@@ -335,9 +336,23 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <p class="muted">기존 기본 기능은 그대로 무료예요. 체스닷컴 아이디가 고수클럽에 가입돼 있으면 프리미엄이 무료로 지급되고, 클럽에서 나가면 바로 끝납니다. 비회원만 월 9,900원 선택형이에요.</p>
 <div class="premium-grid">
 <div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드와 봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
-<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 9,900원</div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
+<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 9,900원</div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
 </div>
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
+<div class="mini" style="margin-top:16px"><h3>체스닷컴 통찰</h3>
+<p class="muted">체스닷컴 공개 대국을 자체 계산해 정확도 추세, 오프닝·색상·시간 컨트롤별 성적, 블런더 패턴, 시간 사용, 레이팅 변화와 강점·약점을 보여 줘요.</p>
+<div class="row"><div><label>체스닷컴 아이디</label><input id="insightUser" placeholder="예: ouverture-e"></div>
+<div><label>가져올 대국 수</label><select id="insightCount"><option value="20">최근 20판</option><option value="50">최근 50판</option><option value="100">최근 100판</option></select></div></div>
+<div class="btn-row"><button class="btn ghost" id="insightBasicBtn" type="button">기본 요약 보기</button><button class="btn" id="insightDetailBtn" type="button">프리미엄 상세 통찰</button><button class="btn ghost" id="insightCancelBtn" type="button" hidden>분석 취소</button></div>
+<p id="insightMsg" class="small"></p><div id="insightOut"></div></div>
+
+<div class="mini" style="margin-top:16px"><h3>프리미엄 게임 리뷰</h3>
+<p class="muted">PGN을 붙여넣으면 Stockfish 평가로 수마다 분류하고 정확도, 평가 그래프, 핵심 장면, 최선수와 이유를 보여 줘요. 보상 있는 희생이나 유일한 승부수처럼 엄격한 기준을 통과한 수만 <b>!!! 성진수</b>로 표시합니다.</p>
+<label>PGN</label><textarea id="reviewPgn" rows="5" placeholder="PGN을 붙여넣으세요"></textarea>
+<div class="row"><div><label>내 색상</label><select id="reviewColor"><option value="w">백</option><option value="b">흑</option></select></div>
+<div><label>&nbsp;</label><div class="btn-row" style="margin:0"><button class="btn" id="reviewBtn" type="button">게임 리뷰 시작</button><button class="btn ghost" id="reviewCancelBtn" type="button" hidden>취소</button></div></div></div>
+<p id="reviewMsg" class="small"></p><div id="reviewOut"></div></div>
+
 <div class="note" style="margin-top:14px"><h3>환불 정책</h3><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
 <p class="small">고수클럽 회원은 결제 없이 프리미엄이 적용돼요. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
@@ -1600,7 +1615,7 @@ $("pTheme").onchange=nextPuzzle;
 $("pHint").onclick=()=>{if(pCur&&pIdx<pCur.solution.length)$("pMsg").textContent="힌트: "+pCur.solution[pIdx].slice(0,2)+" 칸 기물을 보세요.";};
 $("pShow").onclick=()=>{if(pCur)$("pMsg").textContent="정답 수순: "+pCur.solution.join(" ");};
 // ---- AI 코치 (대국 보고서) ----
-let coachGames=[],coachMeta=null,coachBusy=false;
+let coachGames=[],coachMeta=null,coachBusy=false,coachCancelFlag=false;
 function coachColorFor(detailHeaders){
  const sel=$("rColor").value;
  if(sel==="w"||sel==="b")return{color:sel,assumed:false};
@@ -1697,6 +1712,7 @@ async function coachAnalyzeInner(pgn,color,opts){
  await cheatEngine();
  const evals=[];
  for(let i=0;i<fens.length;i++){
+  if(coachCancelFlag)throw new Error("분석을 취소했어요.");
   const c=new Chess(fens[i]);
   if(c.in_checkmate())evals.push({cp:-1000,bestUci:null});
   else if(c.in_draw()||c.in_stalemate())evals.push({cp:0,bestUci:null});
@@ -1704,7 +1720,9 @@ async function coachAnalyzeInner(pgn,color,opts){
    evals.push({cp:r.cp,bestUci:r.bestmove});}
   if(opts.onProgress)opts.onProgress(i+1,fens.length);
  }
- return analyzeFromEvals(pgn,color,evals);
+ const detail=analyzeFromEvals(pgn,color,evals);
+ if(detail&&opts.returnEvals)detail.evals=evals;
+ return detail;
 }
 async function runCoachSingle(){
  const pgn=$("rPgn").value;
@@ -2094,6 +2112,10 @@ function premiumExpiryText(){return authMe&&authMe.premiumUntil?new Date(authMe.
 function renderPremium(){
  const st=$("premiumStatus"),owner=$("premiumOwnerArea");if(!st)return;
  const agree=$("refundPolicyAgree");if(agree&&authMe&&authMe.premiumRefundPolicyAgreedAt)agree.checked=true;
+ const iu=$("insightUser");if(iu&&authMe&&!iu.value)iu.value=authMe.chessId;
+ const idb=$("insightDetailBtn"),rb=$("reviewBtn");
+ if(idb)idb.textContent=authMe&&authMe.premium?"프리미엄 상세 통찰":"상세 통찰은 프리미엄";
+ if(rb)rb.textContent=authMe&&authMe.premium?"게임 리뷰 시작":"게임 리뷰는 프리미엄";
  if(!authMe){st.innerHTML="로그인하면 내 프리미엄 상태를 확인할 수 있어요. 기본 기능은 로그인 없이도 무료로 쓸 수 있어요.";if(owner)owner.innerHTML="";return;}
  st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수클럽 회원이라 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수클럽 가입 여부가 확인되면 프리미엄이 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 고수클럽에 가입하면 프리미엄이 무료이고, 비회원은 월 9,900원 선택형입니다.');
  if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>운영자 테스트</h3><p class="small">운영자 계정만 테스트용 프리미엄을 켜거나 끌 수 있어요. 일반 사용자는 스스로 켤 수 없습니다.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
@@ -2136,6 +2158,243 @@ function renderAuth(){
  if(authMe.fideId)fetch("https://lichess.org/api/fide/player/"+encodeURIComponent(authMe.fideId)).then(r=>r.json()).then(p=>{
   const el2=$("fideRatings");if(el2&&p.id)el2.innerHTML=esc(p.name)+" "+(p.title||"")+"<br>스탠다드 <b>"+(p.standard??"-")+"</b> · 래피드 <b>"+(p.rapid??"-")+"</b> · 블리츠 <b>"+(p.blitz??"-")+"</b>";}).catch(()=>{});
 }
+// ---- 프리미엄 통찰 & 게임 리뷰 (공개 기보 자체 계산) ----
+let insightBusy=false;
+function insightGroup(games,keyFn){
+ const m=new Map();
+ games.forEach(g=>{const k=keyFn(g)||"기타";const a=m.get(k)||{key:k,games:0,pts:0,w:0,d:0,l:0};a.games++;a.pts+=g.score;if(g.score===1)a.w++;else if(g.score===0.5)a.d++;else a.l++;m.set(k,a);});
+ return [...m.values()].map(a=>({...a,scorePct:Math.round(a.pts/a.games*100)})).sort((a,b)=>b.games-a.games);
+}
+function insightTable(title,rows){
+ if(!rows.length)return "";
+ return '<div class="mini"><h3>'+esc(title)+'</h3><table><tr><th>구분</th><th>판수</th><th>승-무-패</th><th>득점률</th></tr>'+
+ rows.slice(0,8).map(a=>'<tr><td>'+esc(a.key)+'</td><td>'+a.games+'</td><td>'+a.w+'-'+a.d+'-'+a.l+'</td><td><b>'+a.scorePct+'%</b></td></tr>').join("")+"</table></div>";
+}
+function ratingTrendHtml(games){
+ const byTc=new Map();
+ [...games].sort((a,b)=>a.date-b.date).forEach(g=>{if(!g.myRating)return;const a=byTc.get(g.tc)||[];a.push(g.myRating);byTc.set(g.tc,a);});
+ const rows=[...byTc.entries()].map(([tc,rs])=>({tc,first:rs[0],last:rs[rs.length-1],peak:Math.max(...rs),change:rs[rs.length-1]-rs[0],games:rs.length}));
+ if(!rows.length)return "";
+ return '<div class="mini"><h3>레이팅 변화</h3><table><tr><th>시간 컨트롤</th><th>시작</th><th>최근</th><th>최고</th><th>변화</th></tr>'+
+ rows.map(r=>'<tr><td>'+esc(r.tc)+'</td><td>'+r.first+'</td><td>'+r.last+'</td><td>'+r.peak+'</td><td><b>'+(r.change>0?"+":"")+r.change+'</b></td></tr>').join("")+"</table></div>";
+}
+function renderInsightBasic(user,games){
+ const w=games.filter(g=>g.score===1).length,d=games.filter(g=>g.score===0.5).length,l=games.length-w-d;
+ const scorePct=games.length?Math.round((w+d*0.5)/games.length*100):0;
+ const openings=insightGroup(games,g=>g.opening),colors=insightGroup(games,g=>g.color==="w"?"백":"흑"),tcs=insightGroup(games,g=>g.tc);
+ $("insightOut").innerHTML='<div class="grid" style="margin-top:14px"><div class="mini"><h3>'+esc(user)+' 기본 요약</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+scorePct+'%</p><p>최근 '+games.length+'판 · '+w+'승 '+d+'무 '+l+'패</p><p class="small">자주 둔 오프닝: '+esc(openings[0]?openings[0].key:"-")+'</p></div>'+
+ ratingTrendHtml(games)+'</div><div class="grid" style="margin-top:14px">'+insightTable("색상별 성적",colors)+insightTable("시간 컨트롤별 성적",tcs)+insightTable("오프닝별 성적",openings)+"</div>"+
+ '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 고수클럽 회원은 무료로 열리고, 비회원은 월 9,900원 프리미엄 구조에 연결됩니다.</p></div>';
+}
+function parseClockSeconds(text){
+ const parts=text.split(":").map(Number);if(parts.some(isNaN))return null;
+ return parts.reduce((a,x)=>a*60+x,0);
+}
+function timeUseStats(games){
+ let moves=0,totalUsed=0,lowTime=0,clocks=0;
+ const byPhase={opening:{n:0,used:0},middlegame:{n:0,used:0},endgame:{n:0,used:0}};
+ games.forEach(g=>{
+  const tc=pgnHeader(g.pgn,"TimeControl");const m=/^(\d+)(?:\+(\d+))?$/.exec(tc||"");
+  const base=m?+m[1]:null,inc=m&&m[2]?+m[2]:0;
+  const clockTexts=[...g.pgn.matchAll(/\[%clk\s+([0-9:.]+)\]/g)].map(x=>parseClockSeconds(x[1]));
+  if(!clockTexts.length||base===null)return;
+  clocks++;
+  const prev={w:base,b:base};
+  clockTexts.forEach((clock,i)=>{
+   const color=i%2===0?"w":"b";if(color!==g.color||clock===null)return;
+   const used=Math.max(0,prev[color]+inc-clock);prev[color]=clock;
+   const moveNo=Math.floor(i/2)+1;const phase=moveNo<=10?"opening":(moveNo<=30?"middlegame":"endgame");
+   moves++;totalUsed+=used;if(clock<30)lowTime++;
+   byPhase[phase].n++;byPhase[phase].used+=used;
+  });
+ });
+ return{moves,avgUsed:moves?totalUsed/moves:0,lowTime,clocks,byPhase};
+}
+async function ensurePremiumForFeature(){
+ await refreshAuth();
+ if(authToken){try{const d=await api("/api/auth/premium");authMe=d.account;renderAuth();}catch(e){}}
+ if(!authMe||!authMe.premium)return false;
+ try{await api("/api/auth/premium/use",{method:"POST",body:"{}"});}catch(e){}
+ return true;
+}
+function strengthWeaknessHtml(agg,games,details,timeStats){
+ const my=agg.my,strengths=[],weaknesses=[];
+ const phaseRows=Object.keys(my.phases).filter(k=>my.phases[k].n>=5).map(k=>({k,avg:my.phases[k].avgLoss,blunders:my.phases[k].blunders,n:my.phases[k].n})).sort((a,b)=>a.avg-b.avg);
+ if(phaseRows.length){
+  const best=phaseRows[0],worst=phaseRows[phaseRows.length-1];
+  strengths.push(PHASE_KO[best.k]+" 평균 손실 "+best.avg+"으로 구간 중 가장 안정적이에요.");
+  if(worst.avg>=best.avg+25)weaknesses.push(PHASE_KO[worst.k]+" 평균 손실 "+worst.avg+", 블런더 "+worst.blunders+"회로 가장 약해요.");
+ }
+ const colors=insightGroup(games,g=>g.color==="w"?"백":"흑");
+ if(colors.length===2){
+  const sorted=[...colors].sort((a,b)=>b.scorePct-a.scorePct);
+  if(sorted[0].scorePct-sorted[1].scorePct>=15){
+   strengths.push(sorted[0].key+" 득점률 "+sorted[0].scorePct+"%가 강점이에요.");
+   weaknesses.push(sorted[1].key+" 득점률 "+sorted[1].scorePct+"%로 색상 편차가 커요.");
+  }
+ }
+ const openings=agg.openings.filter(o=>o.games>=2);
+ if(openings.length){
+  const strong=[...openings].sort((a,b)=>b.scorePct-a.scorePct)[0];
+  const weak=[...openings].sort((a,b)=>a.scorePct-b.scorePct)[0];
+  if(strong.scorePct>=65)strengths.push(strong.name+" 득점률 "+strong.scorePct+"% ("+strong.games+"판)가 강점이에요.");
+  if(weak.scorePct<=40)weaknesses.push(weak.name+" 득점률 "+weak.scorePct+"% ("+weak.games+"판)가 약점이에요.");
+ }
+ const blunderRate=my.moves?my.blunders/my.moves*100:0;
+ if(blunderRate<=1.5)strengths.push("블런더율이 내 수의 "+blunderRate.toFixed(1)+"%로 낮아요.");
+ if(blunderRate>=4)weaknesses.push("블런더율이 내 수의 "+blunderRate.toFixed(1)+"%로 높아요. 큰 실수 줄이기가 우선이에요.");
+ if(timeStats.moves&&timeStats.lowTime>=5)weaknesses.push("남은 시간 30초 미만에서 둔 수가 "+timeStats.lowTime+"회예요. 시간 관리가 약점이에요.");
+ if(my.accuracy>=82)strengths.push("평균 정확도 "+my.accuracy+"%로 수의 질이 좋아요.");
+ if(my.accuracy<68)weaknesses.push("평균 정확도 "+my.accuracy+"%로 전술·계산 훈련이 필요해요.");
+ if(!strengths.length)strengths.push("표본 안에서 뚜렷한 강점은 아직 특정하기 어려워요. 판수가 늘면 더 정확해져요.");
+ if(!weaknesses.length)weaknesses.push("표본 안에서 뚜렷한 약점은 아직 특정하기 어려워요.");
+ const recs=coachRecommendations(agg,agg.weakOpening?agg.weakOpening.name:"");
+ return '<div class="grid" style="margin-top:14px"><div class="mini"><h3>강점 분석</h3><ul>'+strengths.map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul></div>'+
+ '<div class="mini"><h3>약점 분석</h3><ul>'+weaknesses.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul></div></div>"+
+ "<h3>약점별 맞춤 훈련 추천</h3>"+recButtonsHtml(recs);
+}
+async function runInsight(detail){
+ if(insightBusy)return;
+ const user=$("insightUser").value.trim().toLowerCase(),count=+$("insightCount").value;
+ if(!user){$("insightMsg").textContent="체스닷컴 아이디를 입력해 주세요.";return;}
+ insightBusy=true;coachCancelFlag=false;
+ $("insightBasicBtn").disabled=true;$("insightDetailBtn").disabled=true;$("insightCancelBtn").hidden=!detail;
+ try{
+  $("insightMsg").textContent="체스닷컴 공개 대국을 가져오는 중…";
+  const games=await fetchScoutGames("chesscom",user,count);
+  if(!games.length)throw new Error("공개 대국이 없어요.");
+  if(!detail){renderInsightBasic(user,games);$("insightMsg").textContent="기본 요약을 보여 줘요. 상세 통찰은 프리미엄에서 열립니다.";return;}
+  const premium=await ensurePremiumForFeature();
+  if(!premium){
+   renderInsightBasic(user,games);
+   $("insightMsg").textContent="상세 통찰은 프리미엄 기능이에요. 고수클럽 회원은 본인 인증 후 무료로 열립니다.";
+   return;
+  }
+  const list=games.slice(0,10),items=[],details=[];
+  for(let i=0;i<list.length;i++){
+   if(coachCancelFlag)throw new Error("분석을 취소했어요.");
+   $("insightMsg").textContent="프리미엄 통찰 분석 중… "+(i+1)+" / "+list.length+"판";
+   let d=null;
+   try{d=await coachAnalyze(list[i].pgn,list[i].color,{depth:8,nodes:12000});}catch(e){if(coachCancelFlag)throw e;}
+   if(!d){await sleep(20);d=analyzePgnDetailed(list[i].pgn,list[i].color);}
+   if(d){items.push({detail:d,score:list[i].score,opening:list[i].opening});details.push({game:list[i],detail:d});}
+  }
+  if(!items.length)throw new Error("분석할 수 있는 대국이 없어요.");
+  const agg=aggregateCoach(items),my=agg.my;
+  const chrono=[...details].sort((a,b)=>a.game.date-b.game.date);
+  const bars=chrono.map(x=>'<div class="insight-bar" style="height:'+Math.max(8,x.detail.my.accuracy)+'%"><span>'+x.detail.my.accuracy.toFixed(0)+'%</span></div>').join("");
+  const buckets={"1~10수":0,"11~20수":0,"21~30수":0,"31수 이후":0};let captureWorst=0,checkWorst=0,worstTotal=0;
+  details.forEach(x=>x.detail.my.worst.forEach(w=>{worstTotal++;if(w.capture)captureWorst++;if(w.check)checkWorst++;
+   if(w.moveNo<=10)buckets["1~10수"]++;else if(w.moveNo<=20)buckets["11~20수"]++;else if(w.moveNo<=30)buckets["21~30수"]++;else buckets["31수 이후"]++;}));
+  const timeStats=timeUseStats(games);
+  const colorRows=insightGroup(games,g=>g.color==="w"?"백":"흑"),tcRows=insightGroup(games,g=>g.tc);
+  $("insightOut").innerHTML=
+   '<div class="grid" style="margin-top:14px"><div class="mini"><h3>프리미엄 통찰 · '+esc(user)+'</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+my.accuracy.toFixed(1)+'%</p><p>최근 '+details.length+'판 엔진 분석 평균 정확도<br>득점률 '+agg.scorePct+'% · 평균 손실 '+(my.avgLoss/100).toFixed(2)+'폰</p></div>'+
+   ratingTrendHtml(games)+'</div>'+
+   '<div class="mini" style="margin-top:14px"><h3>정확도 추세</h3><div class="insight-bars">'+bars+'</div><p class="small">왼쪽이 오래된 대국, 오른쪽이 최근 대국이에요.</p></div>'+
+   '<div class="grid" style="margin-top:14px">'+insightTable("색상별 성적",colorRows)+insightTable("시간 컨트롤별 성적",tcRows)+
+   '<div class="mini"><h3>오프닝별 성적</h3><table><tr><th>오프닝</th><th>판수</th><th>득점률</th><th>오프닝 손실</th></tr>'+
+   agg.openings.slice(0,8).map(o=>'<tr><td>'+esc(o.name)+'</td><td>'+o.games+'</td><td><b>'+o.scorePct+'%</b></td><td>'+(o.openingAvgLoss/100).toFixed(2)+'폰</td></tr>').join("")+"</table></div>"+
+   '<div class="mini"><h3>블런더 패턴</h3><p>블런더 '+my.blunders+'회 · 실수 '+my.mistakes+'회 · 부정확 '+my.inaccuracies+'회</p><table><tr><th>구간</th><th>아쉬운 수</th></tr>'+
+   Object.entries(buckets).map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'회</td></tr>').join("")+'</table><p class="small">아쉬운 수 중 잡는 수 '+captureWorst+'회, 체크 수 '+checkWorst+'회 / 전체 '+worstTotal+'회</p>'+phaseTableHtml(my)+"</div>"+
+   '<div class="mini"><h3>시간 사용</h3>'+(timeStats.moves?'<p>시계 기록이 있는 '+timeStats.clocks+'판 기준<br>내 수 평균 <b>'+timeStats.avgUsed.toFixed(1)+'초</b> 사용<br>30초 미만 시간 압박 수 '+timeStats.lowTime+'회</p><table><tr><th>구간</th><th>평균 사용</th></tr>'+
+   Object.entries(timeStats.byPhase).map(([k,v])=>'<tr><td>'+PHASE_KO[k]+'</td><td>'+(v.n?(v.used/v.n).toFixed(1)+'초':'-')+'</td></tr>').join("")+"</table>":'<p>PGN에 시계 기록이 없어 시간 사용을 계산할 수 없어요.</p>')+"</div></div>"+
+   strengthWeaknessHtml(agg,games,details,timeStats)+
+   '<p class="small">체스닷컴 공개 기보를 Stockfish 평가로 자체 계산한 결과예요. 표본이 적으면 강점·약점 판단이 흔들릴 수 있어요.</p>';
+  $("insightMsg").textContent="프리미엄 상세 통찰이 끝났어요.";
+ }catch(e){$("insightMsg").textContent=e.message||"통찰을 만들지 못했어요.";}
+ finally{insightBusy=false;$("insightBasicBtn").disabled=false;$("insightDetailBtn").disabled=false;$("insightCancelBtn").hidden=true;}
+}
+$("insightBasicBtn").onclick=()=>runInsight(false);
+$("insightDetailBtn").onclick=()=>runInsight(true);
+$("insightCancelBtn").onclick=()=>{coachCancelFlag=true;if(cheatWorker)cheatWorker.postMessage("stop");};
+$("insightOut").addEventListener("click",e=>{
+ const b=e.target.closest("[data-rec-action]");if(!b)return;
+ const action=b.dataset.recAction;
+ if(action==="puzzle"){$("pMode").value="normal";$("pTheme").value=b.dataset.recTheme||"";openTab("train");nextPuzzle();}
+ else if(action==="endgame"){$("pMode").value="endgame";openTab("train");nextPuzzle();}
+ else if(action==="lesson"){const kw=b.dataset.recKeyword||"";const idx=LESSONS.findIndex(l=>kw&&l.name.includes(kw));if(idx>=0){$("lessonSel").value=String(idx);startLesson();}openTab("learn");}
+ else if(action==="bot")openTab("bot");
+});
+
+// ---- 프리미엄 게임 리뷰 ----
+function classifyReviewMove(x){
+ if(x.seongjin)return"!!! 성진수";
+ if(x.bestSan&&x.san===x.bestSan)return"최선수";
+ if(x.loss<=30)return"탁월한 수";
+ if(x.loss<=80)return"좋은 수";
+ if(x.loss<150)return"부정확";
+ if(x.loss<300)return"실수";
+ return"블런더";
+}
+function reviewRows(pgn,detail){
+ const game=new Chess();game.load_pgn(pgn);const hist=game.history({verbose:true});
+ const replay=new Chess(),rows=[];
+ hist.forEach((m,i)=>{
+  const before=detail.evals[i],after=detail.evals[i+1];
+  const beforeCp=Math.max(-1000,Math.min(1000,before.cp||0));
+  const afterCp=Math.max(-1000,Math.min(1000,after.cp||0));
+  const loss=Math.max(0,Math.min(1000,Math.round(beforeCp-(-afterCp))));
+  let bestSan=null;
+  if(before.bestUci){try{const c=new Chess(replay.fen());const bm=c.move({from:before.bestUci.slice(0,2),to:before.bestUci.slice(2,4),promotion:before.bestUci[4]||"q"});if(bm)bestSan=bm.san;}catch(e){}}
+  const moveNo=Math.floor(i/2)+1,phase=phaseOf(replay,moveNo);
+  const pieceVal=VAL[m.piece]||0,capturedVal=m.captured?(VAL[m.captured]||0):0;
+  const sacrifice=pieceVal>=300&&capturedVal<pieceVal-150;
+  const evalForMover=-afterCp;
+  const swing=evalForMover-beforeCp;
+  const forcing=m.san.includes("+")||m.san.includes("#")||!!m.captured||!!m.promotion;
+  // !!! 성진수: 평범한 최선수는 제외. 보상 있는 큰 희생이거나, 이미 이긴 국면이 아닌데
+  // 강제 수순으로 평가를 크게 뒤집어 승세를 만드는 경우만 엄격히 인정합니다.
+  const seongjin=bestSan===m.san&&loss<=5&&moveNo>8&&beforeCp<180&&evalForMover>=260&&forcing&&(sacrifice||swing>=260);
+  const reason=seongjin?(sacrifice?"큰 기물을 내주면서도 엔진 평가가 승세로 남는 보상 있는 희생이라 성진수로 봤어요.":"강제 수순으로 평가를 크게 뒤집어 승세를 만든 승부수라 성진수로 봤어요.")
+   :(bestSan===m.san?"엔진이 고른 최선수와 같아요."
+   :(loss>=300?"평가 손실이 커서 국면이 크게 나빠졌어요. 최선수와 비교해 보세요."
+   :(loss>=80?"더 좋은 대안이 있었어요. 최선수의 목적을 확인해 보세요.":"큰 손실 없이 국면을 유지한 수예요.")));
+  rows.push({i,moveNo,color:m.color,san:m.san,bestSan,loss,phase,seongjin,reason,evalWhite:m.color==="w"?evalForMover:-evalForMover});
+  replay.move(m);
+ });
+ rows.forEach(r=>r.label=classifyReviewMove(r));
+ return rows;
+}
+function evalGraphHtml(detail){
+ const pts=detail.evals.map((e,i)=>{
+  const turnWhite=i%2===0;const cp=Math.max(-800,Math.min(800,e.cp||0));
+  const whiteCp=turnWhite?cp:-cp;const x=detail.evals.length>1?i/(detail.evals.length-1)*100:0;
+  const y=50-whiteCp/800*46;return x.toFixed(1)+","+y.toFixed(1);
+ }).join(" ");
+ return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:150px;background:var(--tint);border-radius:10px" role="img" aria-label="평가 그래프"><line x1="0" y1="50" x2="100" y2="50" stroke="var(--line)" stroke-width="0.5"/><polyline points="'+pts+'" fill="none" stroke="var(--green)" stroke-width="1.6"/></svg><p class="small">위쪽이 백 우세, 아래쪽이 흑 우세예요.</p>';
+}
+let reviewBusy=false;
+async function runReview(){
+ if(reviewBusy)return;
+ const pgn=$("reviewPgn").value.trim(),color=$("reviewColor").value;
+ if(!pgn){$("reviewMsg").textContent="PGN을 붙여넣어 주세요.";return;}
+ const probe=new Chess();if(!probe.load_pgn(pgn)){$("reviewMsg").textContent="PGN을 읽지 못했어요.";return;}
+ reviewBusy=true;coachCancelFlag=false;$("reviewBtn").disabled=true;$("reviewCancelBtn").hidden=false;
+ try{
+  const premium=await ensurePremiumForFeature();
+  if(!premium){$("reviewMsg").textContent="게임 리뷰는 프리미엄 기능이에요. 고수클럽 회원은 본인 인증 후 무료로 열립니다.";$("reviewOut").innerHTML="";return;}
+  $("reviewMsg").textContent="Stockfish로 게임 리뷰를 만드는 중…";
+  const detail=await coachAnalyze(pgn,color,{depth:10,nodes:30000,returnEvals:true,
+   onProgress:(done,total)=>{$("reviewMsg").textContent="게임 리뷰 분석 중… "+done+" / "+total+"局面";}});
+  if(!detail)throw new Error("리뷰를 만들지 못했어요.");
+  const rows=reviewRows(pgn,detail);
+  const counts={};rows.forEach(r=>counts[r.label]=(counts[r.label]||0)+1);
+  const keyScenes=[...rows].sort((a,b)=>(b.seongjin-a.seongjin)||(b.loss-a.loss)).slice(0,5);
+  $("reviewOut").innerHTML=
+   '<div class="grid" style="margin-top:14px"><div class="mini"><h3>정확도</h3><p>백 <b>'+detail.white.accuracy.toFixed(1)+'%</b> · 흑 <b>'+detail.black.accuracy.toFixed(1)+'%</b></p><p class="small">'+Object.entries(counts).map(([k,v])=>esc(k)+" "+v+"회").join(" · ")+'</p></div>'+
+   '<div class="mini"><h3>핵심 장면</h3><ul>'+keyScenes.map(r=>'<li><b>'+r.moveNo+(r.color==="w"?". ":"... ")+esc(r.san)+'</b> '+esc(r.label)+' — '+esc(r.reason)+(r.bestSan&&r.bestSan!==r.san?' 최선수는 '+esc(r.bestSan)+'예요.':"")+"</li>").join("")+"</ul></div></div>"+
+   '<div class="mini" style="margin-top:14px"><h3>평가 그래프</h3>'+evalGraphHtml(detail)+"</div>"+
+   '<div class="mini" style="margin-top:14px;overflow-x:auto"><h3>수별 리뷰</h3><table><tr><th>수</th><th>분류</th><th>손실</th><th>최선수</th><th>이유</th></tr>'+
+   rows.map(r=>'<tr class="review-move"><td><b>'+r.moveNo+(r.color==="w"?". ":"... ")+esc(r.san)+'</b></td><td class="'+(r.seongjin?"seongjin":"")+'">'+esc(r.label)+'</td><td>'+(r.loss/100).toFixed(2)+'폰</td><td>'+esc(r.bestSan||"-")+'</td><td>'+esc(r.reason)+"</td></tr>").join("")+"</table></div>"+
+   '<p class="small">Stockfish 평가에 근거해 자체 계산한 리뷰예요. !!! 성진수는 보상 있는 큰 희생이나 평가를 크게 뒤집는 강제 승부수에만 엄격히 붙입니다.</p>';
+  $("reviewMsg").textContent="게임 리뷰가 끝났어요.";
+ }catch(e){$("reviewMsg").textContent=e.message||"게임 리뷰를 만들지 못했어요.";}
+ finally{reviewBusy=false;$("reviewBtn").disabled=false;$("reviewCancelBtn").hidden=true;}
+}
+$("reviewBtn").onclick=runReview;
+$("reviewCancelBtn").onclick=()=>{coachCancelFlag=true;if(cheatWorker)cheatWorker.postMessage("stop");};
+
 $("prepAll").onclick=()=>{
  const fide=$("prepFide").value.trim(),cc=$("prepCc").value.trim(),li=$("prepLi").value.trim(),my=$("prepMy").value.trim();
  if(cc){$("scoutSite").value="chesscom";$("scoutUser").value=cc;$("ccUser").value=cc;$("rSite").value="chesscom";$("rUser").value=cc;$("scoutBtn").click();$("ccBtn").click();}
