@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 
 <title>고수 클럽 — 분석·학습·훈련</title>
-<meta name="description" content="분석 보드, 봇 대국, 오프닝 학습, 퍼즐 훈련, 대국 보고서, 레이팅 조회까지. 고수클럽 가입하면 전부 무료입니다.">
+<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 고수클럽 가입하면 전부 무료입니다.">
 <style>
 :root{--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px;--sq-light:#eaeed2;--sq-dark:#739552}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
@@ -90,6 +90,12 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#171c18;color:var(--ink)}
 html[data-theme="dark"] .moves{background:#171c18}
 html[data-theme="dark"] .tree-row{background:var(--surface)}
+.coach-box{background:var(--tint);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
+.coach-box h3{margin:0 0 6px;font-size:17px}.coach-box p{margin:0}
+.bot-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+#bStatus{font-weight:700;min-height:1.6em}
+#bStatus.thinking{color:var(--green-dark)}
+button.btn:disabled{opacity:.55;cursor:wait}
 .pw{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.pb{color:#151515}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
@@ -103,7 +109,7 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 </nav></div></header>
 <main class="wrap">
 <h1>분석 · 학습 · 훈련</h1>
-<p class="lead">분석 보드부터 봇 대국, 오프닝 학습, 퍼즐 훈련, 대국 보고서, 레이팅 조회까지 한곳에 모았어요. 고수클럽 가입하면 전부 무료입니다.</p>
+<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 고수클럽 가입하면 전부 무료입니다.</p>
 
 <div class="tabs" role="tablist">
 <button class="tab on" data-tab="analysis">분석 보드</button>
@@ -124,7 +130,12 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 <p id="aEval" class="small" style="margin:2px 0">엔진을 불러오는 중이에요.</p>
 <p class="eval-pv" id="aPv"></p>
 <p class="small">실시간 엔진: Stockfish 19 lite (GPLv3) · <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a> · 평가는 백 기준이에요.</p>
-</div></div></div>
+</div></div>
+<div class="coach-box"><h3>AI 코치</h3>
+<p id="aCoach">엔진이 최선수를 계산하면 이유를 짧게 설명해 드려요.</p>
+<div class="btn-row"><button class="btn ghost" id="aCoachPlay" disabled>최선수 두기</button></div>
+<p class="small">설명은 엔진 평가·예상 수순과 잡기·체크·캐슬링 같은 실제 수의 근거만으로 만들어요.</p></div>
+</div>
 <div>
 <div class="btn-row">
 <button class="btn" id="aEngine">다시 분석</button>
@@ -147,11 +158,22 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 </div></div></div></section>
 
 <section class="panel" id="panel-bot"><div class="card">
-<h2>봇 대국</h2><p class="muted">난이도를 골라 AI와 대국하세요.</p>
+<h2>봇 대국</h2><p class="muted">봇 레이팅과 스타일을 골라 대국하세요. 오프닝 북을 쓰고, 레이팅이 낮을수록 사람처럼 실수합니다.</p>
 <div class="layout"><div><div class="board" id="bBoard"></div><p id="bStatus" class="small"></p></div>
-<div><div class="row"><div><label>난이도</label><select id="botLevel">
-<option value="1">입문</option><option value="2" selected>클럽</option><option value="3">고수</option></select></div>
-<div><label>내 색상</label><select id="botColor"><option value="w">백</option><option value="b">흑</option></select></div></div>
+<div><div class="bot-controls">
+<div><label>봇 레이팅</label><select id="botLevel">
+<option value="600">600 · 입문</option><option value="800">800 · 입문+</option>
+<option value="1000">1000 · 초급</option><option value="1200">1200 · 클럽 입문</option>
+<option value="1400" selected>1400 · 클럽</option><option value="1600">1600 · 클럽 고수</option>
+<option value="1800">1800 · 상급</option><option value="2000">2000 · 전문가급</option>
+<option value="2200">2200 · 마스터급</option><option value="2400">2400 · 고수</option></select></div>
+<div><label>봇 스타일</label><select id="botStyle">
+<option value="balanced" selected>균형형</option><option value="aggressive">공격형</option>
+<option value="defensive">수비형</option></select></div>
+<div><label>내 색상</label><select id="botColor">
+<option value="w">백</option><option value="b">흑</option><option value="random">무작위</option></select></div>
+</div>
+<div id="botProfile" style="margin-top:12px"></div>
 <div class="btn-row"><button class="btn" id="botNew">새 대국</button><button class="btn ghost" id="botUndo">무르기</button><button class="btn ghost" id="botResign">기권</button></div>
 <div class="moves" id="bMoves"></div></div></div></div></section>
 
@@ -252,12 +274,17 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 <div id="cheatOut"></div>
 </div>
 <div class="card" id="sec-report">
-<h2>대국 분석 보고서</h2><p class="muted">PGN을 붙여넣거나 체스닷컴 아이디로 최근 대국을 불러와 정확도와 블런더를 요약합니다.</p>
-<label>PGN</label><textarea id="rPgn" rows="6" placeholder="PGN을 붙여넣으세요"></textarea>
-<div class="btn-row"><button class="btn" id="rAnalyze">보고서 만들기</button></div>
-<div class="row"><div><label>체스닷컴 아이디</label><input id="rUser" placeholder="예: ouverture-e"></div>
-<div><label>&nbsp;</label><button class="btn ghost" id="rFetch">최근 대국 불러오기</button></div></div>
-<div id="rGames"></div><div id="rResult"></div>
+<h2>AI 코치 · 대국 분석</h2><p class="muted">PGN을 붙여넣거나 체스닷컴·리체스 아이디로 최근 대국을 불러오면, 내 색상 기준으로 구간별 약점과 아쉬운 수, 맞춤 훈련을 알려 드려요.</p>
+<div class="row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+<div><label>사이트</label><select id="rSite"><option value="chesscom">체스닷컴</option><option value="lichess">리체스</option></select></div>
+<div><label>내 아이디</label><input id="rUser" placeholder="예: ouverture-e"></div>
+<div><label>내 색상</label><select id="rColor"><option value="auto">자동 (아이디로 판단)</option><option value="w">백</option><option value="b">흑</option></select></div>
+<div><label>&nbsp;</label><button class="btn ghost" id="rFetch">최근 대국 불러오기</button></div>
+</div>
+<div id="rGames"></div>
+<label>PGN 직접 분석</label><textarea id="rPgn" rows="6" placeholder="PGN을 붙여넣으세요"></textarea>
+<div class="btn-row"><button class="btn" id="rAnalyze">AI 코치 분석</button></div>
+<div id="rResult"></div>
 <h3>대국 보관함</h3><p class="small">분석한 PGN을 브라우저에 저장합니다.</p><div id="archiveList"></div>
 </div></section>
 
@@ -432,24 +459,74 @@ function attachBoardPointer(el){
 function moveList(chess){const h=chess.history();let out="";
  for(let i=0;i<h.length;i+=2)out+=(i/2+1)+". "+h[i]+(h[i+1]?" "+h[i+1]:"")+"  ";
  return out||"아직 수가 없어요.";}
+// [pure-start] 엔진 평가 · 봇 · AI 코치 순수 로직 (단위 테스트 추출 구간)
 // engine
 const VAL={p:100,n:320,b:330,r:500,q:900,k:0};
 const PST={p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
-n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50]};
+n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-50,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]};
+const PSTV={};for(const t in VAL){PSTV[t]=PST[t]?PST[t].map(v=>v+VAL[t]):new Array(64).fill(VAL[t]);}
+let searchNodes=0,searchNodeLimit=Infinity;
 function evaluate(chess){
- if(chess.in_checkmate())return chess.turn()==="w"?-100000:100000;
- if(chess.in_draw()||chess.in_stalemate())return 0;
- let s=0;const board=chess.board();
+ let s=0,bishops={w:0,b:0};const board=chess.board(),pawns={w:[],b:[]},pawnFiles={w:[0,0,0,0,0,0,0,0],b:[0,0,0,0,0,0,0,0]};
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;
-  let v=VAL[p.type];const pst=PST[p.type];
-  if(pst)v+=pst[p.color==="w"?r*8+f:(7-r)*8+f];
-  s+=p.color==="w"?v:-v;}
+  const v=PSTV[p.type][p.color==="w"?r*8+f:(7-r)*8+f];
+  s+=p.color==="w"?v:-v;
+  if(p.type==="b")bishops[p.color]++;
+  if(p.type==="p"){pawns[p.color].push([r,f]);pawnFiles[p.color][f]++;}}
+ if(bishops.w>=2)s+=30;if(bishops.b>=2)s-=30;
+ for(const color of["w","b"]){
+  const sign=color==="w"?1:-1,enemy=color==="w"?"b":"w";
+  for(let f=0;f<8;f++)if(pawnFiles[color][f]>1)s-=sign*12*(pawnFiles[color][f]-1);
+  for(const[r,f]of pawns[color]){
+   const passed=!pawns[enemy].some(([er,ef])=>Math.abs(ef-f)<=1&&(color==="w"?er<r:er>r));
+   if(passed){const adv=color==="w"?6-r:r-1;if(adv>=2)s+=sign*(10+adv*adv*4);}
+  }
+ }
  return s;
 }
+function orderScore(m){return (m.captured?10*VAL[m.captured]-VAL[m.piece]/10:0)+(m.promotion?900:0)+(m.san.includes("#")?1000:m.san.includes("+")?60:0);}
+function orderedMoves(chess,capturesOnly){
+ let moves=chess.moves({verbose:true});
+ if(capturesOnly)moves=moves.filter(m=>m.captured||m.promotion);
+ return moves.sort((a,b)=>orderScore(b)-orderScore(a));
+}
+function qsearch(chess,alpha,beta,qd){
+ if(++searchNodes>searchNodeLimit)return evaluate(chess);
+ const turnWhite=chess.turn()==="w";
+ const inCheck=chess.in_check();
+ let best;
+ if(inCheck){
+  const moves=orderedMoves(chess,false);
+  if(!moves.length)return turnWhite?-100000-qd*10:100000+qd*10;
+  best=turnWhite?-Infinity:Infinity;
+  for(const m of moves){chess.move(m);const sc=qsearch(chess,alpha,beta,qd-1);chess.undo();
+   if(turnWhite){best=Math.max(best,sc);alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+   else{best=Math.min(best,sc);beta=Math.min(beta,best);if(beta<=alpha)break;}}
+  return best;
+ }
+ best=evaluate(chess);
+ if(turnWhite){if(best>=beta)return best;alpha=Math.max(alpha,best);}
+ else{if(best<=alpha)return best;beta=Math.min(beta,best);}
+ if(qd<=0)return best;
+ const moves=orderedMoves(chess,true).filter(m=>m.promotion||VAL[m.captured]>=VAL[m.piece]-120);
+ for(const m of moves){
+  // delta pruning: 잡아도 alpha에 못 미치면 건너뜀
+  if(turnWhite&&best+VAL[m.captured]+200<alpha)continue;
+  if(!turnWhite&&best-VAL[m.captured]-200>beta)continue;
+  chess.move(m);const sc=qsearch(chess,alpha,beta,qd-1);chess.undo();
+  if(turnWhite){best=Math.max(best,sc);alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+  else{best=Math.min(best,sc);beta=Math.min(beta,best);if(beta<=alpha)break;}}
+ return best;
+}
 function search(chess,depth,alpha,beta){
- if(depth===0)return evaluate(chess);
- const moves=chess.moves({verbose:true}).sort((a,b)=>(b.captured?VAL[b.captured]:0)-(a.captured?VAL[a.captured]:0));
- if(!moves.length)return evaluate(chess);
+ if(++searchNodes>searchNodeLimit)return evaluate(chess);
+ if(depth===0)return qsearch(chess,alpha,beta,5);
+ const moves=orderedMoves(chess,false);
+ if(!moves.length)return chess.in_check()?(chess.turn()==="w"?-100000-depth*100:100000+depth*100):0;
  if(chess.turn()==="w"){let best=-Infinity;
   for(const m of moves){chess.move(m);best=Math.max(best,search(chess,depth-1,alpha,beta));chess.undo();
    alpha=Math.max(alpha,best);if(beta<=alpha)break;}
@@ -459,15 +536,434 @@ function search(chess,depth,alpha,beta){
   beta=Math.min(beta,best);if(beta<=alpha)break;}
  return best;
 }
-function bestMove(chess,depth){
- const moves=chess.moves({verbose:true});if(!moves.length)return null;
- let best=null,bestScore=chess.turn()==="w"?-Infinity:Infinity;
- for(const m of moves){chess.move(m);const sc=search(chess,depth-1,-Infinity,Infinity);chess.undo();
-  if(chess.turn()==="w"?sc>bestScore:sc<bestScore){bestScore=sc;best=m;}}
+function bestMove(chess,depth,nodeLimit){
+ searchNodes=0;searchNodeLimit=nodeLimit||30000;
+ const moves=orderedMoves(chess,false);if(!moves.length)return null;
+ const white=chess.turn()==="w";
+ let best=null,bestScore=white?-Infinity:Infinity,alpha=-Infinity,beta=Infinity;
+ for(const m of moves){chess.move(m);const sc=depth<=1?qsearch(chess,alpha,beta,5):search(chess,depth-1,alpha,beta);chess.undo();
+  if(white?sc>bestScore:sc<bestScore){bestScore=sc;best=m;}
+  if(white)alpha=Math.max(alpha,bestScore);else beta=Math.min(beta,bestScore);}
  return{move:best,score:bestScore};
 }
 function fmtEval(cp){if(Math.abs(cp)>90000)return cp>0?"백 메이트 우세":"흑 메이트 우세";
  return (cp>=0?"+":"")+(cp/100).toFixed(2)+" (백 기준)";}
+
+// ---- 봇 프로필 · 오프닝 북 · 사람다운 실수 ----
+const BOT_PROFILES={
+ 600:{label:"입문",depth:1,engineDepth:0,temp:220,allow:400,blunder:0.18,blunderMax:950,bookP:0.35,bookPly:6,think:[350,1100]},
+ 800:{label:"입문+",depth:1,engineDepth:0,temp:165,allow:290,blunder:0.14,blunderMax:800,bookP:0.5,bookPly:8,think:[400,1300]},
+ 1000:{label:"초급",depth:2,engineDepth:7,temp:115,allow:205,blunder:0.10,blunderMax:650,bookP:0.65,bookPly:8,think:[450,1500]},
+ 1200:{label:"클럽 입문",depth:2,engineDepth:8,temp:88,allow:155,blunder:0.075,blunderMax:520,bookP:0.75,bookPly:10,think:[500,1700]},
+ 1400:{label:"클럽",depth:2,engineDepth:9,temp:66,allow:112,blunder:0.05,blunderMax:420,bookP:0.82,bookPly:12,think:[550,1900]},
+ 1600:{label:"클럽 고수",depth:3,engineDepth:10,temp:48,allow:82,blunder:0.035,blunderMax:330,bookP:0.87,bookPly:12,think:[600,2100]},
+ 1800:{label:"상급",depth:3,engineDepth:11,temp:44,allow:72,blunder:0.022,blunderMax:260,bookP:0.9,bookPly:14,think:[650,2300]},
+ 2000:{label:"전문가급",depth:3,engineDepth:12,temp:30,allow:48,blunder:0.013,blunderMax:200,bookP:0.92,bookPly:14,think:[700,2600]},
+ 2200:{label:"마스터급",depth:3,engineDepth:14,temp:19,allow:30,blunder:0.007,blunderMax:150,bookP:0.94,bookPly:16,think:[750,3000]},
+ 2400:{label:"고수",depth:3,engineDepth:16,temp:11,allow:17,blunder:0.003,blunderMax:110,bookP:0.95,bookPly:16,think:[800,3400]}
+};
+function botProfile(rating){
+ const keys=Object.keys(BOT_PROFILES).map(Number);
+ const key=keys.reduce((a,b)=>Math.abs(b-rating)<Math.abs(a-rating)?b:a,keys[0]);
+ return Object.assign({rating:key},BOT_PROFILES[key]);
+}
+const BOT_STYLES={
+ balanced:{label:"균형형",desc:"중앙과 전개를 고르게 챙겨요."},
+ aggressive:{label:"공격형",desc:"체크·잡기·폰 전진을 선호해요."},
+ defensive:{label:"수비형",desc:"캐슬링과 단단한 구조를 선호해요."}
+};
+// style 태그는 북 선택 가중치에만 쓰입니다. 모든 라인은 합법 수순인지 테스트합니다.
+const OPENING_BOOK=[
+ {s:"aggressive",m:["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Be3","e5","Nb3","Be7"]},
+ {s:"aggressive",m:["e4","c5","Nf3","Nc6","d4","cxd4","Nxd4","Nf6","Nc3","e5","Ndb5","d6","Bg5","a6"]},
+ {s:"defensive",m:["e4","c5","c3","Nf6","e5","Nd5","d4","cxd4","Nf3","Nc6","cxd4","d6"]},
+ {s:"balanced",m:["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d3","a6","O-O","Ba7"]},
+ {s:"balanced",m:["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7","Re1","b5","Bb3","d6"]},
+ {s:"aggressive",m:["e4","e5","Nf3","Nc6","d4","exd4","Nxd4","Nf6","Nc3","Bb4","Nxc6","bxc6","Bd3","d5"]},
+ {s:"defensive",m:["e4","e5","Nf3","Nf6","Nxe5","d6","Nf3","Nxe4","d4","d5","Bd3","Nc6","O-O","Be7"]},
+ {s:"balanced",m:["e4","e5","Bc4","Nf6","d3","c6","Nf3","d5","exd5","cxd5","Bb3","Bd6"]},
+ {s:"defensive",m:["e4","e6","d4","d5","Nc3","Nf6","e5","Nfd7","f4","c5","Nf3","Nc6","Be3","Qb6"]},
+ {s:"defensive",m:["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5","Ng3","Bg6","h4","h6","Nf3","Nd7"]},
+ {s:"aggressive",m:["e4","d6","d4","Nf6","Nc3","g6","Nf3","Bg7","Bc4","O-O","O-O","c6"]},
+ {s:"aggressive",m:["e4","Nf6","e5","Nd5","d4","d6","Nf3","dxe5","Nxe5","c6","Be2","Bf5"]},
+ {s:"aggressive",m:["e4","d5","exd5","Qxd5","Nc3","Qa5","d4","Nf6","Nf3","c6","Bc4","Bf5","Bd2","e6"]},
+ {s:"defensive",m:["d4","d5","Bf4","Nf6","e3","e6","Nf3","c5","c3","Nc6","Nbd2","Bd6"]},
+ {s:"balanced",m:["d4","d5","c4","e6","Nc3","Nf6","Bg5","Be7","e3","O-O","Nf3","h6","Bh4","b6"]},
+ {s:"defensive",m:["d4","d5","c4","c6","Nf3","Nf6","Nc3","dxc4","a4","Bf5","e3","e6","Bxc4","Bb4"]},
+ {s:"aggressive",m:["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2","e5"]},
+ {s:"aggressive",m:["d4","Nf6","c4","g6","Nc3","d5","cxd5","Nxd5","e4","Nxc3","bxc3","Bg7","Bc4","c5"]},
+ {s:"defensive",m:["d4","Nf6","c4","e6","Nc3","Bb4","e3","O-O","Bd3","d5","Nf3","c5","O-O","dxc4"]},
+ {s:"balanced",m:["d4","Nf6","c4","e6","g3","d5","Bg2","Be7","Nf3","O-O","O-O","dxc4","Qc2","a6"]},
+ {s:"aggressive",m:["d4","f5","g3","Nf6","Bg2","e6","c4","d5","Nf3","c6","O-O","Bd6"]},
+ {s:"aggressive",m:["d4","Nf6","Bg5","Ne4","Bf4","c5","e3","Qb6"]},
+ {s:"balanced",m:["c4","e5","Nc3","Nf6","g3","d5","cxd5","Nxd5","Bg2","Nb6","Nf3","Nc6"]},
+ {s:"defensive",m:["c4","c5","Nc3","Nc6","g3","g6","Bg2","Bg7","Nf3","Nf6","O-O","O-O"]},
+ {s:"balanced",m:["Nf3","d5","g3","Nf6","Bg2","e6","O-O","Be7","c4","O-O"]},
+ {s:"balanced",m:["Nf3","c5","c4","Nc6","Nc3","Nf6","g3","d5","cxd5","Nxd5","Bg2","Nc7"]}
+];
+const normSan=s=>String(s).replace(/[+#]$/,"");
+function bookCandidates(historySans,style){
+ const hist=historySans.map(normSan),out=new Map();
+ for(const line of OPENING_BOOK){
+  if(hist.length>=line.m.length)continue;
+  let ok=true;
+  for(let i=0;i<hist.length;i++)if(normSan(line.m[i])!==hist[i]){ok=false;break;}
+  if(!ok)continue;
+  const san=line.m[hist.length];
+  const w=style==="balanced"?1:(line.s===style?3:line.s==="balanced"?1.4:0.55);
+  out.set(san,(out.get(san)||0)+w);
+ }
+ return[...out.entries()].map(([san,weight])=>({san,weight}));
+}
+function maybeBookMove(chess,rating,style,rng){
+ rng=rng||Math.random;
+ const profile=botProfile(rating),hist=chess.history();
+ if(hist.length>=profile.bookPly||rng()>profile.bookP)return null;
+ const cands=bookCandidates(hist,style);
+ if(!cands.length)return null;
+ const legal=chess.moves({verbose:true});
+ const pool=cands.map(c=>({move:legal.find(m=>normSan(m.san)===normSan(c.san)),weight:c.weight})).filter(x=>x.move);
+ if(!pool.length)return null;
+ let pick=rng()*pool.reduce((s,x)=>s+x.weight,0);
+ for(const x of pool){pick-=x.weight;if(pick<=0)return x.move;}
+ return pool[pool.length-1].move;
+}
+function sqRC(sq){return[8-(+sq[1]),"abcdefgh".indexOf(sq[0])];}
+function styleBonus(chess,move,style){
+ let bonus=0;
+ const board=chess.board();
+ let ownMat=0,oppMat=0,enemyKing=null;
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;
+  if(p.color===move.color)ownMat+=VAL[p.type];else oppMat+=VAL[p.type];
+  if(p.type==="k"&&p.color!==move.color)enemyKing=[r,f];}
+ const[toR,toF]=sqRC(move.to),[fromR,fromF]=sqRC(move.from);
+ const relRank=move.color==="w"?8-toR:toR+1; // 1=자기 진영 끝줄
+ const central=["d4","e4","d5","e5"].includes(move.to);
+ const castle=move.flags.includes("k")||move.flags.includes("q");
+ const develop=(move.piece==="n"||move.piece==="b")&&(move.color==="w"?fromR===7:fromR===0);
+ if(style==="aggressive"){
+  if(move.captured)bonus+=Math.min(45,VAL[move.captured]/12);
+  if(move.san.includes("+"))bonus+=38;
+  if(move.piece==="p"&&relRank>=5)bonus+=24;
+  if(enemyKing){const before=Math.abs(fromR-enemyKing[0])+Math.abs(fromF-enemyKing[1]);
+   const after=Math.abs(toR-enemyKing[0])+Math.abs(toF-enemyKing[1]);
+   bonus+=Math.max(-8,Math.min(16,(before-after)*8));}
+  if(central)bonus+=10;
+  if(castle)bonus+=4;
+ }else if(style==="defensive"){
+  if(castle)bonus+=46;
+  if(move.captured&&ownMat>=oppMat)bonus+=18; // 앞설 때 교환 선호
+  if(develop)bonus+=14;
+  if(central)bonus+=8;
+  if(relRank<=(move.color==="w"?8-fromR:fromR+1)&&move.piece!=="p")bonus+=8; // 후퇴/재배치
+  if(move.piece==="k"&&!castle)bonus-=12;
+  if(move.piece==="p"&&relRank>=6)bonus-=10; // 과한 폰 전진 자제
+ }else{
+  if(central)bonus+=16;
+  if(develop)bonus+=15;
+  if(castle)bonus+=24;
+  if(move.captured)bonus+=8;
+  if(move.san.includes("+"))bonus+=10;
+ }
+ if(move.promotion)bonus+=18;
+ return Math.max(-70,Math.min(70,bonus));
+}
+function finalizeScored(scored,rating){
+ const profile=botProfile(rating);
+ const scale=profile.rating>=2200?0.35:profile.rating>=1800?0.6:1;
+ scored.forEach(x=>{x.adj=x.own+x.bonus*scale;});
+ const bestOwn=Math.max(...scored.map(x=>x.own));
+ scored.forEach(x=>{x.loss=Math.max(0,bestOwn-x.own);});
+ return scored.sort((a,b)=>b.adj-a.adj);
+}
+function scoredRootMoves(chess,rating,style){
+ const profile=botProfile(rating),white=chess.turn()==="w";
+ const moves=orderedMoves(chess,false);
+ let budget=profile.depth<=1?12000:profile.depth===2?50000:75000;
+ const scored=moves.map((m,i)=>{
+  const bonus=styleBonus(chess,m,style);
+  chess.move(m);
+  searchNodes=0;
+  searchNodeLimit=Math.max(700,Math.floor(budget/Math.max(1,moves.length-i)));
+  const sc=profile.depth<=1?qsearch(chess,-Infinity,Infinity,5):search(chess,profile.depth-1,-Infinity,Infinity);
+  budget-=searchNodes;
+  chess.undo();
+  return{move:m,own:white?sc:-sc,bonus};
+ });
+ return finalizeScored(scored,rating);
+}
+function chooseFromScored(scored,rating,rng){
+ rng=rng||Math.random;
+ if(!scored||!scored.length)return null;
+ const profile=botProfile(rating);
+ const bestOwn=Math.max(...scored.map(x=>x.own));
+ // 사람다운 블런더: 메이트를 잡은 상황에서는 던지지 않고, 레이팅별 확률·손실 상한 안에서만
+ if(bestOwn<90000&&rng()<profile.blunder){
+  const pool=scored.filter(x=>x.loss>=160&&x.loss<=profile.blunderMax);
+  if(pool.length){
+   const weights=pool.map(x=>Math.exp(-(x.loss-160)/260));
+   let pick=rng()*weights.reduce((a,b)=>a+b,0);
+   for(let i=0;i<pool.length;i++){pick-=weights[i];if(pick<=0)return pool[i].move;}
+   return pool[pool.length-1].move;
+  }
+ }
+ let pool=scored.filter(x=>x.loss<=profile.allow);
+ if(pool.length<3)pool=scored.slice(0,Math.min(3,scored.length));
+ const bestAdj=pool[0].adj;
+ const weights=pool.map(x=>Math.exp(-(bestAdj-x.adj)/profile.temp));
+ let pick=rng()*weights.reduce((a,b)=>a+b,0);
+ for(let i=0;i<pool.length;i++){pick-=weights[i];if(pick<=0)return pool[i].move;}
+ return pool[pool.length-1].move;
+}
+function pickBotMoveMinimax(chess,rating,style,rng){
+ const book=maybeBookMove(chess,rating,style,rng);
+ if(book)return book;
+ return chooseFromScored(scoredRootMoves(chess,rating,style),rating,rng);
+}
+function botThinkMs(chess,rating,rng){
+ rng=rng||Math.random;
+ const profile=botProfile(rating);
+ const moves=chess.moves({verbose:true});
+ const forcing=moves.filter(m=>m.captured||m.san.includes("+")).length;
+ let ms=profile.think[0]+rng()*(profile.think[1]-profile.think[0]);
+ ms+=Math.min(500,moves.length*7+forcing*22);
+ if(chess.in_check())ms+=350;
+ if(chess.history().length<8)ms*=0.55; // 오프닝은 빠르게
+ return Math.round(Math.max(320,Math.min(3800,ms)));
+}
+
+// ---- AI 코치: 관찰 가능한 근거만으로 최선수 설명 ----
+const PIECE_KO={p:"폰",n:"나이트",b:"비숍",r:"룩",q:"퀸",k:"킹"};
+function isSquareAttacked(board,sq,by){
+ const[r,f]=sqRC(sq);
+ const pawnRow=by==="w"?r+1:r-1; // by 폰이 서 있어야 sq를 공격하는 행
+ for(const df of[-1,1]){const p=board[pawnRow]&&board[pawnRow][f+df];
+  if(p&&p.color===by&&p.type==="p")return true;}
+ for(const[dr,df]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+  const p=board[r+dr]&&board[r+dr][f+df];
+  if(p&&p.color===by&&p.type==="n")return true;}
+ for(let dr=-1;dr<=1;dr++)for(let df=-1;df<=1;df++){
+  if(!dr&&!df)continue;const p=board[r+dr]&&board[r+dr][f+df];
+  if(p&&p.color===by&&p.type==="k")return true;}
+ const rays=[[[[-1,0],[1,0],[0,-1],[0,1]],"rq"],[[[-1,-1],[-1,1],[1,-1],[1,1]],"bq"]];
+ for(const[dirs,types]of rays)for(const[dr,df]of dirs){
+  let rr=r+dr,ff=f+df;
+  while(rr>=0&&rr<8&&ff>=0&&ff<8){const p=board[rr][ff];
+   if(p){if(p.color===by&&types.includes(p.type))return true;break;}
+   rr+=dr;ff+=df;}
+ }
+ return false;
+}
+function coachExplainMove(fen,uci,cpWhite,mateWhite,pvSans){
+ if(!fen||!uci)return null;
+ let chess;try{chess=new Chess(fen);}catch(e){return null;}
+ const mover=chess.turn();
+ const move=chess.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+ if(!move)return null;
+ const reasons=[];
+ if(move.san.includes("#"))reasons.push("체크메이트를 만드는 수예요");
+ else if(move.san.includes("+"))reasons.push("체크를 걸어 상대 응수를 강제해요");
+ if(move.captured){
+  let text=PIECE_KO[move.captured]+"을(를) 잡아요";
+  if(VAL[move.captured]>VAL[move.piece])text+=" (더 비싼 기물과의 교환이에요)";
+  reasons.push(text);
+ }
+ if(move.promotion)reasons.push("폰을 "+PIECE_KO[move.promotion]+"(으)로 승격해요");
+ if(move.flags.includes("k")||move.flags.includes("q"))reasons.push("캐슬링으로 킹을 안전한 쪽으로 옮기고 룩을 연결해요");
+ if(["d4","e4","d5","e5"].includes(move.to))reasons.push("중앙 칸 "+move.to+"을(를) 차지해요");
+ const[fromR]=sqRC(move.from);
+ const moveNo=parseInt((fen.split(" ")[5]||"1"),10);
+ if((move.piece==="n"||move.piece==="b")&&(mover==="w"?fromR===7:fromR===0)&&moveNo<=12)
+  reasons.push(PIECE_KO[move.piece]+"을(를) 전개해요");
+ if(move.piece==="p"&&!move.promotion){
+  const board=chess.board(),[toR,toF]=sqRC(move.to);
+  let passed=true;
+  for(let r=0;r<8;r++)for(let f=Math.max(0,toF-1);f<=Math.min(7,toF+1);f++){
+   const p=board[r][f];
+   if(p&&p.type==="p"&&p.color!==mover&&(mover==="w"?r<toR:r>toR))passed=false;}
+  const relRank=mover==="w"?8-toR:toR+1;
+  if(passed&&relRank>=5)reasons.push("막는 상대 폰이 없는 통과 폰을 전진시켜요");
+  else if(relRank===7)reasons.push("승격 직전까지 폰을 밀어요");
+ }
+ if(move.piece==="r"||move.piece==="q"){
+  const board=chess.board(),[,toF]=sqRC(move.to);
+  let ownPawn=false;
+  for(let r=0;r<8;r++){const p=board[r][toF];if(p&&p.type==="p"&&p.color===mover)ownPawn=true;}
+  if(!ownPawn)reasons.push("자기 폰이 없는 파일로 "+PIECE_KO[move.piece]+"을(를) 옮겨요");
+ }
+ if(!move.san.includes("#")){
+  const board=chess.board();
+  const attacked=isSquareAttacked(board,move.to,mover==="w"?"b":"w");
+  const defended=isSquareAttacked(board,move.to,mover);
+  if(attacked&&defended)reasons.push(move.to+" 칸이 공격받지만 되잡을 기물도 있어요");
+  else if(attacked)reasons.push(move.to+" 칸이 공격받는 자리라 후속 계산이 필요해요");
+ }
+ if(pvSans&&pvSans[1])reasons.push("엔진이 예상하는 상대 응수는 "+pvSans[1]+"예요");
+ if(!reasons.length)reasons.push("잡기나 체크는 아니지만, 엔진 평가가 가장 높은 수예요");
+ let band="";
+ if(mateWhite!==null&&mateWhite!==undefined){
+  const mateForMover=mover==="w"?mateWhite:-mateWhite;
+  band=mateForMover>0?"메이트가 보이는 국면이에요":"상대 메이트를 조심해야 하는 국면이에요";
+ }else if(cpWhite!==null&&cpWhite!==undefined){
+  const cp=mover==="w"?cpWhite:-cpWhite;
+  band=cp>=300?"크게 우세한 국면이에요":cp>=120?"우세한 국면이에요":cp>=40?"조금 우세한 국면이에요":
+   cp>-40?"균형에 가까운 국면이에요":cp>=-120?"조금 불리한 국면이에요":cp>=-300?"불리한 국면이에요":"크게 불리한 국면이에요";
+ }
+ return{san:move.san,mover,band,reasons:reasons.slice(0,4),
+  text:"최선수는 "+move.san+"예요. "+(band?band+". ":"")+reasons.slice(0,3).join(". ")+"."};
+}
+
+// ---- AI 코치: 대국 분석 (내장 평가 1수 + 잡기 탐색 기반 추정) ----
+function phaseOf(chess,moveNo){
+ if(moveNo<=10)return"opening";
+ let material=0,queens=0;const board=chess.board();
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;
+  if(p.type==="q")queens++;if(p.type!=="p"&&p.type!=="k")material+=VAL[p.type];}
+ return(queens===0||material<=2400)?"endgame":"middlegame";
+}
+const PHASE_KO={opening:"오프닝",middlegame:"미들게임",endgame:"엔딩"};
+function emptyPhaseStats(){return{opening:{n:0,loss:0,blunders:0},middlegame:{n:0,loss:0,blunders:0},endgame:{n:0,loss:0,blunders:0}};}
+function analyzeFromEvals(pgn,myColor,evals){
+ const game=new Chess();if(!pgn||!game.load_pgn(pgn))return null;
+ const hist=game.history({verbose:true});if(!hist.length||!evals||evals.length<hist.length+1)return null;
+ const headers=game.header();
+ const replay=new Chess();
+ const per={w:{losses:[],phases:emptyPhaseStats(),blunders:0,mistakes:0,inaccuracies:0,worst:[]},
+            b:{losses:[],phases:emptyPhaseStats(),blunders:0,mistakes:0,inaccuracies:0,worst:[]}};
+ hist.forEach((m,i)=>{
+  const moveNo=Math.floor(i/2)+1,phase=phaseOf(replay,moveNo);
+  const fenBefore=replay.fen();
+  const beforeCp=Math.max(-1000,Math.min(1000,evals[i].cp||0));
+  const afterCp=Math.max(-1000,Math.min(1000,evals[i+1].cp||0));
+  const loss=Math.max(0,Math.min(1000,Math.round(beforeCp-(-afterCp))));
+  let bestSan=null;
+  if(evals[i].bestUci){try{const c=new Chess(fenBefore);
+   const bm=c.move({from:evals[i].bestUci.slice(0,2),to:evals[i].bestUci.slice(2,4),promotion:evals[i].bestUci[4]||"q"});
+   if(bm)bestSan=bm.san;}catch(e){}}
+  replay.move(m);
+  const bucket=per[m.color],ph=bucket.phases[phase];
+  bucket.losses.push(loss);ph.n++;ph.loss+=loss;
+  if(loss>=300){bucket.blunders++;ph.blunders++;}
+  else if(loss>=150)bucket.mistakes++;
+  else if(loss>=80)bucket.inaccuracies++;
+  if(loss>=80)bucket.worst.push({moveNo,color:m.color,san:m.san,phase,loss,
+   bestSan,capture:!!m.captured,check:m.san.includes("+")});
+ });
+ const summarize=b=>{
+  const n=b.losses.length;
+  const avg=n?b.losses.reduce((a,x)=>a+x,0)/n:0;
+  const acc=n?b.losses.reduce((a,x)=>a+100*Math.exp(-x/260),0)/n:100;
+  const phases={};
+  for(const k in b.phases){const p=b.phases[k];
+   phases[k]={n:p.n,avgLoss:p.n?Math.round(p.loss/p.n):0,blunders:p.blunders};}
+  return{accuracy:Math.round(acc*10)/10,avgLoss:Math.round(avg),moves:n,
+   blunders:b.blunders,mistakes:b.mistakes,inaccuracies:b.inaccuracies,phases,
+   worst:b.worst.sort((a,x)=>x.loss-a.loss).slice(0,5)};
+ };
+ const white=summarize(per.w),black=summarize(per.b);
+ const color=myColor==="b"?"b":"w";
+ return{headers,result:headers.Result||"*",moves:hist.length,
+  openingName:headers.Opening||headers.ECO||"",eco:headers.ECO||"",
+  white,black,myColor:color,my:color==="w"?white:black};
+}
+function analyzePgnDetailed(pgn,myColor){
+ // 내장 평가 폴백: 각局面을 1수 + 잡기 탐색으로 평가합니다.
+ const game=new Chess();if(!pgn||!game.load_pgn(pgn))return null;
+ const hist=game.history({verbose:true});if(!hist.length)return null;
+ const replay=new Chess(),evals=[];
+ for(let i=0;i<=hist.length;i++){
+  if(replay.in_checkmate())evals.push({cp:-1000,bestUci:null});
+  else if(replay.in_draw()||replay.in_stalemate())evals.push({cp:0,bestUci:null});
+  else{const best=bestMove(replay,1,9000);
+   evals.push({cp:best?Math.max(-1000,Math.min(1000,replay.turn()==="w"?best.score:-best.score)):0,
+    bestUci:best?best.move.from+best.move.to+(best.move.promotion||""):null});}
+  if(i<hist.length)replay.move(hist[i]);
+ }
+ return analyzeFromEvals(pgn,myColor,evals);
+}
+function analyzePgn(pgn){
+ const d=analyzePgnDetailed(pgn,"w");if(!d)return null;
+ const blunders=[...d.white.worst,...d.black.worst].filter(x=>x.loss>=300)
+  .sort((a,b)=>a.moveNo-b.moveNo)
+  .map(x=>x.moveNo+(x.color==="w"?". ":"... ")+x.san+" (손실 "+(x.loss/100).toFixed(1)+")");
+ return{white:d.white.accuracy,black:d.black.accuracy,blunders,moves:d.moves,result:d.result};
+}
+function aggregateCoach(items){
+ // items: [{detail, score(1/0.5/0), opening}]
+ const phases=emptyPhaseStats();let games=0,score=0,blunders=0,mistakes=0,inaccuracies=0,accSum=0,lossSum=0,moveSum=0;
+ const openings=new Map();
+ for(const item of items){
+  const d=item.detail,my=d.my;games++;score+=item.score??0.5;
+  blunders+=my.blunders;mistakes+=my.mistakes;inaccuracies+=my.inaccuracies;
+  accSum+=my.accuracy;lossSum+=my.avgLoss*my.moves;moveSum+=my.moves;
+  for(const k in phases){const p=my.phases[k];
+   phases[k].n+=p.n;phases[k].loss+=p.avgLoss*p.n;phases[k].blunders+=p.blunders;}
+  const name=item.opening||d.openingName||"알 수 없음";
+  const o=openings.get(name)||{name,games:0,score:0,openingLoss:0,openingMoves:0};
+  o.games++;o.score+=item.score??0.5;
+  o.openingLoss+=my.phases.opening.avgLoss*my.phases.opening.n;
+  o.openingMoves+=my.phases.opening.n;
+  openings.set(name,o);
+ }
+ const phaseOut={};
+ for(const k in phases){const p=phases[k];
+  phaseOut[k]={n:p.n,avgLoss:p.n?Math.round(p.loss/p.n):0,blunders:p.blunders};}
+ const openingRows=[...openings.values()].map(o=>({name:o.name,games:o.games,
+  scorePct:o.games?Math.round(o.score/o.games*100):0,
+  openingAvgLoss:o.openingMoves?Math.round(o.openingLoss/o.openingMoves):0}))
+  .sort((a,b)=>b.games-a.games);
+ const weakOpening=openingRows.filter(o=>o.games>=2)
+  .sort((a,b)=>(a.scorePct-b.scorePct)||(b.openingAvgLoss-a.openingAvgLoss))[0]||null;
+ return{games,scorePct:games?Math.round(score/games*100):0,
+  my:{accuracy:games?Math.round(accSum/games*10)/10:0,
+   avgLoss:moveSum?Math.round(lossSum/moveSum):0,moves:moveSum,
+   blunders,mistakes,inaccuracies,phases:phaseOut,worst:[]},
+  openings:openingRows,weakOpening};
+}
+const OPENING_LESSON_KEYWORDS=[
+ [/sicilian/i,"시실리안"],[/london/i,"런던"],[/caro/i,"카로칸"],[/french/i,"프렌치"],
+ [/queen'?s gambit/i,"퀸즈 갬빗"],[/italian/i,"이탈리안"],[/king'?s indian/i,"킹스 인디언"],
+ [/ruy|spanish/i,"루이 로페즈"],[/scandinavian/i,"스칸디나비안"],[/petrov/i,"페트로프"],
+ [/english/i,"잉글리시"],[/slav/i,"슬라브"],[/vienna/i,"비엔나"],[/scotch/i,"스코치"],
+ [/dutch/i,"더치"],[/catalan/i,"카탈란"],[/nimzo/i,"님조"],[/alekhine/i,"알레힌"],
+ [/pirc/i,"피르크"],[/gr[uü]nfeld/i,"그륀펠트"]
+];
+function lessonKeywordFor(openingName){
+ for(const[re,kw]of OPENING_LESSON_KEYWORDS)if(re.test(openingName||""))return kw;
+ return"";
+}
+function coachRecommendations(summary,openingName){
+ const my=summary.my,recs=[];
+ const phaseRows=Object.keys(my.phases).filter(k=>my.phases[k].n>=3)
+  .map(k=>({key:k,avg:my.phases[k].avgLoss,n:my.phases[k].n,blunders:my.phases[k].blunders}))
+  .sort((a,b)=>b.avg-a.avg);
+ const worstPhase=phaseRows[0];
+ if(my.blunders>=2)recs.push({action:"puzzle",theme:"fork",title:"전술 퍼즐 (포크 테마)",
+  desc:"블런더가 "+my.blunders+"회 나왔어요. 두 기물을 동시에 노리는 포크 패턴부터 훈련해 보세요."});
+ if(worstPhase&&worstPhase.key==="opening"&&worstPhase.avg>=60){
+  const kw=lessonKeywordFor(openingName);
+  recs.push({action:"lesson",keyword:kw,title:kw?kw+" 레슨 복습":"오프닝 레슨 복습",
+   desc:"오프닝 평균 손실이 "+worstPhase.avg+"으로 가장 커요"+(openingName?" ("+openingName+")":"")+". 레슨으로 첫 수순을 다져 보세요."});
+ }
+ if(worstPhase&&worstPhase.key==="endgame"&&worstPhase.avg>=60)
+  recs.push({action:"endgame",title:"엔드게임 연습",
+   desc:"엔딩 평균 손실이 "+worstPhase.avg+"으로 가장 커요. 퀸·룩 메이트와 폰 엔딩 기본형부터 연습해 보세요."});
+ if(worstPhase&&worstPhase.key==="middlegame"&&worstPhase.avg>=60&&my.blunders<2)
+  recs.push({action:"puzzle",theme:"pin",title:"전술 퍼즐 (핀 테마)",
+   desc:"미들게임 평균 손실이 "+worstPhase.avg+"으로 가장 커요. 핀을 거는 수와 푸는 수를 훈련해 보세요."});
+ if(my.mistakes>=3&&recs.length<3)recs.push({action:"puzzle",theme:"advantage",title:"우세 굳히기 퍼즐",
+  desc:"실수(손실 1.5~3폰)가 "+my.mistakes+"회예요. 우세한 국면을 끝까지 이기는 연습이 도움돼요."});
+ if(my.accuracy>=85&&my.blunders===0)recs.push({action:"bot",title:"한 단계 높은 봇과 대국",
+  desc:"정확도 "+my.accuracy+"%에 블런더가 없어요. 봇 레이팅을 200 올려서 도전해 보세요."});
+ if(!recs.length)recs.push({action:"puzzle",theme:"",title:"일반 퍼즐 훈련",
+  desc:"뚜렷한 약점 구간은 안 보여요. 퍼즐로 전술 감각을 유지해 보세요."});
+ if(recs.length<2)recs.push({action:"lesson",keyword:lessonKeywordFor(openingName),title:"오프닝 레슨",
+  desc:"자주 두는 오프닝 수순을 레슨으로 점검해 보세요."});
+ const seen=new Set(),uniq=recs.filter(r=>{const k=r.action+"|"+(r.theme||r.keyword||"");
+  if(seen.has(k))return false;seen.add(k);return true;});
+ return uniq.slice(0,3);
+}
+// [pure-end]
 
 
 // ---- analysis board ----
@@ -487,7 +983,7 @@ function renderAnalysis(){
 // ---- Stockfish 실시간 분석 (브라우저 엔진) ----
 // Stockfish 19 lite single-threaded, stockfish.js (GPLv3). 출처는 화면과 engine/STOCKFISH-LICENSE.txt 참고.
 const SF_WASM="https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-lite-single.wasm";
-let sfWorker=null,sfReady=false,sfFen="",sfTurn="w",sfTimer=null,sfLoadTimer=null,sfSeq=0;
+let sfWorker=null,sfReady=false,sfFen="",sfTurn="w",sfTimer=null,sfLoadTimer=null,sfSeq=0,sfBestUci=null,sfBestFen="",sfSearchFen="";
 function sfStart(){
  if(sfWorker)return;
  $("aEval").textContent="엔진을 불러오는 중이에요…";
@@ -500,7 +996,7 @@ function sfStart(){
   const line=String(e.data||"");
   if(line==="uciok"){sfWorker.postMessage("setoption name Hash value 64");sfWorker.postMessage("isready");return;}
   if(line==="readyok"){sfReady=true;clearTimeout(sfLoadTimer);sfAnalyze(true);return;}
-  if(line.startsWith("info ")&&line.includes(" pv ")){
+  if(line.startsWith("info ")&&line.includes(" pv ")&&sfSearchFen===sfFen){
    const seq=sfSeq;
    const depth=+(line.match(/ depth (\d+)/)||[])[1]||0;
    const cpM=line.match(/ score cp (-?\d+)/), mateM=line.match(/ score mate (-?\d+)/);
@@ -521,6 +1017,7 @@ function sfFail(){
  $("aEvalScore").textContent="—";
  $("aEval").innerHTML='엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요. <button class="btn ghost" id="aEngineRetry" style="padding:4px 12px">다시 시도</button>';
  const b=$("aEngineRetry");if(b)b.onclick=()=>sfStart();
+ $("aCoach").textContent="엔진을 불러오지 못해 코치 설명을 만들 수 없어요.";$("aCoachPlay").disabled=true;
 }
 function pvToSan(fen,pv){
  try{const c=new Chess(fen);const out=[];
@@ -549,6 +1046,10 @@ function sfShow(cpWhite,mateWhite,depth,pv){
  });
  $("aEval").textContent="깊이 "+depth+" · 최선수 "+(sans[0]||"-")+" · 백 기준 평가";
  $("aPv").textContent=pvText.trim();
+ sfBestUci=pv[0]||null;sfBestFen=sfFen;
+ const coach=coachExplainMove(sfFen,pv[0],cpWhite,mateWhite,sans);
+ if(coach)$("aCoach").textContent=coach.text;
+ $("aCoachPlay").disabled=!coach;
 }
 function sfAnalyze(force){
  const fen=aChess.fen();
@@ -557,22 +1058,31 @@ function sfAnalyze(force){
  if(aChess.in_checkmate()){
   $("aEvalScore").textContent=aChess.turn()==="w"?"흑 승":"백 승";
   $("aEvalBar").style.height=aChess.turn()==="w"?"0%":"100%";
-  $("aEval").textContent="체크메이트예요.";$("aPv").textContent="";return;
+  $("aEval").textContent="체크메이트예요.";$("aPv").textContent="";
+  $("aCoach").textContent="체크메이트로 끝난局面이에요.";$("aCoachPlay").disabled=true;return;
  }
  if(aChess.in_draw()||aChess.in_stalemate()){
   $("aEvalScore").textContent="0.00";$("aEvalBar").style.height="50%";
-  $("aEval").textContent=aChess.in_stalemate()?"스테일메이트예요.":"무승부예요.";$("aPv").textContent="";return;
+  $("aEval").textContent=aChess.in_stalemate()?"스테일메이트예요.":"무승부예요.";$("aPv").textContent="";
+  $("aCoach").textContent=aChess.in_stalemate()?"스테일메이트라 둘 수 있는 수가 없어요.":"무승부로 끝난局面이에요.";
+  $("aCoachPlay").disabled=true;return;
  }
  if(!sfWorker){sfStart();return;}
  if(!sfReady)return;
  clearTimeout(sfTimer);
  sfTimer=setTimeout(()=>{
   sfWorker.postMessage("stop");
+  sfSearchFen=sfFen;
   sfWorker.postMessage("position fen "+sfFen);
   sfWorker.postMessage("go depth 20");
  },120);
 }
 $("aEngine").onclick=()=>{sfFen="";if(!sfWorker)sfStart();else sfAnalyze(true);};
+$("aCoachPlay").onclick=()=>{
+ if(!sfBestUci||sfBestFen!==aChess.fen()){alert("局面이 바뀌었어요. 엔진 분석이 끝나면 다시 눌러 주세요.");return;}
+ const m=aChess.move({from:sfBestUci.slice(0,2),to:sfBestUci.slice(2,4),promotion:sfBestUci[4]||"q"});
+ if(m){aSel=null;aHistory=aChess.history({verbose:true});aIdx=aHistory.length;renderAnalysis();}
+};
 $("aUndo").onclick=()=>{aChess.undo();aSel=null;renderAnalysis();};
 $("aFlip").onclick=()=>{aFlip=!aFlip;renderAnalysis();};
 $("aReset").onclick=()=>{aChess=new Chess();aSel=null;aHistory=[];aIdx=0;renderAnalysis();};
@@ -593,29 +1103,179 @@ $("studySave").onclick=()=>{const list=store.get("gosu-studies",[]);
  list.unshift({name:$("studyName").value||"이름 없는 연구",note:$("studyNote").value,fen:aChess.fen()});
  store.set("gosu-studies",list.slice(0,50));renderStudies();};
 // ---- bot ----
-let bChess=new Chess(),bSel=null,bOver=false;
+let bChess=new Chess(),bSel=null,bOver=false,bResigned=false,bThinking=false,bGen=0,bHuman="w",bLastNote="",bThinkTimer=null;
+const botSettings=Object.assign({rating:1400,style:"balanced",color:"w"},store.get("gosu-bot",{}));
+$("botLevel").value=String(botProfile(botSettings.rating).rating);
+$("botStyle").value=BOT_STYLES[botSettings.style]?botSettings.style:"balanced";
+$("botColor").value=["w","b","random"].includes(botSettings.color)?botSettings.color:"w";
+bHuman=$("botColor").value==="b"?"b":"w";
+function botRating(){return botProfile(+$("botLevel").value).rating;}
+function botStyle(){return BOT_STYLES[$("botStyle").value]?$("botStyle").value:"balanced";}
+function saveBotSettings(){store.set("gosu-bot",{rating:botRating(),style:botStyle(),color:$("botColor").value});}
+function renderBotProfile(){
+ const p=botProfile(botRating()),s=BOT_STYLES[botStyle()];
+ $("botProfile").innerHTML='<span class="badge">봇 레이팅 약 '+p.rating+" · "+p.label+'</span>'+
+  '<span class="badge">'+s.label+"</span>"+
+  '<p class="small" style="margin:8px 0 0">'+esc(s.desc)+
+  " 오프닝 북을 쓰고, 레이팅이 낮을수록 사람처럼 실수해요."+
+  (p.engineDepth?" 이 레이팅에서는 Stockfish로 후보 수를 계산해요(연결 실패 시 내장 AI).":"")+
+  " 레이팅·스타일 변경은 다음 봇 수부터, 내 색상 변경은 새 대국부터 적용돼요.</p>";
+}
+["botLevel","botStyle","botColor"].forEach(id=>$(id).addEventListener("change",()=>{saveBotSettings();renderBotProfile();}));
+function botStatusText(){
+ if(bResigned)return"기권했어요. 새 대국을 시작해 보세요.";
+ if(bChess.in_checkmate())return"체크메이트! "+(bChess.turn()==="w"?"흑":"백")+" 승리예요.";
+ if(bChess.in_stalemate())return"스테일메이트, 무승부예요.";
+ if(bChess.in_draw())return"무승부예요.";
+ if(bThinking)return"봇이 생각 중이에요";
+ const turn=(bChess.turn()==="w"?"백":"흑")+" 차례"+(bChess.in_check()?" · 체크!":"");
+ return bLastNote?bLastNote+" · "+turn:turn;
+}
 function renderBot(){
- const human=$("botColor").value;
- renderBoard($("bBoard"),bChess,{flip:human==="b",sel:bSel,
+ renderBoard($("bBoard"),bChess,{flip:bHuman==="b",sel:bSel,
   targets:bSel?bChess.moves({square:bSel,verbose:true}):[],onClick:sq=>{
-   if(bOver||bChess.turn()!==human)return;
+   if(bOver||bThinking||bChess.turn()!==bHuman)return;
    if(bSel){const m=bChess.move({from:bSel,to:sq,promotion:"q"});
-    if(m){bSel=null;renderBot();setTimeout(botTurn,250);return;}}
-   const p=bChess.get(sq);bSel=p&&p.color===human?sq:null;renderBot();
+    if(m){bSel=null;bLastNote="";renderBot();botTurn();return;}}
+   const p=bChess.get(sq);bSel=p&&p.color===bHuman?sq:null;renderBot();
   }});
  $("bMoves").textContent=moveList(bChess);
- $("bStatus").textContent=bChess.in_checkmate()?"체크메이트! "+(bChess.turn()==="w"?"흑":"백")+" 승리":
-  bChess.in_draw()?"무승부예요.":(bChess.turn()==="w"?"백":"흑")+" 차례"+(bChess.in_check()?" · 체크!":"");
+ $("bStatus").textContent=botStatusText();
+ $("bStatus").classList.toggle("thinking",bThinking);
 }
-function botTurn(){if(bChess.game_over()){bOver=true;renderBot();return;}
- const level=+$("botLevel").value;let m;
- if(level===1&&Math.random()<0.5){const ms=bChess.moves({verbose:true});m=ms[Math.floor(Math.random()*ms.length)];}
- else m=bestMove(bChess,level+1).move;
- bChess.move(m);if(bChess.game_over())bOver=true;renderBot();}
-$("botNew").onclick=()=>{bChess=new Chess();bSel=null;bOver=false;renderBot();
- if($("botColor").value==="b")setTimeout(botTurn,300);};
-$("botUndo").onclick=()=>{bChess.undo();bChess.undo();bOver=false;renderBot();};
-$("botResign").onclick=()=>{bOver=true;$("bStatus").textContent="기권했어요. 새 대국을 시작해 보세요.";};
+function setBotThinking(on){
+ bThinking=on;clearInterval(bThinkTimer);bThinkTimer=null;
+ if(on){let dots=0;
+  bThinkTimer=setInterval(()=>{dots=(dots+1)%4;
+   const el=$("bStatus");if(el&&bThinking)el.textContent="봇이 생각 중이에요"+".".repeat(dots);},380);}
+ renderBot();
+}
+function cancelBot(){
+ bGen++;setBotThinking(false);
+ if(botPending){const p=botPending;botPending=null;botDiscardBest=true;p.resolve(null);
+  if(botWorker)botWorker.postMessage("stop");}
+}
+// Stockfish 후보 수 (레이팅 1200 이상). 실패하면 내장 AI로 대체합니다.
+let botWorker=null,botReadyPromise=null,botPending=null,botDiscardBest=false;
+function botEngine(){
+ if(botReadyPromise)return botReadyPromise;
+ botReadyPromise=new Promise((resolve,reject)=>{
+  try{botWorker=new Worker("engine/stockfish-worker.js");}
+  catch(e){botReadyPromise=null;return reject(e);}
+  const to=setTimeout(()=>{botReadyPromise=null;reject(new Error("엔진 로딩 시간 초과"));},20000);
+  botWorker.onerror=()=>{clearTimeout(to);botReadyPromise=null;reject(new Error("엔진 로딩 실패"));};
+  botWorker.onmessage=e=>{
+   const line=String(e.data||"");
+   if(line==="uciok"){botWorker.postMessage("setoption name Hash value 32");
+    botWorker.postMessage("setoption name MultiPV value 6");botWorker.postMessage("isready");return;}
+   if(line==="readyok"){clearTimeout(to);resolve(botWorker);return;}
+   if(line.startsWith("info ")&&line.includes(" pv ")&&botPending){
+    const mpv=+(line.match(/ multipv (\d+)/)||[])[1]||1;
+    const cpM=line.match(/ score cp (-?\d+)/),mateM=line.match(/ score mate (-?\d+)/);
+    const pv=(line.split(" pv ")[1]||"").trim().split(/\s+/).filter(Boolean);
+    if(!pv.length)return;
+    let own=null;
+    if(mateM){const m=+mateM[1];own=(m>0?1:-1)*(100000-Math.abs(m)*100);}
+    else if(cpM)own=Math.max(-5000,Math.min(5000,+cpM[1]));
+    if(own!==null)botPending.lines.set(mpv,{uci:pv[0],own});
+    return;
+   }
+   if(line.startsWith("bestmove")){
+    if(botDiscardBest){botDiscardBest=false;return;}
+    if(botPending){const p=botPending;botPending=null;p.resolve([...p.lines.values()]);}
+   }
+  };
+  botWorker.postMessage("uci");
+ });
+ return botReadyPromise;
+}
+async function botEngineScored(chess,rating,style){
+ const profile=botProfile(rating);
+ await botEngine();
+ const fen=chess.fen();
+ const lines=await new Promise(resolve=>{
+  const to=setTimeout(()=>{ // 응답이 없으면 워커를 버려 낡은 bestmove가 다음 수에 섞이지 않게
+   if(botPending){botPending=null;
+    try{botWorker.terminate();}catch(e){}
+    botWorker=null;botReadyPromise=null;}
+   resolve(null);
+  },9000);
+  botPending={lines:new Map(),resolve:v=>{clearTimeout(to);resolve(v);}};
+  botWorker.postMessage("setoption name Skill Level value 20");
+  botWorker.postMessage("setoption name MultiPV value "+(rating<1400?10:6));
+  botWorker.postMessage("position fen "+fen);
+  botWorker.postMessage("go depth "+profile.engineDepth+" movetime "+Math.min(2200,450+rating));
+ });
+ if(!lines||!lines.length)return null;
+ const legal=chess.moves({verbose:true});
+ const scored=lines.map(l=>{
+  const move=legal.find(m=>m.from+m.to+(m.promotion||"")===l.uci||
+   (m.promotion&&m.from+m.to+m.promotion===l.uci));
+  return move?{move,own:l.own,bonus:styleBonus(chess,move,style)}:null;
+ }).filter(Boolean);
+ return scored.length?finalizeScored(scored,rating):null;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function botTurn(){
+ if(bChess.game_over()){bOver=true;renderBot();return;}
+ if(bChess.turn()===bHuman)return;
+ const gen=++bGen,rating=botRating(),style=botStyle(),profile=botProfile(rating);
+ const started=Date.now(),thinkMs=botThinkMs(bChess,rating);
+ setBotThinking(true);
+ let move=null,engineFailed=false;
+ try{
+  move=maybeBookMove(bChess,rating,style);
+  if(!move&&profile.engineDepth){
+   try{
+    const scored=await botEngineScored(bChess,rating,style);
+    if(gen!==bGen)return;
+    if(scored)move=chooseFromScored(scored,rating);
+    else engineFailed=true;
+   }catch(e){engineFailed=true;}
+  }
+  if(gen!==bGen)return;
+  if(!move){
+   // 내장 AI 계산 전에 생각 시간을 먼저 보여 줍니다 (계산이 화면을 잠깐 멈출 수 있어요).
+   const wait=thinkMs-(Date.now()-started);
+   if(wait>0)await sleep(wait);
+   if(gen!==bGen)return;
+   move=chooseFromScored(scoredRootMoves(bChess,rating,style),rating);
+  }else{
+   const wait=thinkMs-(Date.now()-started);
+   if(wait>0)await sleep(wait);
+   if(gen!==bGen)return;
+  }
+ }finally{
+  if(gen===bGen)setBotThinking(false);
+ }
+ if(gen!==bGen||!move)return;
+ const played=bChess.move(move);
+ if(!played)return;
+ bLastNote="봇: "+played.san+(engineFailed?" (엔진 연결 실패로 내장 AI가 뒀어요)":"");
+ if(bChess.game_over())bOver=true;
+ renderBot();
+}
+$("botNew").onclick=()=>{
+ cancelBot();
+ bChess=new Chess();bSel=null;bOver=false;bResigned=false;bLastNote="";
+ const color=$("botColor").value;
+ bHuman=color==="random"?(Math.random()<0.5?"w":"b"):color;
+ saveBotSettings();renderBotProfile();renderBot();
+ if(bHuman==="b")botTurn();
+ else $("bStatus").textContent="새 대국이에요. 백으로 먼저 두세요.";
+};
+$("botUndo").onclick=()=>{
+ const wasThinking=bThinking;
+ cancelBot();bOver=false;bResigned=false;bSel=null;bLastNote="";
+ const n=bChess.history().length;
+ if(wasThinking){if(n)bChess.undo();}
+ else if(n>=2){bChess.undo();bChess.undo();}
+ else if(n===1)bChess.undo();
+ renderBot();
+ if(!bChess.game_over()&&bChess.turn()!==bHuman)botTurn();
+};
+$("botResign").onclick=()=>{cancelBot();bOver=true;bResigned=true;renderBot();};
+renderBotProfile();
 // ---- lessons ----
 const LESSONS=[
  {name:"런던 시스템 기본",desc:"d4, Bf4, e3, Nf3, c3, Bd3 순서로 단단한 셋업을 만듭니다.",color:"w",moves:["d4","d5","Bf4","Nf6","e3","e6","Nf3","Be7","Bd3","O-O","Nbd2","c5","c3"]},
@@ -772,38 +1432,187 @@ $("pMode").onchange=()=>{attackEnd=$("pMode").value==="attack"?Date.now()+180000
 $("pTheme").onchange=nextPuzzle;
 $("pHint").onclick=()=>{if(pCur&&pIdx<pCur.solution.length)$("pMsg").textContent="힌트: "+pCur.solution[pIdx].slice(0,2)+" 칸 기물을 보세요.";};
 $("pShow").onclick=()=>{if(pCur)$("pMsg").textContent="정답 수순: "+pCur.solution.join(" ");};
-// ---- report ----
-function analyzePgn(pgn){
- const c=new Chess();if(!c.load_pgn(pgn))return null;
- const hist=c.history({verbose:true});const replay=new Chess();
- let prev=evaluate(replay),lossW=[],lossB=[],blunders=[];
- hist.forEach((m,i)=>{replay.move(m);const ev=evaluate(replay);
-  const loss=m.color==="w"?Math.max(0,prev-ev):Math.max(0,ev-prev);
-  (m.color==="w"?lossW:lossB).push(Math.min(loss,1000));
-  if(loss>=300)blunders.push((Math.floor(i/2)+1)+(m.color==="w"?". ":"... ")+m.san+" (손실 "+(loss/100).toFixed(1)+")");
-  prev=ev;});
- const acc=a=>a.length?Math.max(0,Math.min(100,100-(a.reduce((x,y)=>x+y,0)/a.length)/10)):100;
- return{white:acc(lossW),black:acc(lossB),blunders,moves:hist.length,result:c.header().Result||"*"};
+// ---- AI 코치 (대국 보고서) ----
+let coachGames=[],coachMeta=null,coachBusy=false;
+function coachColorFor(detailHeaders){
+ const sel=$("rColor").value;
+ if(sel==="w"||sel==="b")return{color:sel,assumed:false};
+ const user=$("rUser").value.trim().toLowerCase();
+ const white=(detailHeaders.White||"").toLowerCase(),black=(detailHeaders.Black||"").toLowerCase();
+ if(user&&black===user)return{color:"b",assumed:false};
+ if(user&&white===user)return{color:"w",assumed:false};
+ return{color:"w",assumed:true};
 }
-$("rAnalyze").onclick=()=>{const r=analyzePgn($("rPgn").value);
- if(!r){$("rResult").innerHTML='<p class="small">PGN을 읽지 못했어요.</p>';return;}
- $("rResult").innerHTML='<div class="grid"><div class="mini"><h3>백 정확도</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+r.white.toFixed(1)+'%</p></div>'+
- '<div class="mini"><h3>흑 정확도</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+r.black.toFixed(1)+'%</p></div>'+
- '<div class="mini"><h3>요약</h3><p>'+r.moves+'수 · 결과 '+esc(r.result)+'<br>블런더 '+(r.blunders.length?r.blunders.join(", "):"없음")+'</p></div></div>';
- const arch=store.get("gosu-archive",[]);arch.unshift({at:new Date().toLocaleString("ko-KR"),pgn:$("rPgn").value.slice(0,4000),white:r.white,black:r.black});
- store.set("gosu-archive",arch.slice(0,20));renderArchive();};
+function recButtonsHtml(recs){
+ return '<div class="grid" style="margin-top:14px">'+recs.map(r=>
+  '<div class="mini"><h3>'+esc(r.title)+'</h3><p>'+esc(r.desc)+'</p>'+
+  '<div class="btn-row"><button class="btn ghost" data-rec-action="'+esc(r.action)+'"'+
+  (r.theme!==undefined?' data-rec-theme="'+esc(r.theme)+'"':"")+
+  (r.keyword?' data-rec-keyword="'+esc(r.keyword)+'"':"")+">바로 훈련하기</button></div></div>").join("")+"</div>";
+}
+function phaseTableHtml(my){
+ return '<table><tr><th>구간</th><th>내 수</th><th>평균 손실</th><th>블런더</th></tr>'+
+  ["opening","middlegame","endgame"].map(k=>{const p=my.phases[k];
+   return"<tr><td>"+PHASE_KO[k]+"</td><td>"+p.n+"수</td><td>"+(p.n?(p.avgLoss/100).toFixed(2)+"폰":"-")+"</td><td>"+p.blunders+"회</td></tr>";}).join("")+"</table>";
+}
+function renderCoachDetail(d,assumedColor,engineUsed){
+ const my=d.my;
+ const worst=my.worst.length?'<h3>가장 아쉬운 수</h3><table><tr><th>수</th><th>구간</th><th>손실</th><th>엔진 대안</th></tr>'+
+  my.worst.map(x=>"<tr><td>"+x.moveNo+(x.color==="w"?". ":"... ")+esc(x.san)+"</td><td>"+PHASE_KO[x.phase]+"</td><td>"+(x.loss/100).toFixed(1)+"폰</td><td>"+esc(x.bestSan||"-")+"</td></tr>").join("")+"</table>"
+  :'<p class="small">손실 0.8폰 이상인 아쉬운 수가 없어요.</p>';
+ $("rResult").innerHTML=
+  '<div class="grid" style="margin-top:14px">'+
+  '<div class="mini"><h3>내 정확도 ('+(d.myColor==="w"?"백":"흑")+')</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+my.accuracy.toFixed(1)+'%</p><p>평균 손실 '+(my.avgLoss/100).toFixed(2)+'폰 · 내 수 '+my.moves+'개</p></div>'+
+  '<div class="mini"><h3>실수 요약</h3><p>블런더 '+my.blunders+'회 · 실수 '+my.mistakes+'회 · 부정확 '+my.inaccuracies+'회</p><p class="small">상대 정확도 '+(d.myColor==="w"?d.black.accuracy:d.white.accuracy).toFixed(1)+'%</p></div>'+
+  '<div class="mini"><h3>대국 정보</h3><p>'+d.moves+'수 · 결과 '+esc(d.result)+
+  (d.openingName?'<br>'+esc(d.openingName):"")+'</p>'+
+  (assumedColor?'<p class="small">내 색상을 몰라 백 기준으로 분석했어요. 위에서 색상을 골라 다시 분석할 수 있어요.</p>':"")+"</div></div>"+
+  '<div class="mini" style="margin-top:14px"><h3>구간별 약점</h3>'+phaseTableHtml(my)+worst+"</div>"+
+  "<h3>맞춤 훈련 추천</h3>"+recButtonsHtml(coachRecommendations(d,d.openingName))+
+  '<p class="small">'+(engineUsed?"Stockfish 평가로 계산했어요.":"엔진을 불러오지 못해 브라우저 내장 평가(1수 + 잡기 탐색)로 계산한 추정이에요.")+"</p>";
+}
+function renderCoachAggregate(agg,site,user,engineUsed){
+ const my=agg.my;
+ const openingRows=agg.openings.slice(0,6).map(o=>
+  "<tr><td>"+esc(o.name)+"</td><td>"+o.games+"판</td><td>"+o.scorePct+"%</td><td>"+(o.openingAvgLoss/100).toFixed(2)+"폰</td></tr>").join("");
+ $("rResult").innerHTML=
+  '<div class="grid" style="margin-top:14px">'+
+  '<div class="mini"><h3>'+esc(user)+' 최근 '+agg.games+'판</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+my.accuracy.toFixed(1)+'%</p><p>평균 정확도 · 득점률 '+agg.scorePct+'%<br>평균 손실 '+(my.avgLoss/100).toFixed(2)+'폰</p></div>'+
+  '<div class="mini"><h3>실수 요약</h3><p>블런더 '+my.blunders+'회 · 실수 '+my.mistakes+'회 · 부정확 '+my.inaccuracies+'회</p>'+
+  (agg.weakOpening?'<p>가장 약한 오프닝은 <b>'+esc(agg.weakOpening.name)+'</b> ('+agg.weakOpening.games+'판, 득점률 '+agg.weakOpening.scorePct+'%)예요.</p>'
+   :'<p class="small">같은 오프닝이 2판 이상 나온 자료가 없어 약한 오프닝은 특정하지 않았어요.</p>')+"</div></div>"+
+  '<div class="mini" style="margin-top:14px"><h3>구간별 약점</h3>'+phaseTableHtml(my)+
+  (openingRows?'<h3>오프닝별 성적</h3><table><tr><th>오프닝</th><th>판수</th><th>득점률</th><th>오프닝 평균 손실</th></tr>'+openingRows+"</table>":"")+"</div>"+
+  "<h3>맞춤 훈련 추천</h3>"+
+  recButtonsHtml(coachRecommendations(agg,agg.weakOpening?agg.weakOpening.name:""))+
+  '<p class="small">'+(site==="chesscom"?"체스닷컴":"리체스")+" 공개 대국 기준"+(engineUsed?", Stockfish 평가로 계산했어요.":", 내장 평가 추정이에요.")+"</p>";
+}
+$("rResult").addEventListener("click",e=>{
+ const b=e.target.closest("[data-rec-action]");if(!b)return;
+ const action=b.dataset.recAction;
+ if(action==="puzzle"){
+  $("pMode").value="normal";$("pTheme").value=b.dataset.recTheme||"";
+  openTab("train");nextPuzzle();
+ }else if(action==="endgame"){
+  $("pMode").value="endgame";openTab("train");nextPuzzle();
+ }else if(action==="lesson"){
+  const kw=b.dataset.recKeyword||"";
+  const idx=LESSONS.findIndex(l=>kw&&l.name.includes(kw));
+  if(idx>=0){$("lessonSel").value=String(idx);startLesson();}
+  openTab("learn");
+ }else if(action==="bot"){
+  openTab("bot");
+ }
+});
+// Stockfish로 각局面을 평가해 코치 분석에 씁니다. 치팅 감지와 같은 워커를 공유해요.
+function coachEngineEvalFen(fen,depth,nodes){
+ return new Promise((resolve,reject)=>{
+  if(cheatPending)return reject(new Error("엔진이 다른 분석 중이에요."));
+  const to=setTimeout(()=>{if(cheatPending){cheatPending=null;
+    if(cheatWorker)cheatWorker.postMessage("stop");}reject(new Error("엔진 응답 시간 초과"));},15000);
+  cheatPending={cp:null,resolve:v=>{clearTimeout(to);resolve(v);}};
+  cheatWorker.postMessage("position fen "+fen);
+  cheatWorker.postMessage("go depth "+depth+" nodes "+nodes);
+ });
+}
+async function coachAnalyze(pgn,color,opts){
+ if(coachBusy)throw new Error("코치가 이미 분석 중이에요.");
+ coachBusy=true;
+ try{return await coachAnalyzeInner(pgn,color,opts);}
+ finally{coachBusy=false;}
+}
+async function coachAnalyzeInner(pgn,color,opts){
+ opts=opts||{};
+ const game=new Chess();if(!game.load_pgn(pgn))return null;
+ const hist=game.history({verbose:true});if(!hist.length)return null;
+ const replay=new Chess(),fens=[];
+ for(let i=0;i<=hist.length;i++){fens.push(replay.fen());if(i<hist.length)replay.move(hist[i]);}
+ await cheatEngine();
+ const evals=[];
+ for(let i=0;i<fens.length;i++){
+  const c=new Chess(fens[i]);
+  if(c.in_checkmate())evals.push({cp:-1000,bestUci:null});
+  else if(c.in_draw()||c.in_stalemate())evals.push({cp:0,bestUci:null});
+  else{const r=await coachEngineEvalFen(fens[i],opts.depth||11,opts.nodes||60000);
+   evals.push({cp:r.cp,bestUci:r.bestmove});}
+  if(opts.onProgress)opts.onProgress(i+1,fens.length);
+ }
+ return analyzeFromEvals(pgn,color,evals);
+}
+async function runCoachSingle(){
+ const pgn=$("rPgn").value;
+ const probe=new Chess();
+ if(!probe.load_pgn(pgn)){$("rResult").innerHTML='<p class="small">PGN을 읽지 못했어요. 기보를 확인해 주세요.</p>';return;}
+ const headers=probe.header();
+ let color,assumed=false;
+ if(coachMeta&&coachMeta.pgn===pgn){color=coachMeta.color;}
+ else{const picked=coachColorFor(headers);color=picked.color;assumed=picked.assumed;}
+ $("rAnalyze").disabled=true;
+ $("rResult").innerHTML='<p class="small">코치가 Stockfish로 대국을 분석하는 중이에요…</p>';
+ let d=null,engineUsed=false;
+ try{
+  d=await coachAnalyze(pgn,color,{depth:11,nodes:60000,
+   onProgress:(done,total)=>{$("rResult").innerHTML='<p class="small">코치가 분석하는 중이에요… '+done+" / "+total+"局面</p>";}});
+  engineUsed=!!d;
+ }catch(e){d=null;}
+ if(!d){await sleep(20);d=analyzePgnDetailed(pgn,color);}
+ $("rAnalyze").disabled=false;
+ if(!d){$("rResult").innerHTML='<p class="small">PGN을 읽지 못했어요.</p>';return;}
+ if(coachMeta&&coachMeta.pgn===pgn&&coachMeta.opening&&!d.openingName)d.openingName=coachMeta.opening;
+ renderCoachDetail(d,assumed,engineUsed);
+ const arch=store.get("gosu-archive",[]);
+ arch.unshift({at:new Date().toLocaleString("ko-KR"),pgn:pgn.slice(0,4000),
+  white:d.white.accuracy,black:d.black.accuracy,color:d.myColor,accuracy:d.my.accuracy});
+ store.set("gosu-archive",arch.slice(0,20));renderArchive();
+}
+$("rAnalyze").onclick=runCoachSingle;
 function renderArchive(){const a=store.get("gosu-archive",[]);
- $("archiveList").innerHTML=a.length?a.map((x,i)=>'<div class="mini" style="margin:8px 0"><b>'+esc(x.at)+'</b> <span class="small">백 '+x.white.toFixed(0)+'% · 흑 '+x.black.toFixed(0)+'%</span><div class="btn-row"><button class="btn ghost" data-arch="'+i+'">다시 분석</button></div></div>').join(""):'<p class="small">보관된 대국이 없어요.</p>';
- document.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{$("rPgn").value=a[+b.dataset.arch].pgn;$("rAnalyze").click();});}
-$("rFetch").onclick=async()=>{const u=$("rUser").value.trim().toLowerCase();if(!u)return;
- $("rGames").innerHTML='<p class="small">불러오는 중…</p>';
- try{const ar=await(await fetch("https://api.chess.com/pub/player/"+encodeURIComponent(u)+"/games/archives")).json();
-  const last=ar.archives[ar.archives.length-1];
-  const d=await(await fetch(last)).json();const games=(d.games||[]).slice(-10).reverse();
-  window._games=games;
-  $("rGames").innerHTML=games.map((g,i)=>'<div class="mini" style="margin:8px 0"><b>'+esc(g.white.username)+' vs '+esc(g.black.username)+'</b> <span class="small">'+esc(g.time_class||"")+' · '+esc(g.white.result||"")+'/'+esc(g.black.result||"")+'</span><div class="btn-row"><button class="btn ghost" data-game="'+i+'">이 대국 분석</button></div></div>').join("")||'<p class="small">최근 대국이 없어요.</p>';
-  document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{$("rPgn").value=window._games[+b.dataset.game].pgn;$("rAnalyze").click();});
- }catch(e){$("rGames").innerHTML='<p class="small">대국을 불러오지 못했어요. 아이디를 확인해 주세요.</p>';}};
+ $("archiveList").innerHTML=a.length?a.map((x,i)=>'<div class="mini" style="margin:8px 0"><b>'+esc(x.at)+'</b> <span class="small">'+
+  (x.accuracy!==undefined?"내 정확도 "+Number(x.accuracy).toFixed(0)+"% ("+(x.color==="b"?"흑":"백")+")"
+   :"백 "+Number(x.white||0).toFixed(0)+"% · 흑 "+Number(x.black||0).toFixed(0)+"%")+
+  '</span><div class="btn-row"><button class="btn ghost" data-arch="'+i+'">다시 분석</button></div></div>').join(""):'<p class="small">보관된 대국이 없어요.</p>';
+ document.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{
+  const item=a[+b.dataset.arch];$("rPgn").value=item.pgn;
+  if(item.color)$("rColor").value=item.color;coachMeta=null;runCoachSingle();});}
+async function runCoachFetch(){
+ const site=$("rSite").value,user=$("rUser").value.trim().toLowerCase();
+ if(!user){$("rGames").innerHTML='<p class="small">아이디를 입력해 주세요.</p>';return;}
+ $("rFetch").disabled=true;$("rGames").innerHTML='<p class="small">최근 대국을 불러오는 중…</p>';
+ try{
+  coachGames=await fetchScoutGames(site,user,20);
+  if(!coachGames.length){$("rGames").innerHTML='<p class="small">공개 대국이 없어요. 아이디가 맞는지 확인해 주세요.</p>';return;}
+  $("rGames").innerHTML='<div class="btn-row"><button class="btn" id="rAnalyzeRecent">최근 '+Math.min(6,coachGames.length)+'판 한 번에 코치 분석</button></div>'+
+   coachGames.slice(0,10).map((g,i)=>'<div class="mini" style="margin:8px 0"><b>'+(g.color==="w"?"백":"흑")+" vs "+esc(g.opp)+'</b> '+
+    '<span class="badge">'+(g.score===1?"승":g.score===0.5?"무":"패")+'</span><span class="small">'+esc(g.opening)+" · "+esc(g.tc)+'</span>'+
+    '<div class="btn-row"><button class="btn ghost" data-coach-game="'+i+'">이 대국 코치 분석</button></div></div>').join("");
+  document.querySelectorAll("[data-coach-game]").forEach(b=>b.onclick=()=>{
+   const g=coachGames[+b.dataset.coachGame];
+   $("rPgn").value=g.pgn;$("rColor").value=g.color;
+   coachMeta={pgn:g.pgn,color:g.color,opening:g.opening};
+   runCoachSingle();
+   $("sec-report").scrollIntoView({behavior:"smooth"});
+  });
+  $("rAnalyzeRecent").onclick=async()=>{
+   const btn=$("rAnalyzeRecent");btn.disabled=true;
+   const items=[],list=coachGames.slice(0,6);let engineUsed=true;
+   for(let i=0;i<list.length;i++){
+    $("rResult").innerHTML='<p class="small">코치가 최근 대국을 분석하는 중이에요… '+(i+1)+" / "+list.length+"판</p>";
+    let d=null;
+    try{d=await coachAnalyze(list[i].pgn,list[i].color,{depth:9,nodes:20000});}
+    catch(e){engineUsed=false;}
+    if(!d){await sleep(20);d=analyzePgnDetailed(list[i].pgn,list[i].color);}
+    if(d)items.push({detail:d,score:list[i].score,opening:list[i].opening});
+   }
+   btn.disabled=false;
+   if(!items.length){$("rResult").innerHTML='<p class="small">분석할 수 있는 대국이 없어요.</p>';return;}
+   renderCoachAggregate(aggregateCoach(items),site,user,engineUsed);
+   $("sec-report").scrollIntoView({behavior:"smooth"});
+  };
+ }catch(e){$("rGames").innerHTML='<p class="small">'+esc(e.message||"대국을 불러오지 못했어요.")+"</p>";}
+ finally{$("rFetch").disabled=false;}
+}
+$("rFetch").onclick=runCoachFetch;
+$("rUser").addEventListener("keydown",e=>{if(e.key==="Enter")runCoachFetch();});
 // ---- opponent scout ----
 const scoutCache=new Map();
 let scoutData=null,scoutTreePath=[],scoutTreeColor="w";
@@ -1022,7 +1831,7 @@ async function runFoaScout(){
  const handle=m[1].startsWith("@")||m[1].startsWith("profile/")?m[1]:"@"+m[1];
  const profileUrl="https://chessarena.com/"+handle;
  $("foaBtn").disabled=true;$("foaOut").innerHTML='<p class="small">공개 프로필에서 기보를 확인하는 중…</p>';
- const fail=reason=>{$("foaOut").innerHTML='<div class="mini" style="margin-top:12px"><h3>FOA 기보를 가져오지 못했어요</h3><p>'+esc(reason)+'</p><p class="small">FOA는 공개 API를 제공하지 않아서, 프로필이 공개돼 있어도 대국 기록을 자동으로 가져오지 못할 수 있어요. 로그인 우회나 차단 우회는 하지 않습니다.</p><div class="btn-row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+profileUrl+'">FOA 프로필 열기</a></div><p class="small">프로필에서 대국 PGN을 복사할 수 있으면 대국 보고서 탭에 붙여넣어 분석할 수 있어요.</p></div>';};
+ const fail=reason=>{$("foaOut").innerHTML='<div class="mini" style="margin-top:12px"><h3>FOA 기보를 가져오지 못했어요</h3><p>'+esc(reason)+'</p><p class="small">FOA는 공개 API를 제공하지 않아서, 프로필이 공개돼 있어도 대국 기록을 자동으로 가져오지 못할 수 있어요. 로그인 우회나 차단 우회는 하지 않습니다.</p><div class="btn-row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+profileUrl+'">FOA 프로필 열기</a></div><p class="small">프로필에서 대국 PGN을 복사할 수 있으면 AI 코치 영역에 붙여넣어 분석할 수 있어요.</p></div>';};
  try{
   const r=await fetch(profileUrl,{headers:{Accept:"text/html"}});
   if(!r.ok){fail("프로필 페이지가 열리지 않았어요 (HTTP "+r.status+").");return;}
@@ -1149,8 +1958,8 @@ function renderAuth(){
 }
 $("prepAll").onclick=()=>{
  const fide=$("prepFide").value.trim(),cc=$("prepCc").value.trim(),li=$("prepLi").value.trim(),my=$("prepMy").value.trim();
- if(cc){$("scoutSite").value="chesscom";$("scoutUser").value=cc;$("ccUser").value=cc;$("rUser").value=cc;$("scoutBtn").click();$("ccBtn").click();}
- else if(li){$("scoutSite").value="lichess";$("scoutUser").value=li;$("scoutBtn").click();}
+ if(cc){$("scoutSite").value="chesscom";$("scoutUser").value=cc;$("ccUser").value=cc;$("rSite").value="chesscom";$("rUser").value=cc;$("scoutBtn").click();$("ccBtn").click();}
+ else if(li){$("scoutSite").value="lichess";$("scoutUser").value=li;$("rSite").value="lichess";$("rUser").value=li;$("scoutBtn").click();}
  if(li){$("liUser").value=li;$("liBtn").click();}
  if(fide){$("fideScoutId").value=fide;$("fideQ").value=fide;if(my)$("myRating").value=my;$("fideScoutBtn").click();$("fideBtn").click();}
  if(!fide&&!cc&&!li)alert("FIDE ID나 체스닷컴·리체스 아이디 중 하나는 넣어 주세요.");
@@ -1216,6 +2025,7 @@ function expectedMatch(rating,tc){
  return Math.max(12,Math.min(62,v));
 }
 async function runCheatAnalysis(){
+ if(coachBusy){$("cheatMsg").textContent="AI 코치가 분석 중이에요. 끝나면 다시 시도해 주세요.";return;}
  const pgn=$("cheatPgn").value.trim();
  const color=$("cheatColor").value;
  const rating=+$("cheatRating").value||1800;

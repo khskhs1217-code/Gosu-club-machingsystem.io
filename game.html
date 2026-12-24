@@ -155,6 +155,12 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
  <button class="btn secondary" id="restart" type="button">↻ 다시 시작</button>
  <button class="btn secondary" id="flip" type="button">⇅ 보드 뒤집기</button>
  </div>
+ <div class="controls" role="group" aria-label="AI 난이도" style="margin-top:0">
+ <span style="font-weight:800;align-self:center">AI 난이도</span>
+ <button class="btn secondary" data-ai-diff="easy" type="button">쉬움</button>
+ <button class="btn secondary" data-ai-diff="normal" type="button">보통</button>
+ <button class="btn secondary" data-ai-diff="hard" type="button">어려움</button>
+ </div>
  <div id="online-panel" hidden>
  <div class="controls" style="margin-top:0">
  <input id="online-name" type="text" maxlength="30" placeholder="닉네임" style="flex:1;min-width:120px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit">
@@ -196,6 +202,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
  <li><b>캐슬링:</b>킹 카드로 킹 기물을 두 칸 움직일 때만 할 수 있습니다. 킹이나 해당 룩이 어떤 카드로든 한 번 움직이면 그쪽 캐슬링 권리를 잃습니다. 체크 제한은 없습니다.</li>
  <li><b>유니콘 카드:</b>빈 칸 어디든 순간이동합니다. 기물은 잡을 수 없습니다.</li>
  <li><b>승리:</b>상대 킹을 잡으면 그 즉시 승리합니다. 체크 제한은 없습니다.</li>
+ <li><b>AI 난이도:</b>AI 대전에서는 <b>쉬움·보통·어려움</b>을 고를 수 있습니다. 쉬움은 한 수만 보고 실수도 합니다. 보통·어려움은 카드 두 장의 연계를 미리 계산합니다(잡기 보너스, 킹 위협과 방어, 유니콘을 쓸 타이밍까지 봅니다). 어려움은 상대가 두 수 연계로 킹을 잡을 가능성까지 확률로 따집니다. AI는 상대 손패를 몰래 보지 않고, 손패 장수와 공개된 버린 카드만으로 카드 보유 확률을 계산합니다. 패 교체와 두 번째 이동 건너뛰기는 규칙상 움직일 수 없을 때만 가능하므로, AI도 그때만 씁니다.</li>
  <li><b>밸런스:</b>백은 첫 차례에 카드 <b>1장</b>만 씁니다(선공 보정). 또 초반 <b>3라운드</b> 동안은 킹을 잡을 수 없습니다. 비숍 카드는 덱에 7장뿐이라 뽑기 운이 결과를 흔들어요.</li>
  
  </ul>
@@ -236,6 +243,7 @@ let mode = "ai"; // "ai" | "2p"
 let flipped = false;
 let selCard = -1, selSq = null; // selected card index, selected square [r,c]
 let aiBusy = false;
+let aiGeneration = 0; // 재시작·모드 변경 시 예약된 AI 수 무효화
 let onlineMode = false;
 let online = { gameId:null, token:null, color:null, queueId:null, status:null, version:0, whiteName:null, blackName:null, code:null, poll:null, busy:false };
 const CARD_API = "https://gosu-club-matching.khskhs1217.workers.dev";
@@ -257,7 +265,7 @@ function newGame(){
  winner: null, lastMove: null, log: []
  };
  for(const c of ["w","b"]) drawCards(c, HAND_START, true);
- selCard = -1; selSq = null; aiBusy = false;
+ selCard = -1; selSq = null; aiBusy = false; aiGeneration++; aiPlanQueue = [];
  addLog("새 대국 시작! 백은 첫 차례에 카드 1장만 씁니다. 초반 3라운드는 킹을 잡을 수 없어요.");
  render();
 }
@@ -277,11 +285,13 @@ function inBoard(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
 function sqName(r,c){ return "abcdefgh"[c] + (8-r); }
 
 // Legal target squares for piece at (r,c) moving with card type `card`.
-function legalTargets(board, r, c, card){
+// ctx는 시뮬레이션용 {turnNo, castling}; 생략하면 실제 대국 상태 S를 씁니다.
+function legalTargets(board, r, c, card, ctx){
+ ctx = ctx || S;
  const piece = board[r][c]; if(!piece) return [];
  if(card!=="u" && card!==piece.t) return []; // 카드는 같은 기물에만 사용 가능 (유니콘 제외)
  const out = [];
- const push = (rr,cc) => { if(inBoard(rr,cc)){ const t=board[rr][cc]; if(t && t.t==="k" && S && S.turnNo<=PROTECT_ROUNDS) return; if(!t || t.c!==piece.c) out.push([rr,cc]); } };
+ const push = (rr,cc) => { if(inBoard(rr,cc)){ const t=board[rr][cc]; if(t && t.t==="k" && ctx && ctx.turnNo<=PROTECT_ROUNDS) return; if(!t || t.c!==piece.c) out.push([rr,cc]); } };
  if(card === "u"){
  for(let rr=0;rr<8;rr++) for(let cc=0;cc<8;cc++) if(!board[rr][cc]) out.push([rr,cc]);
  return out;
@@ -295,7 +305,7 @@ function legalTargets(board, r, c, card){
  }
  for(const dc of [-1,1]){
  const rr=r+dir, cc=c+dc;
- if(inBoard(rr,cc) && board[rr][cc] && board[rr][cc].c!==piece.c && !(board[rr][cc].t==="k" && S && S.turnNo<=PROTECT_ROUNDS)) out.push([rr,cc]);
+ if(inBoard(rr,cc) && board[rr][cc] && board[rr][cc].c!==piece.c && !(board[rr][cc].t==="k" && ctx && ctx.turnNo<=PROTECT_ROUNDS)) out.push([rr,cc]);
  }
  return out;
  }
@@ -307,8 +317,8 @@ function legalTargets(board, r, c, card){
  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) push(r+dr,c+dc);
  // Castling: king piece + king card only. No check restriction in this variant.
  const home = piece.c==="w" ? 7 : 0;
- if(piece.t==="k" && r===home && c===4 && S && S.castling && S.castling[piece.c]){
- const rights = S.castling[piece.c];
+ if(piece.t==="k" && r===home && c===4 && ctx && ctx.castling && ctx.castling[piece.c]){
+ const rights = ctx.castling[piece.c];
  const rookAt = cc => { const q=board[home][cc]; return q && q.t==="r" && q.c===piece.c; };
  if(rights.k && rookAt(7) && !board[home][5] && !board[home][6]) out.push([home,6]);
  if(rights.q && rookAt(0) && !board[home][3] && !board[home][2] && !board[home][1]) out.push([home,2]);
@@ -323,7 +333,7 @@ function legalTargets(board, r, c, card){
  while(inBoard(rr,cc)){
  const t = board[rr][cc];
  if(!t) out.push([rr,cc]);
- else { if(t.c!==piece.c) out.push([rr,cc]); break; }
+ else { if(t.c!==piece.c && !(t.t==="k" && ctx && ctx.turnNo<=PROTECT_ROUNDS)) out.push([rr,cc]); break; }
  rr+=dr; cc+=dc;
  }
  }
@@ -422,29 +432,640 @@ function passMove(){
  return true;
 }
 
-// ---- AI (greedy with a little randomness) ----
-function aiChooseMove(color){
+// ---- AI ----
+// 상대 손패의 내용은 절대 읽지 않습니다. 위협 평가는 상대 손패 "장수"와
+// 공개 정보인 상대가 버린 카드만으로, 덱 구성(80장)에서 카드 보유 확률을
+// 계산해서 합니다. 자기 덱도 순서가 아니라 남은 구성만 씁니다.
+const AI_DIFFICULTIES = {easy:{label:"쉬움"}, normal:{label:"보통"}, hard:{label:"어려움"}};
+let aiDifficulty = "normal";
+try{ const savedDiff = localStorage.getItem("gosu-card-ai-difficulty"); if(AI_DIFFICULTIES[savedDiff]) aiDifficulty = savedDiff; }catch(e){}
+let aiPlanQueue = []; // 이번 차례에 미리 계산한 두 수 계획
+const CARD_VALUE = {p:8, n:22, b:30, r:28, q:55, k:38, u:75}; // 카드 한 장의 기회비용 근사
+const AI_KING_LOSS = 9000; // 한 수로 킹을 잡힐 확률 1.0당 손실
+const AI_KING_LOSS_TWO = 600; // 두 수 연계로 잡힐 확률의 추가분 가중치 (과방어 방지: 시뮬레이션으로 조정)
+
+function aiSetDifficulty(d){
+ if(!AI_DIFFICULTIES[d]) return aiDifficulty;
+ aiDifficulty = d; aiPlanQueue = [];
+ try{ localStorage.setItem("gosu-card-ai-difficulty", d); }catch(e){}
+ return aiDifficulty;
+}
+
+// --- 카드 보유 확률 (초기하분포) ---
+function logChoose(n,k){
+ if(k<0 || k>n) return -Infinity;
+ k = Math.min(k, n-k);
+ let s = 0;
+ for(let i=1;i<=k;i++) s += Math.log(n-k+i) - Math.log(i);
+ return s;
+}
+function probAtLeastCards(N,K,h,k){ // N장 중 K장이 해당 카드, h장 뽑아 k장 이상일 확률
+ if(k<=0) return 1;
+ if(K<k || h<k || N<=0) return 0;
+ let p = 0;
+ for(let x=k;x<=Math.min(K,h);x++)
+  p += Math.exp(logChoose(K,x) + logChoose(N-K,h-x) - logChoose(N,h));
+ return Math.min(1,p);
+}
+function probNoneCards(N,K,h){ return 1 - probAtLeastCards(N,K,h,1); }
+
+// 상대 위협 확률과 자기 뽑기 확률의 재료. 상대 손패는 장수만 봅니다.
+function aiThreatContext(color){
+ const enemy = color==="w" ? "b" : "w";
+ const unseen = {...DECK_COMP}; // 상대의 남은 덱+손패 구성 (버린 카드만 제외)
+ for(const card of S.players[enemy].discard) if(unseen[card]>0) unseen[card]--;
+ let N = 0; for(const t in unseen) N += unseen[t];
+ const h = S.players[enemy].hand.length;
+ const opp1 = {}, opp2 = {}, oppUniPlus = {};
+ for(const t of ["p","n","b","r","q","k"]){
+  opp1[t] = probAtLeastCards(N, unseen[t], h, 1);
+  opp2[t] = probAtLeastCards(N, unseen[t], h, 2);
+  // 유니콘 1장과 해당 기물 카드를 함께 가질 확률
+  oppUniPlus[t] = 1 - probNoneCards(N,unseen.u,h) - probNoneCards(N,unseen[t],h)
+                   + probNoneCards(N, unseen.u+unseen[t], h);
+ }
+ // 자기 덱 구성 = 전체 - 자기 손패 - 자기 버린 카드 (순서는 모름)
+ const ownUnseen = {...DECK_COMP};
+ for(const card of S.players[color].hand) if(ownUnseen[card]>0) ownUnseen[card]--;
+ const ownDiscard = {};
+ for(const card of S.players[color].discard){
+  if(ownUnseen[card]>0) ownUnseen[card]--;
+  ownDiscard[card] = (ownDiscard[card]||0) + 1;
+ }
+ let ownN = 0; for(const t in ownUnseen) ownN += ownUnseen[t];
+ return {enemy, opp1, opp2, oppUniPlus, oppHand:h, ownUnseen, ownN, ownDiscard};
+}
+// 다음 차례에 해당 카드를 쓸 수 있을 확률 (남은 손패 + 뽑을 카드)
+function ownCardProb(ctx, remainingHand, draws, type){
+ if(remainingHand.includes(type)) return 1;
+ if(draws<=0) return 0;
+ let pool = ctx.ownUnseen, N = ctx.ownN;
+ if(N < draws){ // 덱이 비면 버린 카드를 섞으므로 그 구성까지 합쳐 근사
+  pool = {...ctx.ownUnseen};
+  for(const t in ctx.ownDiscard) pool[t] = (pool[t]||0) + ctx.ownDiscard[t];
+  N = 0; for(const t in pool) N += pool[t];
+ }
+ if(N<=0) return 0;
+ return probAtLeastCards(N, pool[type]||0, Math.min(draws,N), 1);
+}
+
+// --- 공격 판정 (역방향: 해당 칸을 한 수로 잡을 수 있는 기물들) ---
+function attackersOf(board, r, c, byColor){
+ const out = [];
+ const at = (rr,cc) => inBoard(rr,cc) ? board[rr][cc] : null;
+ const pr = byColor==="w" ? r+1 : r-1; // 폰은 전진 방향 대각선을 공격
+ for(const dc of [-1,1]){ const p = at(pr,c+dc); if(p && p.c===byColor && p.t==="p") out.push({r:pr,c:c+dc,t:"p"}); }
+ for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+  const p = at(r+dr,c+dc); if(p && p.c===byColor && p.t==="n") out.push({r:r+dr,c:c+dc,t:"n"});
+ }
+ for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+  if(!dr && !dc) continue;
+  const p = at(r+dr,c+dc); if(p && p.c===byColor && p.t==="k") out.push({r:r+dr,c:c+dc,t:"k"});
+ }
+ const ray = (dirs, types) => {
+  for(const [dr,dc] of dirs){
+   let rr=r+dr, cc=c+dc;
+   while(inBoard(rr,cc)){
+    const p = board[rr][cc];
+    if(p){ if(p.c===byColor && types.includes(p.t)) out.push({r:rr,c:cc,t:p.t}); break; }
+    rr+=dr; cc+=dc;
+   }
+  }
+ };
+ ray([[-1,-1],[-1,1],[1,-1],[1,1]], ["b","q"]);
+ ray([[-1,0],[1,0],[0,-1],[0,1]], ["r","q"]);
+ return out;
+}
+// (fr,fc)에 type 기물이 있을 때 (tr,tc)를 공격하는지 (사이 기물 포함 판정)
+function typeAttacksSquare(board, type, color, fr, fc, tr, tc){
+ const dr = tr-fr, dc = tc-fc;
+ if(!dr && !dc) return false;
+ if(type==="p") return dr === (color==="w"?-1:1) && Math.abs(dc)===1;
+ if(type==="n") return (Math.abs(dr)===2 && Math.abs(dc)===1) || (Math.abs(dr)===1 && Math.abs(dc)===2);
+ if(type==="k") return Math.max(Math.abs(dr),Math.abs(dc))===1;
+ const diag = Math.abs(dr)===Math.abs(dc), straight = dr===0 || dc===0;
+ if(type==="b" && !diag) return false;
+ if(type==="r" && !straight) return false;
+ if(type==="q" && !diag && !straight) return false;
+ const sr = Math.sign(dr), sc = Math.sign(dc);
+ let rr=fr+sr, cc=fc+sc;
+ while(rr!==tr || cc!==tc){
+  if(board[rr][cc]) return false;
+  rr+=sr; cc+=sc;
+ }
+ return true;
+}
+function findKing(board, color){
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const p = board[r][c];
+  if(p && p.t==="k" && p.c===color) return [r,c];
+ }
+ return null;
+}
+function combineTypeProbs(byType){ // 기물 종류별 확률을 합침 (같은 카드는 한 번만 셈)
+ let survive = 1;
+ for(const t in byType) survive *= 1 - Math.min(1, byType[t]);
+ return 1 - survive;
+}
+
+// 상대가 다음 차례에 우리 킹을 잡을 확률.
+// includeTwo=true면 "한 수 이동/순간이동 후 두 번째 수로 잡기" 경로까지 봅니다.
+function kingDanger(board, color, ctx, oppTurnNo, includeTwo){
+ if(oppTurnNo<=PROTECT_ROUNDS) return {p:0, p1:0};
+ const king = findKing(board, color);
+ if(!king) return {p:1, p1:1};
+ const [kr,kc] = king;
+ const byType = {};
+ for(const a of attackersOf(board, kr, kc, ctx.enemy))
+  byType[a.t] = Math.max(byType[a.t]||0, ctx.opp1[a.t]);
+ const p1 = combineTypeProbs(byType);
+ if(!includeTwo) return {p:p1, p1};
+ // 두 수 경로: 상대 기물이 킹 공격 칸으로 이동(또는 유니콘 순간이동)한 뒤 잡는 경우.
+ // 같은 기물 카드 2장, 또는 유니콘+기물 카드가 필요합니다.
+ const twoByType = {};
+ const moveCtx = {turnNo:oppTurnNo, castling:{w:{k:false,q:false}, b:{k:false,q:false}}};
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const piece = board[r][c];
+  if(!piece || piece.c!==ctx.enemy || twoByType[piece.t]!==undefined) continue;
+  let feasible = false;
+  for(const [tr,tc] of legalTargets(board, r, c, piece.t, moveCtx)){
+   if(tr===kr && tc===kc) continue; // 한 수 잡기는 위에서 셈
+   const savedFrom = board[r][c], savedTo = board[tr][tc];
+   board[r][c] = null; board[tr][tc] = piece;
+   const attacks = typeAttacksSquare(board, piece.t, ctx.enemy, tr, tc, kr, kc);
+   board[r][c] = savedFrom; board[tr][tc] = savedTo;
+   if(attacks){ feasible = true; break; }
+  }
+  if(!feasible){
+   // 유니콘으로 빈 공격 칸에 순간이동하는 경로
+   for(let tr=0;tr<8 && !feasible;tr++) for(let tc=0;tc<8;tc++){
+    if(board[tr][tc]) continue;
+    if(typeAttacksSquare(board, piece.t, ctx.enemy, tr, tc, kr, kc)){ feasible = true; break; }
+   }
+  }
+  if(feasible){
+   const pTwoCards = ctx.opp2[piece.t];
+   const pUni = ctx.oppUniPlus[piece.t];
+   twoByType[piece.t] = 1 - (1-pTwoCards)*(1-pUni);
+  }
+ }
+ for(const t in twoByType) byType[t] = Math.max(byType[t]||0, twoByType[t]);
+ return {p:combineTypeProbs(byType), p1};
+}
+
+// --- 손패 가치 (죽은 카드는 거의 무가치) ---
+function aiHandValue(board, color, hand){
+ const counts = {};
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const p = board[r][c];
+  if(p && p.c===color) counts[p.t] = (counts[p.t]||0) + 1;
+ }
+ const seen = {};
+ let sum = 0;
+ for(const card of hand){
+  let v;
+  if(card==="u") v = CARD_VALUE.u;
+  else if(!counts[card]) v = (card==="q" && counts.p) ? 22 : 2; // 승격으로 퀸이 생길 수 있음
+  else{
+   v = CARD_VALUE[card];
+   if(card==="b" && counts.b===1) v += 8;
+   if(card==="q") v += Math.min(10, (counts.q-1)*6);
+  }
+  const dup = seen[card]||0; seen[card] = dup+1;
+  sum += v * Math.pow(0.88, dup);
+ }
+ return sum;
+}
+
+// --- 시뮬레이션 상태 (실제 S를 건드리지 않음) ---
+function aiSimFromState(color){
+ return {
+  board: S.board.map(row => row.map(p => p ? {t:p.t, c:p.c} : null)),
+  castling: JSON.parse(JSON.stringify(S.castling)),
+  hand: S.players[color].hand.slice(),
+  turnNo: S.turnNo,
+  synergy: S.synergyThisTurn>0,
+  used: S.usedThisTurn
+ };
+}
+function aiApplySim(sim, color, move){
+ const board = sim.board.map(row => row.slice());
+ const [fr,fc] = move.from, [tr,tc] = move.to;
+ const piece = board[fr][fc];
+ const captured = board[tr][tc];
+ const home = color==="w" ? 7 : 0;
+ const castled = move.card==="k" && piece.t==="k" && fr===home && fc===4 && tr===home && Math.abs(tc-fc)===2;
+ const promoted = piece.t==="p" && (tr===0 || tr===7);
+ board[tr][tc] = promoted ? {t:"q", c:color} : piece;
+ board[fr][fc] = null;
+ if(castled){
+  const rookFrom = tc===6 ? 7 : 0, rookTo = tc===6 ? 5 : 3;
+  board[home][rookTo] = board[home][rookFrom];
+  board[home][rookFrom] = null;
+ }
+ const castling = JSON.parse(JSON.stringify(sim.castling));
+ if(piece.t==="k") castling[color] = {k:false, q:false};
+ if(piece.t==="r" && fr===home && fc===7) castling[color].k = false;
+ if(piece.t==="r" && fr===home && fc===0) castling[color].q = false;
+ if(captured && captured.t==="r"){
+  const enemyHome = captured.c==="w" ? 7 : 0;
+  if(tr===enemyHome && tc===7) castling[captured.c].k = false;
+  if(tr===enemyHome && tc===0) castling[captured.c].q = false;
+ }
+ const hand = sim.hand.slice();
+ const idx = hand.indexOf(move.card);
+ if(idx>=0) hand.splice(idx,1);
+ return {board, castling, hand, turnNo:sim.turnNo,
+  synergy: sim.synergy || !!captured, used: sim.used+1,
+  captured: captured ? captured.t : null, promoted, castled};
+}
+
+// --- 수 생성 ---
+// 유니콘은 빈 칸 48곳 × 기물 16개라 전부 펼치면 폭발하므로,
+// 의미 있는 목적지만 후보로 만듭니다.
+function aiUnicornMoves(sim, color, ctx){
+ const board = sim.board;
+ const enemyKing = findKing(board, ctx.enemy);
+ const ownKing = findKing(board, color);
+ const dangerBefore = kingDanger(board, color, ctx,
+  sim.turnNo + (color==="b"?1:0), false).p1;
+ const cand = [];
+ const seen = new Set();
+ const add = (from, to, bonus) => {
+  const key = from[0]+","+from[1]+">"+to[0]+","+to[1];
+  if(seen.has(key) || board[to[0]][to[1]]) return;
+  seen.add(key);
+  cand.push({card:"u", from:from.slice(), to:to.slice(), uniBonus:bonus});
+ };
+ // 상대 킹을 공격하는 빈 칸들 (기물 종류별)
+ const kingAttackSquares = type => {
+  if(!enemyKing) return [];
+  const out = [];
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++)
+   if(!board[r][c] && typeAttacksSquare(board, type, color, r, c, enemyKing[0], enemyKing[1]))
+    out.push([r,c]);
+  return out;
+ };
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const piece = board[r][c];
+  if(!piece || piece.c!==color) continue;
+  const from = [r,c];
+  const hasFollowCard = sim.hand.includes(piece.t); // 순간이동 후 같은 기물 카드로 잡기 가능
+  if(piece.t==="p"){
+   const promoRow = color==="w" ? 0 : 7;
+   const nearRow = color==="w" ? 1 : 6;
+   for(let cc=0;cc<8;cc++){
+    add(from, [promoRow,cc], 850); // 순간이동 승격
+    add(from, [nearRow,cc], 130);
+   }
+  }
+  if(piece.t!=="k"){
+   for(const sq of kingAttackSquares(piece.t))
+    add(from, sq, hasFollowCard ? 5200 : 420); // 킹 잡기 연계 / 위협
+  }
+  if(piece.t==="k" && ownKing){
+   // 안전한 구석·가장자리로 킹 대피
+   const scored = [];
+   for(let tr=0;tr<8;tr++) for(let tc=0;tc<8;tc++){
+    if(board[tr][tc]) continue;
+    const byType = {};
+    for(const a of attackersOf(board, tr, tc, ctx.enemy))
+     byType[a.t] = Math.max(byType[a.t]||0, ctx.opp1[a.t]);
+    const danger = combineTypeProbs(byType);
+    let minDist = 99;
+    for(let rr=0;rr<8;rr++) for(let cc=0;cc<8;cc++){
+     const q = board[rr][cc];
+     if(q && q.c===ctx.enemy && (q.t==="q"||q.t==="n"||q.t==="p"))
+      minDist = Math.min(minDist, Math.abs(rr-tr)+Math.abs(cc-tc));
+    }
+    const edge = (tr===0||tr===7||tc===0||tc===7) ? 60 : 0;
+    const corner = (tr===0||tr===7) && (tc===0||tc===7) ? 60 : 0;
+    scored.push({to:[tr,tc], score:-danger*1600 + minDist*22 + edge + corner
+     + (dangerBefore>0.25 ? 500 : 0)});
+   }
+   scored.sort((a,b)=>b.score-a.score);
+   for(const s of scored.slice(0,6)) add(from, s.to, Math.max(60, s.score));
+  }
+  // 잡힐 위기의 비싼 기물 대피
+  if(VALUE[piece.t]>=300 && attackersOf(board, r, c, ctx.enemy).length){
+   const safe = [];
+   for(let tr=0;tr<8;tr++) for(let tc=0;tc<8;tc++){
+    if(board[tr][tc]) continue;
+    if(attackersOf(board, tr, tc, ctx.enemy).length) continue;
+    safe.push({to:[tr,tc], score:(3.5-Math.abs(3.5-tr))+(3.5-Math.abs(3.5-tc))});
+   }
+   safe.sort((a,b)=>b.score-a.score);
+   for(const s of safe.slice(0,4)) add(from, s.to, 260);
+  }
+  if(piece.t==="n"){
+   for(const sq of [[3,3],[3,4],[4,3],[4,4],[2,3],[2,4],[5,3],[5,4]])
+    add(from, sq, 50);
+  }
+ }
+ // 상대 슬라이딩 기물과 우리 킹 사이를 막는 칸
+ if(ownKing){
+  for(const a of attackersOf(board, ownKing[0], ownKing[1], ctx.enemy)){
+   if(!["b","r","q"].includes(a.t)) continue;
+   const sr = Math.sign(ownKing[0]-a.r), sc = Math.sign(ownKing[1]-a.c);
+   let rr=a.r+sr, cc=a.c+sc;
+   while(rr!==ownKing[0] || cc!==ownKing[1]){
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+     const piece = board[r][c];
+     if(piece && piece.c===color && piece.t!=="q" && piece.t!=="k")
+      add([r,c], [rr,cc], 460);
+    }
+    rr+=sr; cc+=sc;
+   }
+  }
+ }
+ cand.sort((a,b)=>b.uniBonus-a.uniBonus);
+ // 기물당 최대 5개, 전체 최대 36개
+ const perPiece = {}, out = [];
+ for(const m of cand){
+  const key = m.from[0]+","+m.from[1];
+  perPiece[key] = (perPiece[key]||0) + 1;
+  if(perPiece[key]>5) continue;
+  out.push(m);
+  if(out.length>=36) break;
+ }
+ return out;
+}
+
+function aiGenMoves(sim, color, ctx, limit){
+ const board = sim.board;
+ const moves = [];
+ const seenCard = new Set();
+ for(const card of sim.hand){
+  if(seenCard.has(card)) continue;
+  seenCard.add(card);
+  if(card==="u"){ moves.push(...aiUnicornMoves(sim, color, ctx)); continue; }
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+   const piece = board[r][c];
+   if(!piece || piece.c!==color || piece.t!==card) continue;
+   for(const to of legalTargets(board, r, c, card, {turnNo:sim.turnNo, castling:sim.castling}))
+    moves.push({card, from:[r,c], to});
+  }
+ }
+ const oppTurnNo = sim.turnNo + (color==="b"?1:0);
+ const enemyKing = findKing(board, ctx.enemy);
+ for(const m of moves){
+  const piece = board[m.from[0]][m.from[1]];
+  const target = board[m.to[0]][m.to[1]];
+  m.captured = target ? target.t : null;
+  m.promoted = piece.t==="p" && (m.to[0]===0 || m.to[0]===7);
+  let s = (m.uniBonus||0) * 0.6;
+  if(target) s += target.t==="k" ? 100000 : VALUE[target.t] * 1.05;
+  if(m.promoted) s += 820;
+  s -= CARD_VALUE[m.card] * 0.55;
+  if(m.card==="q" && !target) s -= 15;
+  if(m.card==="u" && !m.promoted && (m.uniBonus||0)<400) s -= 45; // 유니콘 아끼기
+  const cent = (3.5-Math.abs(3.5-m.to[0])) + (3.5-Math.abs(3.5-m.to[1]));
+  if(["n","b","q"].includes(piece.t)) s += cent * 3;
+  if(piece.t==="p") s += (color==="w" ? 6-m.to[0] : m.to[0]-1) * 7;
+  const home = color==="w" ? 7 : 0;
+  if(m.card==="k" && piece.t==="k" && m.from[0]===home && m.from[1]===4
+     && m.to[0]===home && Math.abs(m.to[1]-m.from[1])===2) s += 35; // 캐슬링
+  // 이동 후 판에서 킹 위험 / 상대 킹 위협 / 목적지 피격 판정
+  const savedFrom = board[m.from[0]][m.from[1]], savedTo = board[m.to[0]][m.to[1]];
+  board[m.from[0]][m.from[1]] = null;
+  board[m.to[0]][m.to[1]] = m.promoted ? {t:"q", c:color} : piece;
+  const kingPos = piece.t==="k" ? m.to : findKing(board, color);
+  m.dangerAfter = (kingPos && oppTurnNo>PROTECT_ROUNDS)
+   ? combineTypeProbs(Object.fromEntries(
+      attackersOf(board, kingPos[0], kingPos[1], ctx.enemy).map(a=>[a.t, ctx.opp1[a.t]])))
+   : 0;
+  s -= m.dangerAfter * 7000;
+  m.threatAfter = 0;
+  if(enemyKing && sim.turnNo>PROTECT_ROUNDS && !(target && target.t==="k")){
+   const atks = attackersOf(board, enemyKing[0], enemyKing[1], color);
+   if(atks.length){
+    const remaining = sim.hand.slice();
+    remaining.splice(remaining.indexOf(m.card),1);
+    // 두 번째 수로 바로 킹을 잡을 수 있으면 최우선 후보
+    m.threatAfter = atks.some(a=>remaining.includes(a.t)) ? 2 : 1;
+    s += m.threatAfter===2 ? 20000 : 220;
+   }
+  }
+  if(piece.t!=="k" && VALUE[piece.t]>=300){
+   const destAtks = attackersOf(board, m.to[0], m.to[1], ctx.enemy);
+   if(destAtks.length){
+    const p = Math.max(...destAtks.map(a=>ctx.opp1[a.t]));
+    s -= VALUE[piece.t] * 0.35 * p;
+   }
+  }
+  board[m.from[0]][m.from[1]] = savedFrom;
+  board[m.to[0]][m.to[1]] = savedTo;
+  if(piece.t!=="k" && VALUE[piece.t]>=300
+     && attackersOf(board, m.from[0], m.from[1], ctx.enemy).length
+     && !attackersOf(board, m.to[0], m.to[1], ctx.enemy).length)
+   s += VALUE[piece.t] * 0.22; // 위기 탈출
+  m.heuristic = s;
+ }
+ moves.sort((a,b)=>b.heuristic-a.heuristic);
+ // 가지치기: 상위 수 + 큰 잡기 + 카드 종류별 다양성 + 킹 방어 수 유지
+ const kept = [], perCard = {};
+ for(const m of moves){
+  perCard[m.card] = (perCard[m.card]||0) + 1;
+  const mandatory = (m.captured && VALUE[m.captured]>=320)
+   || m.threatAfter===2 || perCard[m.card]<=5;
+  if(kept.length<limit || (mandatory && kept.length<limit+16)) kept.push(m);
+ }
+ return kept;
+}
+
+// --- 위치 평가 (차례 종료 시점, color 관점) ---
+function aiEvalLeaf(sim, color, ctx, plan, opts){
+ const board = sim.board;
+ const enemy = ctx.enemy;
+ let score = 0, ownMaterial = 0, enemyMaterial = 0;
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const p = board[r][c];
+  if(!p || p.t==="k") continue;
+  if(p.c===color) ownMaterial += VALUE[p.t]; else enemyMaterial += VALUE[p.t];
+ }
+ const endgame = enemyMaterial < 1600;
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+  const p = board[r][c];
+  if(!p) continue;
+  const sign = p.c===color ? 1 : -1;
+  if(p.t!=="k") score += sign * VALUE[p.t];
+  const cent = (3.5-Math.abs(3.5-r)) + (3.5-Math.abs(3.5-c));
+  if(p.t==="p"){
+   const prog = p.c==="w" ? 6-r : r-1;
+   score += sign * (prog*6 + prog*prog*3);
+  } else if(p.t==="n") score += sign * cent * 4;
+  else if(p.t==="b") score += sign * cent * 2;
+  else if(p.t==="q") score += sign * cent;
+  else if(p.t==="k"){
+   if(endgame && p.c===color) score += cent * 6;
+   else{
+    const edge = (r===0||r===7||c===0||c===7) ? 16 : 0;
+    const corner = (r===0||r===7) && (c===0||c===7) ? 14 : 0;
+    score += sign * (edge + corner);
+   }
+  }
+ }
+ // 뽑을 카드와 잡기 보너스 (손패 최대 6장이라 보너스가 버려질 수 있음)
+ const bonus = sim.synergy ? 1 : 0;
+ const draws = Math.max(0, Math.min(sim.used + bonus, HAND_MAX - sim.hand.length));
+ const bonusEffective = bonus===1 && draws === sim.used + 1;
+ score += aiHandValue(board, color, sim.hand) + draws * 15;
+ if(bonusEffective) score += 25; // 6장째 손패의 선택지 가치
+ if(plan.castled) score += 30;
+ const rights = sim.castling[color];
+ score += ((rights.k?1:0) + (rights.q?1:0)) * 6;
+ if(plan.pass) score -= 35; // 두 번째 이동을 못 쓰는 계획은 손해
+
+ // 우리 킹이 다음 상대 차례에 잡힐 확률
+ const oppTurnNo = sim.turnNo + (color==="b"?1:0);
+ const danger = kingDanger(board, color, ctx, oppTurnNo, opts.includeTwo);
+ score -= danger.p1 * (opts.includeTwo ? AI_KING_LOSS : 7000)
+  + Math.max(0, danger.p - danger.p1) * (opts.includeTwo ? AI_KING_LOSS_TWO : 0);
+
+ // 상대 킹 위협 (다음 내 차례에 잡을 카드가 있을 확률만큼, 상대가 도망갈 것을 감안해 할인)
+ const enemyKing = findKing(board, enemy);
+ if(enemyKing && sim.turnNo+1>PROTECT_ROUNDS){
+  const atks = attackersOf(board, enemyKing[0], enemyKing[1], color);
+  if(atks.length){
+   const p = Math.max(...atks.map(a=>ownCardProb(ctx, sim.hand, draws, a.t)));
+   score += p * (opts.includeTwo ? 1800 : 1200);
+  }
+ }
+ // 매달린 기물 / 상대 매달린 기물 (상대는 최대 두 번 잡으므로 상위 2개만)
+ const hanging = (victimColor, probOf) => {
+  const losses = [];
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+   const p = board[r][c];
+   if(!p || p.c!==victimColor || p.t==="k") continue;
+   if(!opts.full && VALUE[p.t]<450) continue; // 빠른 평가에서는 비싼 기물만
+   const atks = attackersOf(board, r, c, victimColor===color ? enemy : color);
+   if(!atks.length) continue;
+   let expected = VALUE[p.t] * probOf(atks);
+   const defenders = attackersOf(board, r, c, victimColor)
+    .filter(d=>!(d.r===r && d.c===c));
+   if(defenders.length) expected *= 0.72; // 되잡기 가능성만큼 할인
+   losses.push(expected);
+  }
+  losses.sort((a,b)=>b-a);
+  return (losses[0]||0) + 0.6*(losses[1]||0);
+ };
+ score -= hanging(color, atks =>
+  combineTypeProbs(Object.fromEntries(atks.map(a=>[a.t, ctx.opp1[a.t]])))) * 0.75;
+ score += hanging(enemy, atks =>
+  Math.max(...atks.map(a=>ownCardProb(ctx, sim.hand, draws, a.t)))) * 0.45;
+
+ // 귀한 카드 낭비 추가 벌점 (결정적이지 않은 사용)
+ if(plan.cardsUsed.includes("u") && !plan.promoted && !plan.capturedKing
+    && danger.p1 >= (opts.dangerBefore||0) - 0.05 && !plan.threatenedKing)
+  score -= 35;
+ if(plan.cardsUsed.includes("q") && !plan.capturedAny) score -= 8;
+ return {score, dangerP1:danger.p1, dangerP:danger.p};
+}
+
+// --- 차례 계획: 첫 수 + 두 번째 수 연계 탐색 ---
+function aiPlanTurn(color, difficulty, rng){
+ difficulty = difficulty || aiDifficulty;
+ rng = rng || Math.random;
+ const ctx = aiThreatContext(color);
+ const sim0 = aiSimFromState(color);
+ const first = aiGenMoves(sim0, color, ctx, difficulty==="easy" ? 24 : 44);
+ if(!first.length)
+  return {type: S.usedThisTurn===0 ? "replace" : "pass", moves:[], score:0};
+
+ if(difficulty==="easy"){
+  // 한 수만 보고, 실수도 자주 합니다.
+  if(rng() < 0.22){
+   const m = first[Math.floor(rng()*first.length)];
+   return {type:"move", moves:[{card:m.card, from:m.from, to:m.to}], score:0};
+  }
+  let best = null, bestScore = -Infinity;
+  for(const m of first){
+   let s = rng() * 380 - CARD_VALUE[m.card] * 0.3;
+   if(m.captured) s += m.captured==="k" ? 100000 : VALUE[m.captured] * 1.2;
+   if(m.promoted) s += 700;
+   s -= (m.dangerAfter||0) * 1200; // 킹 위험을 가끔 놓침
+   if(s > bestScore){ bestScore = s; best = m; }
+  }
+  return {type:"move", moves:[{card:best.card, from:best.from, to:best.to}], score:bestScore};
+ }
+
+ const dangerBefore = kingDanger(sim0.board, color, ctx,
+  sim0.turnNo + (color==="b"?1:0), false).p1;
+ const evalOpts = {includeTwo: difficulty==="hard", full:false, dangerBefore};
+ const plans = [];
+ const pushPlan = (moves, sim, pass) => {
+  const plan = {
+   moves: moves.map(m=>({card:m.card, from:m.from, to:m.to})),
+   cardsUsed: moves.map(m=>m.card),
+   capturedAny: moves.some(m=>m.captured),
+   capturedKing: moves.some(m=>m.captured==="k"),
+   promoted: moves.some(m=>m.promoted),
+   castled: moves.some(m=>m.castledSim),
+   threatenedKing: moves.some(m=>m.threatAfter>0),
+   pass: !!pass, sim
+  };
+  if(plan.capturedKing){
+   plan.quick = 100000 - moves.reduce((s,m)=>s+CARD_VALUE[m.card],0)
+    - (moves.length-1)*500;
+   plan.dangerP1 = 0;
+  } else {
+   const ev = aiEvalLeaf(sim, color, ctx, plan, evalOpts);
+   plan.quick = ev.score; plan.dangerP1 = ev.dangerP1;
+  }
+  plans.push(plan);
+ };
+ for(const m1 of first){
+  const sim1 = aiApplySim(sim0, color, m1);
+  m1.castledSim = sim1.castled;
+  if(m1.captured==="k" || S.movesLeft<=1){ pushPlan([m1], sim1, false); continue; }
+  const second = aiGenMoves(sim1, color, ctx, 34);
+  if(!second.length){ pushPlan([m1], sim1, true); continue; } // 두 번째 이동 건너뛰기
+  for(const m2 of second){
+   const sim2 = aiApplySim(sim1, color, m2);
+   m2.castledSim = sim2.castled;
+   pushPlan([m1,m2], sim2, false);
+  }
+ }
+ // 빠른 평가 상위 후보 + 가장 안전한 후보를 정밀 평가
+ plans.sort((a,b)=>b.quick-a.quick);
+ const keepN = difficulty==="hard" ? 70 : 36;
+ const kept = plans.slice(0, keepN);
+ const safest = plans.slice().sort((a,b)=>a.dangerP1-b.dangerP1).slice(0,8);
+ for(const p of safest) if(!kept.includes(p)) kept.push(p);
+ const fullOpts = {includeTwo: difficulty==="hard", full:true, dangerBefore};
+ for(const plan of kept){
+  plan.full = plan.capturedKing ? plan.quick
+   : aiEvalLeaf(plan.sim, color, ctx, plan, fullOpts).score;
+  plan.full += rng() * (difficulty==="hard" ? 30 : 90);
+ }
+ kept.sort((a,b)=>b.full-a.full);
+ let best = kept[0];
+ if(difficulty==="normal" && rng() < 0.18 && kept.length>1)
+  best = kept[Math.floor(rng()*Math.min(8, kept.length))]; // 보통은 가끔 차선을 둠
+ return {type:"move", moves:best.moves, score:best.full, pass:best.pass};
+}
+
+// 기존 탐욕 AI (쉬움 이하 비교·대체용으로 보존)
+function aiChooseMoveLegacy(color, rng){
+ rng = rng || Math.random;
  const P = S.players[color]; const options = [];
  P.hand.forEach((card, cardIdx) => {
  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
  const p = S.board[r][c]; if(!p || p.c!==color) continue;
  for(const [tr,tc] of legalTargets(S.board,r,c,card)){
  const target = S.board[tr][tc];
- let score = Math.random()*30;
+ let score = rng()*30;
  if(target) score += VALUE[target.t] * 1.6;
  if(card==="u") score += 30;
  if(p.t==="p" && (tr===0||tr===7)) score += 700;
- score += (3.5-Math.abs(3.5-tr)) * 4 + (3.5-Math.abs(3.5-tc)) * 4; // centrality
- if(card==="u") score -= 60; // save the unicorn unless synergy/capture (no capture possible)
- if(card==="q" && !target) score -= 40; // don't waste queen card on a quiet move
- // danger: moving next to enemy pieces that could recapture with a strong card is hard to model; small penalty for landing beside enemy king/queen
+ score += (3.5-Math.abs(3.5-tr)) * 4 + (3.5-Math.abs(3.5-tc)) * 4;
+ if(card==="u") score -= 60;
+ if(card==="q" && !target) score -= 40;
  options.push({cardIdx, from:[r,c], to:[tr,tc], score});
  }
  }
  });
  if(!options.length) return null;
- // King safety: penalize moves that leave our king capturable next turn
- // (opponent hand is unknown, so assume they may hold the needed card).
  if(S.turnNo>PROTECT_ROUNDS){
   for(const o of options){
    const savedBoard=S.board;
@@ -468,22 +1089,47 @@ function aiChooseMove(color){
  }
  options.sort((a,b)=>b.score-a.score);
  const top = options.slice(0, Math.min(3, options.length));
- return top[Math.floor(Math.random()*top.length)];
+ return top[Math.floor(rng()*top.length)];
+}
+function aiChooseMove(color){
+ const plan = aiPlanTurn(color, aiDifficulty);
+ if(!plan.moves.length) return null;
+ const mv = plan.moves[0];
+ const cardIdx = S.players[color].hand.indexOf(mv.card);
+ return cardIdx<0 ? null : {cardIdx, from:mv.from, to:mv.to};
 }
 function maybeAI(){
  if(mode!=="ai" || S.winner || S.turn!=="b" || aiBusy) return;
  aiBusy = true; render();
+ const gen = aiGeneration;
  const step = () => {
- if(S.winner || S.turn!=="b"){ aiBusy=false; render(); return; }
+ if(gen!==aiGeneration) return; // 재시작·모드 변경으로 무효화된 예약
+ if(mode!=="ai" || S.winner || S.turn!=="b"){ aiBusy=false; aiPlanQueue=[]; render(); return; }
  if(!anyLegalMove("b")){
- aiBusy = false;
+ aiBusy = false; aiPlanQueue = [];
  if(S.usedThisTurn===0) replaceHand(); else passMove();
  return;
  }
- const mv = aiChooseMove("b");
- if(mv) applyMove("b", mv.cardIdx, mv.from, mv.to);
+ if(!aiPlanQueue.length){
+  const plan = aiPlanTurn("b", aiDifficulty);
+  aiPlanQueue = plan.moves.slice();
+  if(!aiPlanQueue.length){
+   aiBusy = false;
+   if(S.usedThisTurn===0) replaceHand(); else passMove();
+   return;
+  }
+ }
+ const mv = aiPlanQueue.shift();
+ const cardIdx = S.players.b.hand.indexOf(mv.card);
+ let ok = false;
+ if(cardIdx>=0) ok = !!applyMove("b", cardIdx, mv.from, mv.to);
+ if(!ok){ // 계획이 실제 판과 어긋나면 버리고 탐욕 수로 대체
+  aiPlanQueue = [];
+  const legacy = aiChooseMoveLegacy("b");
+  if(legacy) applyMove("b", legacy.cardIdx, legacy.from, legacy.to);
+ }
  aiBusy = false;
- endMove(); // endMove ->maybeAI schedules the second AI move
+ endMove(); // 두 번째 수는 미리 계산한 계획의 다음 수를 씀
  };
  setTimeout(step, 750);
 }
@@ -518,7 +1164,7 @@ function applyOnlineState(pub){
  };
  S.players[pub.color]=mk(pub.myHand.slice(),pub.myDeckCount,pub.myDiscardCount,pub.myCaptured);
  S.players[enemy]=mk(Array(pub.enemyHandCount).fill("?"),pub.enemyDeckCount,pub.enemyDiscardCount,pub.enemyCaptured);
- selCard=-1; selSq=null; aiBusy=false;
+ selCard=-1; selSq=null; aiBusy=false; aiGeneration++; aiPlanQueue=[];
  $("log").innerHTML="";
  for(const line of pub.log) addLog(line.replace(/</g,"&lt;"));
  $("online-resign").hidden = !(pub.status==="active" && !pub.winner);
@@ -648,7 +1294,7 @@ function playerBar(color){
  const isAI = mode==="ai" && color==="b";
  const onlineName = onlineMode ? (color==="w"?online.whiteName:online.blackName) : null;
  const name = onlineMode ? ((onlineName||"상대 대기 중") + (color===online.color?" (나)":"") + " · " + (color==="w"?"백":"흑"))
-  : (color==="w"?"백":"흑") + (isAI?" · AI":"");
+  : (color==="w"?"백":"흑") + (isAI ? " · AI · " + AI_DIFFICULTIES[aiDifficulty].label : "");
  const turnMark = !S.winner && S.turn===color ? " ● 차례" : "";
  return `<div class="avatar">${color==="w"?"♔":"♚"}</div>
  <div><div class="who">${name}${turnMark}</div><div class="sub">손패 ${S.players[color].hand.length}장 · 덱 ${S.players[color].deck.length}장</div></div>
@@ -729,6 +1375,10 @@ function render(){
  $("mode-ai").className = "btn" + (mode==="ai"?" active":" secondary");
  $("mode-2p").className = "btn" + (mode==="2p"?" active":" secondary");
  $("mode-online").className = "btn" + (onlineMode?" active":" secondary");
+ document.querySelectorAll("[data-ai-diff]").forEach(el => {
+  el.className = "btn" + (el.dataset.aiDiff===aiDifficulty ? " active" : " secondary");
+  el.disabled = onlineMode || mode!=="ai";
+ });
 }
 function onSquare(r,c){
  if(S.winner || aiBusy) return;
@@ -766,6 +1416,8 @@ $("flip").addEventListener("click", () => { flipped=!flipped; render(); });
 $("replace-hand").addEventListener("click", () => { if(onlineMode) onlineAction("replace"); else replaceHand(); });
 $("pass").addEventListener("click", () => { if(onlineMode) onlineAction("pass"); else passMove(); });
 $("mode-ai").addEventListener("click", () => { onlineLeave(false); mode="ai"; flipped=false; newGame(); });
+document.querySelectorAll("[data-ai-diff]").forEach(el =>
+ el.addEventListener("click", () => { aiSetDifficulty(el.dataset.aiDiff); render(); }));
 $("mode-2p").addEventListener("click", () => { onlineLeave(false); mode="2p"; newGame(); });
 $("mode-online").addEventListener("click", async () => {
  if(onlineMode) return;
@@ -852,7 +1504,7 @@ $("themeToggle").addEventListener("click",()=>{
  applyThemeLabel();});
 applyThemeLabel();
 newGame();
-window.CardChess = { get state(){return S;}, legalTargets, applyMove, endMove, replaceHand, passMove, anyLegalMove, drawCards, newGame, aiChooseMove, isSynergy, DECK_COMP, HAND_START, HAND_MAX, PROTECT_ROUNDS };
+window.CardChess = { get state(){return S;}, legalTargets, applyMove, endMove, replaceHand, passMove, anyLegalMove, drawCards, newGame, aiChooseMove, aiChooseMoveLegacy, aiPlanTurn, aiSetDifficulty, get aiDifficulty(){return aiDifficulty;}, isSynergy, DECK_COMP, HAND_START, HAND_MAX, PROTECT_ROUNDS };
 onlineResume();
 </script>
 <script>
