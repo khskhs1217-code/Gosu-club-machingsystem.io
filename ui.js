@@ -1,5 +1,11 @@
 (function(){
   "use strict";
+  // 옛 주소로 들어오면 사용자 이름 없는 새 주소로 이동합니다.
+  if(/\.github\.io$/.test(location.hostname)){
+    var page=location.pathname.split("/").pop()||"index.html";
+    location.replace("https://chesslab-kr.pages.dev/"+page+location.search+location.hash);
+    return;
+  }
   function openHashTarget(){
     if(!location.hash)return;
     var target;
