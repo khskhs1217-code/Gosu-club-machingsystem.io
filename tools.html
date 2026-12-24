@@ -1759,7 +1759,7 @@ function validPuzzle(p){
  return true;
 }
 async function loadPuzzles(force){
- try{const r=await fetch("/api/puzzles?"+(force?"fresh=1&":"")+"exclude="+encodeURIComponent(pRecent.slice(-50).join(","))+"&t="+Date.now(),{cache:"no-store"});
+ try{const r=await fetch("/api/puzzles?"+(force?"fresh=1&":"")+"exclude="+encodeURIComponent(pRecent.slice(-200).join(","))+"&t="+Date.now(),{cache:"no-store"});
   if(!r.ok)throw new Error("puzzle load "+r.status);
   const d=await r.json();
   const seen=new Set(puzzles.map(p=>p.id));
@@ -1864,7 +1864,7 @@ async function nextPuzzle(){
  $("pMsg").textContent="퍼즐을 불러오는 중이에요…";
  const theme0=$("pTheme").value;
  const freshCount=puzzles.filter(p=>!pRecent.includes(p.id)&&(!theme0||(p.themes||[]).some(t=>t.toLowerCase().includes(theme0)))).length;
- await loadPuzzles(freshCount<5);
+ await loadPuzzles(freshCount<20);
  const theme=$("pTheme").value;
  let pool=theme?puzzles.filter(p=>(p.themes||[]).some(t=>t.toLowerCase().includes(theme))):puzzles.slice();
  if(theme&&!pool.length){$("pMsg").textContent="이 테마 퍼즐을 불러오지 못했어요. 테마를 전체로 바꾸거나 다음 퍼즐을 눌러 주세요.";return;}
@@ -1872,9 +1872,9 @@ async function nextPuzzle(){
  const fresh=pool.filter(p=>!pRecent.includes(p.id));
  if(fresh.length)pool=fresh;
  pCur=pool[Math.floor(Math.random()*pool.length)];
- pRecent=pRecent.filter(id=>id!==pCur.id);pRecent.push(pCur.id);pRecent=pRecent.slice(-100);
+ pRecent=pRecent.filter(id=>id!==pCur.id);pRecent.push(pCur.id);pRecent=pRecent.slice(-500);
  store.set("gosu-puzzle-recent",pRecent);
- if(puzzles.filter(p=>!pRecent.includes(p.id)).length<5)loadPuzzles(true);
+ if(puzzles.filter(p=>!pRecent.includes(p.id)).length<20)loadPuzzles(true);
  pChess=new Chess(pCur.fen);pCur.flip=pChess.turn()==="b";pEndgame=null;
  $("pMsg").textContent=(pChess.turn()==="w"?"백":"흑")+" 차례, 최선의 수를 찾으세요.";
  renderPuzzle();

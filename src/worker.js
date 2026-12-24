@@ -2073,27 +2073,42 @@ async function handleApi(request, env, url) {
     // last good batch (or a built-in seed) when upstream rate-limits us.
     await puzzleCacheRead(env);
     const wantFresh = url.searchParams.get("fresh") === "1";
-    const exclude = new Set(String(url.searchParams.get("exclude") || "").split(",").filter(Boolean).slice(0, 100));
+    const exclude = new Set(String(url.searchParams.get("exclude") || "").split(",").filter(Boolean).slice(0, 500));
     const cacheAge = now() - puzzleCache.at;
     const fresh = puzzleCache.list.length && cacheAge < 10 * 60 * 1000 && !(wantFresh && cacheAge > 60 * 1000);
     if (!fresh) {
-      try {
-        const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
-          headers: { "user-agent": "ChessLab/1.0 (https://chesslab-kr.pages.dev/; lichess puzzle)", "accept": "application/json" },
-        });
-        if (res.ok) {
+      // Lichess caps one batch at 50, so pull several themed batches and
+      // merge them into a cache of up to 1000 puzzles. Sequential requests
+      // keep us polite with the upstream rate limit; any batch that fails
+      // (e.g. 429) simply leaves the existing cache in place.
+      const angles = ["mix", "mate", "fork", "pin", "endgame", "sacrifice", "advantage", "crushing", "skewer", "discoveredAttack"];
+      const start = Math.floor(Math.random() * angles.length);
+      const picked = [angles[0]];
+      for (let i = 1; picked.length < 4; i++) {
+        const a = angles[(start + i) % angles.length];
+        if (!picked.includes(a)) picked.push(a);
+      }
+      const collected = [];
+      for (const angle of picked) {
+        try {
+          const res = await fetch("https://lichess.org/api/puzzle/batch/" + angle + "?nb=50", {
+            headers: { "user-agent": "ChessLab/1.0 (https://chesslab-kr.pages.dev/; lichess puzzle)", "accept": "application/json" },
+          });
+          if (!res.ok) break;
           const d = await res.json();
-          const list = (Array.isArray(d && d.puzzles) ? d.puzzles : [])
-            .map((item) => chNormalizePuzzle(item)).filter(Boolean);
-          if (list.length) {
-            const seen = new Set(); const merged = [];
-            for (const item of [...list, ...puzzleCache.list]) {
-              if (item && item.id && !seen.has(item.id)) { seen.add(item.id); merged.push(item); }
-            }
-            await puzzleCacheWrite(env, merged.slice(0, 200));
+          for (const item of (Array.isArray(d && d.puzzles) ? d.puzzles : [])) {
+            const norm = chNormalizePuzzle(item);
+            if (norm) collected.push(norm);
           }
+        } catch (e) { break; }
+      }
+      if (collected.length) {
+        const seen = new Set(); const merged = [];
+        for (const item of [...collected, ...puzzleCache.list]) {
+          if (item && item.id && !seen.has(item.id)) { seen.add(item.id); merged.push(item); }
         }
-      } catch (e) { /* fall through to cache / seed below */ }
+        await puzzleCacheWrite(env, merged.slice(0, 1000));
+      }
     }
     const list = puzzleCache.list.length
       ? puzzleCache.list
@@ -2102,7 +2117,7 @@ async function handleApi(request, env, url) {
     const filtered = exclude.size ? list.filter((item) => !exclude.has(item.id)) : list;
     const serve = filtered.length ? filtered : list;
     if (path === "/api/puzzle") return json(serve[Math.floor(Math.random() * serve.length)]);
-    return json({ puzzles: serve, cached: fresh });
+    return json({ puzzles: serve, cached: fresh, total: list.length });
   }
 
   if (path.startsWith("/api/chess/") && method === "GET") {
@@ -2617,7 +2632,7 @@ var PZ_FALLBACK=[
 ];
 async function pzFetchBatch(){
  try{
-  var r=await pzFetchJson("/api/puzzles?fresh=1&exclude="+encodeURIComponent(pzRecent().slice(-50).join(","))+"&t="+Date.now());
+  var r=await pzFetchJson("/api/puzzles?fresh=1&exclude="+encodeURIComponent(pzRecent().slice(-200).join(","))+"&t="+Date.now());
   var d=null;try{d=await r.json()}catch(e){}
   if(r.ok){
    var list=((d&&d.puzzles)||[]).map(chNormalizePuzzle).filter(Boolean);
@@ -2654,7 +2669,7 @@ async function loadPuzzle(){
   var d=pzQueue.shift();
   if(!d)throw new Error("퍼즐을 불러오지 못했어요.");
   pzRemember(d.id);
-  if(pzQueue.length<5)pzRefill().catch(function(){});
+  if(pzQueue.length<20)pzRefill().catch(function(){});
   pz=d;pz.solver=d.fen.split(" ")[1]==="b"?"b":"w";
   pzState=chParseFen(d.fen);pzStep=0;pzSel=null;pzHintSq=null;pzWrongSq=null;pzDone=false;pzHintLevel=0;pzRevealed=false;pzCounted=false;
   pzLast=d.lastMove?[d.lastMove.slice(0,2),d.lastMove.slice(2,4)]:null;
