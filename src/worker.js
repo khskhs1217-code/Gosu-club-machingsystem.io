@@ -1283,6 +1283,8 @@ async function ensureAuthTables(env){
     env.DB.prepare("CREATE TABLE IF NOT EXISTS public_studies (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT, tags TEXT, fen TEXT, pgn TEXT, status TEXT NOT NULL DEFAULT 'public', report_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_public_studies_created ON public_studies(status, created_at DESC)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_public_studies_account ON public_studies(account_id, created_at DESC)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS oauth_identities (provider TEXT NOT NULL, provider_user_id TEXT NOT NULL, account_id TEXT NOT NULL, email TEXT, display_name TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (provider, provider_user_id))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS oauth_states (state_hash TEXT PRIMARY KEY, provider TEXT NOT NULL, code_verifier TEXT, link_account_id TEXT, expires_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS public_study_reports (study_id TEXT NOT NULL, account_id TEXT NOT NULL, reason TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (study_id, account_id))"),
   ]);
   const cols=await env.DB.prepare("PRAGMA table_info(accounts)").all();
@@ -1302,7 +1304,7 @@ async function hashPassword(password, salt){
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"ChessLab 프리미엄",priceKrw:4900,annualMonthlyEquivalentKrw:3900,annualTotalKrw:46800,clubPriceKrw:2450,clubAnnualMonthlyEquivalentKrw:1950,clubAnnualTotalKrw:23400,currency:"KRW",interval:"month",annualInterval:"year",paymentReady:false,clubMemberFree:false,clubDiscountRate:0.5,clubSlug:"gosu-keulreob",benefits:["AI 코치 최선수 이유 설명 무제한","AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
+const PREMIUM_PLAN={id:"premium-monthly",name:"ChessLab 프리미엄",priceKrw:4900,annualMonthlyEquivalentKrw:3900,annualTotalKrw:46800,clubPriceKrw:2450,clubAnnualMonthlyEquivalentKrw:1950,clubAnnualTotalKrw:23400,currency:"KRW",interval:"month",annualInterval:"year",paymentReady:false,clubMemberFree:false,clubDiscountRate:0.5,clubSlug:"gosu-keulreob",benefits:["AI 코치 최선수 이유 설명 무제한","AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"결제 후 7일 이내에는 관련 법령이 정한 범위에서 청약철회를 요청할 수 있습니다. 다만 프리미엄 콘텐츠 제공이 시작된 뒤에는 법령이 허용하는 범위에서 청약철회가 제한될 수 있으며, 이 경우 결제 전에 별도로 고지하고 동의를 받습니다. 서비스가 제공되지 않았거나 중대한 오류가 있는 경우에는 환불 또는 재제공합니다."};
 // 한국 월 4,900원을 기준으로 구매력·평균 소득 비율을 반영한 나라별 가격표입니다. 연간 결제는 월 환산 3,900원 비율이고, 고수 클럽 회원은 50% 할인됩니다.
 const PREMIUM_PRICES={
  KR:{amount:4900,currency:"KRW",display:"4,900원"},US:{amount:7.5,currency:"USD",display:"$7.50"},FR:{amount:5,currency:"EUR",display:"€5"},
@@ -1346,7 +1348,7 @@ function publicAccount(a){
   if(!a)return null;
   const paid=!!(a.premium_until&&a.premium_until>now()&&a.premium_source!=="club");
   const club=!!(a.verified&&a.club_member);
-  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid,premiumUntil:paid?a.premium_until:null,premiumSource:paid?(a.premium_source||"paid"):null,clubMember:club,clubDiscountEligible:club,clubDiscountRate:club?0.5:0,clubCheckedAt:a.club_checked_at||null,premiumRefundPolicyAgreedAt:a.premium_refund_policy_agreed_at||null,premiumFirstUsedAt:a.premium_first_used_at||null};
+  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid,premiumUntil:paid?a.premium_until:null,premiumSource:paid?(a.premium_source||"paid"):null,clubMember:club,clubDiscountEligible:club,clubDiscountRate:club?0.5:0,clubCheckedAt:a.club_checked_at||null,premiumRefundPolicyAgreedAt:a.premium_refund_policy_agreed_at||null,premiumFirstUsedAt:a.premium_first_used_at||null,needsChessId:String(a.chess_id||"").startsWith("sns-")};
 }
 async function fetchChessJson(url){
   const bust=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -1427,6 +1429,151 @@ async function checkProfileCode(username,code){
   }
   return{found:false,profile,lastStatus};
 }
+// ---- SNS 로그인 (Google·네이버·카카오·Apple·Facebook·X·Discord·GitHub·Microsoft) ----
+// 각 제공자 앱 키를 Worker 환경변수/시크릿에 넣으면 바로 켜집니다. 키가 없으면 준비 중으로 표시됩니다.
+const OAUTH_PROVIDERS={
+ google:{label:"Google",clientIdEnv:"GOOGLE_CLIENT_ID",clientSecretEnv:"GOOGLE_CLIENT_SECRET",authUrl:"https://accounts.google.com/o/oauth2/v2/auth",tokenUrl:"https://oauth2.googleapis.com/token",scope:"openid email profile",profileUrl:"https://openidconnect.googleapis.com/v1/userinfo"},
+ naver:{label:"네이버",clientIdEnv:"NAVER_CLIENT_ID",clientSecretEnv:"NAVER_CLIENT_SECRET",authUrl:"https://nid.naver.com/oauth2.0/authorize",tokenUrl:"https://nid.naver.com/oauth2.0/token",scope:"",profileUrl:"https://openapi.naver.com/v1/nid/me"},
+ kakao:{label:"카카오",clientIdEnv:"KAKAO_REST_API_KEY",clientSecretEnv:"KAKAO_CLIENT_SECRET",secretOptional:true,authUrl:"https://kauth.kakao.com/oauth/authorize",tokenUrl:"https://kauth.kakao.com/oauth/token",scope:"profile_nickname account_email",profileUrl:"https://kapi.kakao.com/v2/user/me"},
+ apple:{label:"Apple",clientIdEnv:"APPLE_CLIENT_ID",authUrl:"https://appleid.apple.com/auth/authorize",tokenUrl:"https://appleid.apple.com/auth/token",scope:"name email",extra:{response_mode:"form_post"}},
+ facebook:{label:"Facebook",clientIdEnv:"FACEBOOK_APP_ID",clientSecretEnv:"FACEBOOK_APP_SECRET",authUrl:"https://www.facebook.com/v21.0/dialog/oauth",tokenUrl:"https://graph.facebook.com/v21.0/oauth/access_token",scope:"email public_profile",profileUrl:"https://graph.facebook.com/me?fields=id,name,email"},
+ x:{label:"X",clientIdEnv:"X_CLIENT_ID",clientSecretEnv:"X_CLIENT_SECRET",authUrl:"https://x.com/i/oauth2/authorize",tokenUrl:"https://api.x.com/2/oauth2/token",scope:"tweet.read users.read",profileUrl:"https://api.x.com/2/users/me",pkce:true,basicAuth:true},
+ discord:{label:"Discord",clientIdEnv:"DISCORD_CLIENT_ID",clientSecretEnv:"DISCORD_CLIENT_SECRET",authUrl:"https://discord.com/oauth2/authorize",tokenUrl:"https://discord.com/api/oauth2/token",scope:"identify email",profileUrl:"https://discord.com/api/users/@me"},
+ github:{label:"GitHub",clientIdEnv:"GITHUB_CLIENT_ID",clientSecretEnv:"GITHUB_CLIENT_SECRET",authUrl:"https://github.com/login/oauth/authorize",tokenUrl:"https://github.com/login/oauth/access_token",scope:"read:user user:email",profileUrl:"https://api.github.com/user"},
+ microsoft:{label:"Microsoft",clientIdEnv:"MICROSOFT_CLIENT_ID",clientSecretEnv:"MICROSOFT_CLIENT_SECRET",authUrl:"https://login.microsoftonline.com/common/oauth2/v2.0/authorize",tokenUrl:"https://login.microsoftonline.com/common/oauth2/v2.0/token",scope:"openid profile email User.Read",profileUrl:"https://graph.microsoft.com/v1.0/me"},
+};
+function oauthConfig(env,id){
+ const p=OAUTH_PROVIDERS[id];if(!p)return null;
+ const clientId=env[p.clientIdEnv]||"";
+ let clientSecret=p.clientSecretEnv?(env[p.clientSecretEnv]||""):"";
+ let ready=!!clientId&&(p.secretOptional||!!clientSecret);
+ if(id==="apple")ready=!!(clientId&&env.APPLE_TEAM_ID&&env.APPLE_KEY_ID&&env.APPLE_PRIVATE_KEY);
+ return {...p,id,clientId,clientSecret,ready};
+}
+function oauthRedirectUri(url,id){return url.origin+"/api/auth/oauth/"+id+"/callback";}
+function b64url(bytes){let s="";const a=new Uint8Array(bytes);for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+async function appleClientSecret(env,clientId){
+ const pem=String(env.APPLE_PRIVATE_KEY||"").replace(/-----BEGIN PRIVATE KEY-----/,"").replace(/-----END PRIVATE KEY-----/,"").replace(/\s+/g,"");
+ const der=Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey("pkcs8",der,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+ const nowSec=Math.floor(now()/1000);
+ const head=b64url(new TextEncoder().encode(JSON.stringify({alg:"ES256",kid:env.APPLE_KEY_ID,typ:"JWT"})));
+ const payload=b64url(new TextEncoder().encode(JSON.stringify({iss:env.APPLE_TEAM_ID,iat:nowSec,exp:nowSec+3600,aud:"https://appleid.apple.com",sub:clientId})));
+ const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,new TextEncoder().encode(head+"."+payload));
+ return head+"."+payload+"."+b64url(sig);
+}
+async function verifyAppleIdToken(token,clientId){
+ const parts=String(token||"").split(".");if(parts.length!==3)throw new Error("Apple 토큰 형식이 올바르지 않아요.");
+ const decode=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0))));
+ const header=decode(parts[0]),claims=decode(parts[1]);
+ const jwks=await (await fetch("https://appleid.apple.com/auth/keys")).json();
+ const jwk=(jwks.keys||[]).find(k=>k.kid===header.kid);if(!jwk)throw new Error("Apple 서명 키를 찾지 못했어요.");
+ const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+ const sig=Uint8Array.from(atob(parts[2].replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(parts[2].length/4)*4,"=")),c=>c.charCodeAt(0));
+ const ok=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,sig,new TextEncoder().encode(parts[0]+"."+parts[1]));
+ if(!ok||claims.iss!=="https://appleid.apple.com"||claims.aud!==clientId||claims.exp*1000<now())throw new Error("Apple 토큰 검증에 실패했어요.");
+ return claims;
+}
+function oauthProfile(id,data,tokenData){
+ if(id==="google")return{providerUserId:String(data.sub||""),email:data.email||null,name:data.name||"Google 회원"};
+ if(id==="naver"){const r=data.response||{};return{providerUserId:String(r.id||""),email:r.email||null,name:r.nickname||r.name||"네이버 회원"};}
+ if(id==="kakao"){const a=data.kakao_account||{},p=a.profile||data.properties||{};return{providerUserId:String(data.id||""),email:a.email||null,name:p.nickname||"카카오 회원"};}
+ if(id==="facebook")return{providerUserId:String(data.id||""),email:data.email||null,name:data.name||"Facebook 회원"};
+ if(id==="x"){const r=data.data||{};return{providerUserId:String(r.id||""),email:null,name:r.name||r.username||"X 회원"};}
+ if(id==="discord")return{providerUserId:String(data.id||""),email:data.email||null,name:data.global_name||data.username||"Discord 회원"};
+ if(id==="github")return{providerUserId:String(data.id||""),email:data.email||null,name:data.name||data.login||"GitHub 회원"};
+ if(id==="microsoft")return{providerUserId:String(data.id||""),email:data.mail||data.userPrincipalName||null,name:data.displayName||"Microsoft 회원"};
+ return{providerUserId:"",email:null,name:"SNS 회원"};
+}
+async function handleOAuth(request,env,url,body){
+ await ensureAuthTables(env);
+ const path=url.pathname;
+ if(path==="/api/auth/oauth/providers"&&request.method==="GET"){
+  return json({providers:Object.keys(OAUTH_PROVIDERS).map(id=>{const c=oauthConfig(env,id);return{id,label:c.label,ready:c.ready};})});
+ }
+ const m=path.match(/^\/api\/auth\/oauth\/([a-z]+)\/(start|callback)$/);
+ if(!m)return json({error:"지원하지 않는 로그인 방식이에요."},404);
+ const id=m[1],action=m[2],cfg=oauthConfig(env,id);
+ if(!cfg)return json({error:"지원하지 않는 로그인 방식이에요."},404);
+ const failRedirect=msg=>Response.redirect(url.origin+"/tools#account?oauth_error="+encodeURIComponent(msg),302);
+ if(action==="start"){
+  if(request.method!=="POST")return json({error:"잘못된 요청이에요."},405);
+  if(!cfg.ready)return json({error:cfg.label+" 로그인은 아직 준비 중이에요.",ready:false},503);
+  let linkAccountId=null;
+  if(body.link){const me=await accountFromSession(env,request);if(!me)return json({error:"연결하려면 먼저 로그인해 주세요."},401);linkAccountId=me.id;}
+  const state=newToken()+newToken();
+  let verifier=null,challenge=null;
+  if(cfg.pkce){verifier=(newToken()+newToken()).slice(0,64);challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));}
+  await env.DB.prepare("INSERT INTO oauth_states (state_hash,provider,code_verifier,link_account_id,expires_at) VALUES (?,?,?,?,?)")
+   .bind(await sha256("oauth-state:"+state),id,verifier,linkAccountId,now()+10*60*1000).run();
+  const auth=new URL(cfg.authUrl);
+  auth.searchParams.set("client_id",cfg.clientId);
+  auth.searchParams.set("redirect_uri",oauthRedirectUri(url,id));
+  auth.searchParams.set("response_type","code");
+  auth.searchParams.set("state",state);
+  if(cfg.scope)auth.searchParams.set("scope",cfg.scope);
+  for(const [k,v] of Object.entries(cfg.extra||{}))auth.searchParams.set(k,v);
+  if(cfg.pkce){auth.searchParams.set("code_challenge",challenge);auth.searchParams.set("code_challenge_method","S256");}
+  return json({url:auth.toString(),ready:true});
+ }
+ // callback
+ let code=url.searchParams.get("code"),state=url.searchParams.get("state"),oauthError=url.searchParams.get("error");
+ if(request.method==="POST"){
+  const form=await request.formData().catch(()=>null);
+  if(form){code=code||form.get("code");state=state||form.get("state");oauthError=oauthError||form.get("error");}
+ }
+ if(oauthError||!code||!state)return failRedirect(cfg.label+" 로그인이 취소됐거나 실패했어요.");
+ const stateRow=await env.DB.prepare("SELECT * FROM oauth_states WHERE state_hash=? AND provider=? AND expires_at>?")
+  .bind(await sha256("oauth-state:"+state),id,now()).first();
+ if(!stateRow)return failRedirect("로그인 요청이 만료됐어요. 다시 시도해 주세요.");
+ await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash=?").bind(stateRow.state_hash).run();
+ if(!cfg.ready)return failRedirect(cfg.label+" 로그인은 아직 준비 중이에요.");
+ try{
+  const form=new URLSearchParams({grant_type:"authorization_code",code:String(code),redirect_uri:oauthRedirectUri(url,id)});
+  const headers={"content-type":"application/x-www-form-urlencoded",accept:"application/json"};
+  if(id==="apple"){form.set("client_id",cfg.clientId);form.set("client_secret",await appleClientSecret(env,cfg.clientId));}
+  else if(cfg.basicAuth){headers.authorization="Basic "+btoa(cfg.clientId+":"+cfg.clientSecret);}
+  else{form.set("client_id",cfg.clientId);if(cfg.clientSecret)form.set("client_secret",cfg.clientSecret);}
+  if(cfg.pkce&&stateRow.code_verifier)form.set("code_verifier",stateRow.code_verifier);
+  const tokenRes=await fetch(cfg.tokenUrl,{method:"POST",headers,body:form.toString()});
+  const tokenData=await tokenRes.json().catch(()=>({}));
+  if(!tokenRes.ok||!tokenData.access_token&&id!=="apple")throw new Error(cfg.label+" 토큰 검증에 실패했어요.");
+  let profile;
+  if(id==="apple"){
+   const claims=await verifyAppleIdToken(tokenData.id_token,cfg.clientId);
+   profile={providerUserId:String(claims.sub||""),email:claims.email||null,name:"Apple 회원"};
+  }else{
+   const profileRes=await fetch(cfg.profileUrl,{headers:{authorization:"Bearer "+tokenData.access_token,accept:"application/json","user-agent":"ChessLab/1.0"}});
+   const profileData=await profileRes.json().catch(()=>({}));
+   if(!profileRes.ok)throw new Error(cfg.label+" 프로필 확인에 실패했어요.");
+   profile=oauthProfile(id,profileData,tokenData);
+   if(id==="github"&&!profile.email){
+    try{const er=await fetch("https://api.github.com/user/emails",{headers:{authorization:"Bearer "+tokenData.access_token,accept:"application/json","user-agent":"ChessLab/1.0"}});
+     const emails=await er.json();const primary=Array.isArray(emails)?emails.find(e=>e.primary&&e.verified)||emails.find(e=>e.verified):null;
+     if(primary)profile.email=primary.email;}catch(e){}
+   }
+  }
+  if(!profile.providerUserId)throw new Error(cfg.label+" 계정 정보를 확인하지 못했어요.");
+  const existing=await env.DB.prepare("SELECT * FROM oauth_identities WHERE provider=? AND provider_user_id=?").bind(id,profile.providerUserId).first();
+  let accountId=existing?existing.account_id:null;
+  if(stateRow.link_account_id){
+   if(accountId&&accountId!==stateRow.link_account_id)return failRedirect("이미 다른 ChessLab 계정에 연결된 "+cfg.label+" 계정이에요.");
+   accountId=stateRow.link_account_id;
+  }
+  if(!accountId){
+   accountId=uid();
+   const placeholder="sns-"+id+"-"+(await sha256(id+":"+profile.providerUserId)).slice(0,16);
+   const salt=newToken();
+   await env.DB.prepare("INSERT INTO accounts (id,nickname,chess_id,pass_hash,salt,created_at) VALUES (?,?,?,?,?,?)")
+    .bind(accountId,clean(profile.name,30)||cfg.label+" 회원",placeholder,await hashPassword(newToken()+newToken(),salt),salt,now()).run();
+  }
+  await env.DB.prepare("INSERT INTO oauth_identities (provider,provider_user_id,account_id,email,display_name,created_at,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(provider,provider_user_id) DO UPDATE SET account_id=excluded.account_id,email=excluded.email,display_name=excluded.display_name,updated_at=excluded.updated_at")
+   .bind(id,profile.providerUserId,accountId,profile.email||null,profile.name||null,now(),now()).run();
+  const session=await makeSession(env,accountId);
+  return Response.redirect(url.origin+"/tools#account?oauth_token="+encodeURIComponent(session)+"&oauth_provider="+encodeURIComponent(id),302);
+ }catch(e){return failRedirect(e.message||cfg.label+" 로그인에 실패했어요.");}
+}
+
 async function handleAuth(request,env,url,body){
   const path=url.pathname, method=request.method;
   await ensureAuthTables(env);
@@ -1516,7 +1663,7 @@ async function handleAuth(request,env,url,body){
     const checkoutAmount=annual?(club?pricing.annual.club.totalAmount:pricing.annual.totalAmount):(club?pricing.club.amount:pricing.amount);
     // 결제 연결 시 결제 수단 발행 나라(body.paymentCountry)와 IP 나라를 대조할 수 있게 기록합니다.
     await env.DB.prepare("UPDATE accounts SET premium_pricing_country=?,premium_pricing_currency=?,premium_pricing_amount=? WHERE id=?").bind(pricing.country,pricing.currency,checkoutAmount,me.id).run();
-    if(body.refundPolicyAgreed!==true&&!me.premium_refund_policy_agreed_at)return json({error:"결제 전에 환불 정책에 별도로 동의해 주세요. 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."},400);
+    if(body.refundPolicyAgreed!==true&&!me.premium_refund_policy_agreed_at)return json({error:"결제 전에 청약철회·환불 안내에 별도로 동의해 주세요. 콘텐츠 제공이 시작된 뒤에는 법령이 허용하는 범위에서 청약철회가 제한될 수 있습니다."},400);
     if(body.refundPolicyAgreed===true&&!me.premium_refund_policy_agreed_at)await env.DB.prepare("UPDATE accounts SET premium_refund_policy_agreed_at=? WHERE id=?").bind(now(),me.id).run();
     return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수 클럽 가입하면 프리미엄 50% 할인입니다.",paymentReady:false,plan:premiumPlanFor(request),paymentCountryCheck:{ipCountry:pricing.country,paymentCountry:body.paymentCountry||null}},503);
   }
@@ -1530,6 +1677,16 @@ async function handleAuth(request,env,url,body){
       .bind(uid(),me.id,"owner-test",active?"cancelled":"active",PREMIUM_PLAN.priceKrw,until,now(),now()).run();
     const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
     return json({ok:true,account:publicAccount(a),plan:premiumPlanFor(request)});
+  }
+  if(path==="/api/auth/chess-id"&&method==="POST"){
+    const chessId=clean(body.chessId,40).replace(/^@/,"").toLowerCase();
+    if(!/^[a-z0-9_-]{2,40}$/.test(chessId))return json({error:"체스닷컴 아이디를 확인해 주세요."},400);
+    const exists=await env.DB.prepare("SELECT id FROM accounts WHERE chess_id=? AND id<>?").bind(chessId,me.id).first();
+    if(exists)return json({error:"이미 가입된 체스닷컴 아이디예요. 기존 계정으로 로그인한 뒤 SNS를 연결해 주세요."},409);
+    const code=newVerifyCode(),expires=now()+2*3600*1000;
+    await env.DB.prepare("UPDATE accounts SET chess_id=?,verified=0,club_member=0,verify_code=?,verify_expires_at=? WHERE id=?").bind(chessId,code,expires,me.id).run();
+    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    return json({ok:true,account:publicAccount(a),verifyCode:code,verifyExpiresAt:expires});
   }
   if(path==="/api/auth/logout"&&method==="POST"){
     const token=(request.headers.get("authorization")||"").slice(7);
@@ -2051,11 +2208,12 @@ async function handleApi(request, env, url) {
   const path = url.pathname;
   const method = request.method;
   let body = {};
-  if (method !== "GET") {
+  if (method !== "GET" && !/^\/api\/auth\/oauth\/[a-z]+\/callback$/.test(path)) {
     try { body = await request.json(); } catch { body = {}; }
   }
   if (method === "OPTIONS") return json({ ok: true });
   if (path === "/api/translate" && method === "POST") return handleTranslate(request, env, body);
+  if (path.startsWith("/api/auth/oauth/")) return handleOAuth(request, env, url, body);
   if (path.startsWith("/api/auth/")) return handleAuth(request, env, url, body);
   if (path === "/api/studies" || path.startsWith("/api/studies/")) return handlePublicStudies(request, env, url, body);
   if (path.startsWith("/api/card/")) return handleCard(request, env, url, body);

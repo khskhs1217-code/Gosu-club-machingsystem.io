@@ -13,17 +13,17 @@
 <link rel="apple-touch-icon" href="icon.svg">
 
 <title>행마법 카드 체스 — ChessLab</title>
-<meta name="description" content="행마법 카드를 뽑아 같은 기물을 움직이는 카드 체스. 기물을 잡아 보너스 카드를 얻고 상대 킹을 잡으세요.">
+<meta name="description" content="행마법 카드는 같은 행마법을 가진 원래 기물만 움직이는 카드 체스입니다. 기물을 잡아 보너스 카드를 얻고 상대 킹을 잡으세요.">
 <link rel="canonical" href="https://chesslab-kr.pages.dev/game">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ChessLab">
 <meta property="og:title" content="행마법 카드 체스 — ChessLab">
-<meta property="og:description" content="행마법 카드를 뽑아 같은 기물을 움직이는 카드 체스. 온라인 대국과 AI 대전을 즐기세요.">
+<meta property="og:description" content="행마법 카드는 같은 행마법을 가진 원래 기물만 움직이는 카드 체스입니다. 온라인 대국과 AI 대전을 즐기세요.">
 <meta property="og:url" content="https://chesslab-kr.pages.dev/game">
 <meta property="og:image" content="https://chesslab-kr.pages.dev/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="행마법 카드 체스 — ChessLab">
-<meta name="twitter:description" content="행마법 카드를 뽑아 같은 기물을 움직이는 카드 체스. 온라인 대국과 AI 대전을 즐기세요.">
+<meta name="twitter:description" content="행마법 카드는 같은 행마법을 가진 원래 기물만 움직이는 카드 체스입니다. 온라인 대국과 AI 대전을 즐기세요.">
 <meta name="twitter:image" content="https://chesslab-kr.pages.dev/icon-512.png">
 <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px}
@@ -145,7 +145,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
 <main class="wrap">
  <div class="title">
  <h1>행마법 카드 체스</h1>
- <p>각자 80장 덱에서 손패 5장으로 시작합니다. 한 차례에 카드 <b>2장</b>을 써서 두 번 움직이고, 끝나면 <b>2장</b>을 뽑습니다. 백 첫 차례만 1장, 초반 3라운드는 킹을 잡을 수 없어요. 카드는 <b>같은 기물</b>에만 쓸 수 있고(유니콘 제외), 기물을 잡으면 보너스 카드를 얻어요.</p>
+ <p>각자 80장 덱에서 손패 5장으로 시작합니다. 한 차례에 카드 <b>2장</b>을 써서 두 번 움직이고, 끝나면 <b>2장</b>을 뽑습니다. 백 첫 차례만 1장, 초반 3라운드는 킹을 잡을 수 없어요. 카드는 <b>같은 행마법을 가진 원래 기물</b>만 움직일 수 있고(유니콘 제외), 기물을 잡으면 보너스 카드를 얻어요.</p>
  </div>
 
  <div class="layout">
@@ -202,7 +202,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
  <ul>
  <li><b>시작:</b>표준 배치로 시작하고, 각자 자기 덱에서 손패 <b>5장</b>을 뽑습니다.</li>
  <li><b>차례:</b>자기 차례에 손패 카드 <b>2장</b>을 써서 기물을 두 번 움직입니다. 2장을 모두 쓰면 덱에서 <b>2장</b>을 새로 뽑고 턴이 넘어갑니다. 덱이 비면 버린 카드를 섞어 재사용합니다.</li>
- <li><b>덱 구성:</b>각 플레이어 덱은 총 <b>80장</b>입니다. 폰 36 · 나이트 13 · 비숍 7 · 룩 10 · 킹 7 · 퀸 6 · 유니콘 1장입니다. 카드는 같은 기물에만 쓸 수 있습니다. 폰 카드는 폰만, 비숍 카드는 비숍만 움직여요. 유니콘 카드만 어느 기물에나 쓸 수 있습니다. 카드는 쓰면 버립니다.</li>
+ <li><b>덱 구성:</b>각 플레이어 덱은 총 <b>80장</b>입니다. 폰 36 · 나이트 13 · 비숍 7 · 룩 10 · 킹 7 · 퀸 6 · 유니콘 1장입니다. 카드는 같은 행마법을 가진 원래 기물만 움직일 수 있습니다. 폰 카드는 폰만, 비숍 카드는 비숍만 움직여요. 유니콘 카드만 어느 기물에나 쓸 수 있습니다. 카드는 쓰면 버립니다.</li>
  <li><b>패 교체:</b>차례 시작에 손패 카드로 움직일 수 있는 기물이 하나도 없을 때만 <b>패 5장 모두 버리고 새로 뽑기</b>를 쓸 수 있습니다. 패를 버리고 5장을 새로 뽑은 뒤 턴이 넘어갑니다. 첫 번째 카드는 썼지만 두 번째로 움직일 수 없으면, 두 번째 이동만 건너뛰고 쓴 카드 수만큼 뽑은 뒤 턴이 넘어갑니다.</li>
  <li><b>잡기 보너스:</b>기물을 잡으면 보너스 카드 1장을 더 뽑습니다. 보너스는 한 차례에 최대 1장이며, 손패는 최대 6장까지만 늘어납니다.</li>
  <li><b>폰 행마:</b>앞으로 1칸, 시작 랭크에서는 2칸, 대각선 앞으로 잡기. 폰 기물이 마지막 랭크에 닿으면 퀸으로 승격합니다.</li>
@@ -221,7 +221,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
 
 <footer>
  <div class="wrap">♞ ChessLab · <a href="./">홈</a> · <a href="matching">매칭 시스템</a></div>
-</footer>
+ · <a href="legal.html#operator">운영자 정보</a> · <a href="legal.html#terms">이용약관</a> · <a href="legal.html#privacy">개인정보처리방침</a></footer>
 <div class="banner" id="banner" role="status"></div>
 
 <script>

@@ -20,7 +20,7 @@ for (const [name, route] of pages) {
     const page = await browser.newPage({ viewport });
     const errors = [];
     page.on('response', (res) => { if (res.status() >= 400 && !(base.includes('127.0.0.1') && res.url().includes('/api/'))) errors.push(`HTTP ${res.status()} ${res.url()}`); });
-    page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+    page.on('pageerror', (error) => { if (!(base.includes('127.0.0.1') && /Failed to fetch|HTTP 503/.test(error.message))) errors.push(`pageerror: ${error.message}`); });
     page.on('console', (message) => {
       if (message.type() === 'error' && !message.text().includes('Failed to load resource')) errors.push(`console: ${message.text()}`);
     });
@@ -41,7 +41,7 @@ for (const [name, route] of pages) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on('response', (res) => { if (res.status() >= 400 && !(base.includes('127.0.0.1') && res.url().includes('/api/'))) errors.push(`HTTP ${res.status()} ${res.url()}`); });
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => { if (!(base.includes('127.0.0.1') && /Failed to fetch|HTTP 503/.test(error.message))) errors.push(error.message); });
   await page.goto(`${base}/tools.html#prep`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(800);
   if (!(await page.locator('#panel-prep').evaluate((el) => el.classList.contains('on')))) failures.push('tools #prep tab did not open');

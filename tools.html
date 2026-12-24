@@ -154,7 +154,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="eval-main"><div class="eval-score" id="aEvalScore">…</div>
 <p id="aEval" class="small" style="margin:2px 0">엔진을 불러오는 중이에요.</p>
 <p class="eval-pv" id="aPv"></p>
-<p class="small">실시간 엔진: Stockfish 19 lite (GPLv3) · <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a> · 평가는 백 기준이에요.</p>
+<p class="small">실시간 엔진: Stockfish 19 lite (GPLv3) · <a href="engine/STOCKFISH-LICENSE.txt">라이선스</a> · <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish 소스</a> · <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js 소스</a> · 평가는 백 기준이에요.</p>
 </div></div>
 <div class="coach-box"><h3>AI 코치</h3>
 <p id="aCoach">엔진이 최선수를 계산하면 이유를 짧게 설명해 드려요. 무료 설명은 3번까지 볼 수 있어요.</p>
@@ -364,7 +364,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="row"><div><label>보드 색상</label><select id="boardTheme">
 <option value="green">초록 (체스닷컴식)</option><option value="brown">갈색</option><option value="blue">파랑</option><option value="gray">회색</option></select></div>
 <div><label>기물 스타일</label><select id="pieceStyle"><option value="cburnett">cburnett 기물</option><option value="unicode">유니코드 기물</option></select></div></div>
-<p class="small">기물: cburnett 세트 (GPLv2+, Colin M.L. Burnett) · 엔진: Stockfish 19 lite (GPLv3)</p>
+<p class="small">기물: cburnett 세트 (GPLv2+, Colin M.L. Burnett) · 엔진: Stockfish 19 lite (GPLv3) · <a href="engine/STOCKFISH-LICENSE.txt">라이선스 전문</a> · 소스는 위 링크에서 제공합니다.</p>
 </div></section>
 
 <section class="panel" id="panel-premium"><div class="card">
@@ -405,7 +405,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="btn-row"><button class="btn" id="studySaveBtn" type="button">클라우드에 저장</button><button class="btn ghost" id="studyLoadBtn" type="button">내 연구 불러오기</button></div>
 <p id="studyMsg" class="small"></p><div id="studyOut"></div></div></details>
 
-<details class="ui-fold"><summary>환불 정책</summary><div class="fold-body"><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div></details>
+<details class="ui-fold"><summary>환불 정책</summary><div class="fold-body"><p>결제 후 7일 이내에는 관련 법령이 정한 범위에서 청약철회를 요청할 수 있습니다. 다만 프리미엄 콘텐츠 제공이 시작된 뒤에는 법령이 허용하는 범위에서 청약철회가 제한될 수 있으며, 이 경우 결제 전에 별도로 고지하고 동의를 받습니다. 서비스가 제공되지 않았거나 중대한 오류가 있는 경우에는 환불 또는 재제공합니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 청약철회·환불 안내를 확인했고, 콘텐츠 제공 시작 후 제한이 적용될 수 있음을 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div></details>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
 <p class="small">고수 클럽 가입하면 50% 할인입니다. 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
 <div id="premiumOwnerArea"></div>
@@ -416,7 +416,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div id="authArea"></div>
 </div></section>
 </main>
-<footer>ChessLab · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 50% 할인</small></footer>
+<footer>ChessLab · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 50% 할인</small> · <a href="legal.html#operator">운영자 정보</a> · <a href="legal.html#terms">이용약관</a> · <a href="legal.html#privacy">개인정보처리방침</a></footer>
 <script src="chess.min.js"></script><!-- chess.js 0.10.3 (BSD-2-Clause) -->
 <script>
 "use strict";
@@ -2458,6 +2458,9 @@ checklist($("routineList"),ROUTINE,"gosu-routine");
 // ---- account ----
 const API="";
 let authToken=localStorage.getItem("gosu-token")||"", authMe=null, authVerifyCode=null, lichessCode=null;
+(function(){const h=location.hash||"";const q=h.includes("?")?new URLSearchParams(h.slice(h.indexOf("?")+1)):null;
+ if(q&&q.get("oauth_token")){authToken=q.get("oauth_token");localStorage.setItem("gosu-token",authToken);history.replaceState(null,"",location.pathname+"#account");}
+ else if(q&&q.get("oauth_error")){sessionStorage.setItem("oauth-error",q.get("oauth_error"));history.replaceState(null,"",location.pathname+"#account");}})();
 async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"content-type":"application/json",...(authToken?{authorization:"Bearer "+authToken}:{})}});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청에 실패했어요.");return d;}
 async function refreshAuth(){try{const d=await api("/api/auth/me");authMe=d.account;authVerifyCode=d.verifyCode;lichessCode=d.lichessCode;}catch(e){authMe=null;}coachAuthChecked=true;renderAuth();renderCoachGate();loadPublicStudies();}
@@ -2476,13 +2479,27 @@ function renderPremium(){
  if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>테스트</h3><p class="small">테스트용 프리미엄을 켜거나 끌 수 있어요.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
   const b=$("premiumTestBtn");if(b)b.onclick=async()=>{try{await api("/api/auth/premium/test-toggle",{method:"POST",body:"{}"});await refreshAuth();}catch(e){const m=$("premiumMsg");if(m)m.textContent=e.message;}};}
 }
+
+let oauthProviders=null;
+async function loadOauthProviders(){if(oauthProviders)return oauthProviders;try{const d=await api("/api/auth/oauth/providers");oauthProviders=d.providers||[];}catch(e){oauthProviders=[];}return oauthProviders;}
+function oauthBoxHtml(link){
+ return '<details class="ui-fold" style="margin-top:14px"><summary>SNS 계정으로 '+(link?"연결하기":"로그인")+'</summary><div class="fold-body">'+
+ '<p class="small">Google, 네이버, 카카오, Apple, Facebook, X, Discord, GitHub, Microsoft 계정을 사용할 수 있어요. 앱 설정이 끝나지 않은 제공자는 준비 중으로 표시됩니다.</p>'+
+ '<div class="btn-row" id="oauthBtns"><span class="small">불러오는 중…</span></div><p id="oauthMsg" class="small"></p></div></details>';
+}
+async function renderOauthButtons(link){
+ const box=$("oauthBtns");if(!box)return;const providers=await loadOauthProviders();
+ box.innerHTML=providers.map(p=>'<button class="btn ghost" type="button" data-oauth="'+esc(p.id)+'" '+(p.ready?"":"disabled aria-disabled=\"true\"")+'>'+esc(p.label)+(p.ready?"":" 준비 중")+'</button>').join("")||'<span class="small">SNS 로그인을 불러오지 못했어요.</span>';
+ box.querySelectorAll("[data-oauth]").forEach(b=>b.onclick=async()=>{try{const d=await api("/api/auth/oauth/"+b.dataset.oauth+"/start",{method:"POST",body:JSON.stringify({link:!!link})});location.href=d.url;}catch(e){const m=$("oauthMsg");if(m)m.textContent=e.message;}});
+}
 function renderAuth(){
  renderPremium();
  const el=$("authArea");
  if(!authMe){el.innerHTML=
   '<div class="row"><div><h3>회원가입</h3><label>닉네임</label><input id="regNick"><label>체스닷컴 아이디</label><input id="regId"><label>비밀번호 (8자 이상)</label><input id="regPw" type="password"><div class="btn-row"><button class="btn" id="regBtn">가입하기</button></div></div>'+
   '<div><h3>로그인</h3><label>체스닷컴 아이디</label><input id="loginId"><label>비밀번호</label><input id="loginPw" type="password"><div class="btn-row"><button class="btn" id="loginBtn">로그인</button></div>'+
-  '<p class="small">같은 아이디로 비밀번호를 30회 틀리면 IP가 차단됩니다.</p></div></div><p id="authMsg" class="small"></p>';
+  '<p class="small">같은 아이디로 비밀번호를 30회 틀리면 IP가 차단됩니다.</p></div></div>'+oauthBoxHtml(false)+'<p id="authMsg" class="small"></p>';
+  renderOauthButtons(false);const oe=sessionStorage.getItem("oauth-error");if(oe){sessionStorage.removeItem("oauth-error");$("authMsg").textContent=oe;}
   $("regBtn").onclick=async()=>{try{const d=await api("/api/auth/register",{method:"POST",body:JSON.stringify({nickname:$("regNick").value,chessId:$("regId").value,password:$("regPw").value})});
    authToken=d.token;localStorage.setItem("gosu-token",authToken);authVerifyCode=d.verifyCode;await refreshAuth();
    alert("가입했어요. 체스닷컴 프로필 위치(Location) 칸에 확인 코드를 넣고 인증해 주세요.");}catch(e){$("authMsg").textContent=e.message;}};
@@ -2499,7 +2516,8 @@ function renderAuth(){
   '<div class="grid" style="margin-top:14px"><div class="mini"><h3>리체스 연동</h3><label>리체스 아이디</label><input id="liLinkId" value="'+esc(authMe.lichessId||"")+'"><div class="btn-row"><button class="btn ghost" id="liLinkBtn">연동 코드 받기</button></div><div id="liLinkOut" class="small">'+
   (lichessCode?'리체스 프로필 소개란에 <b>'+esc(lichessCode)+'</b> 코드를 넣고 저장한 뒤 <button class="btn ghost" id="liVerifyBtn">확인하기</button>':"")+'</div><div id="liRatings" class="small"></div></div>'+
   '<div class="mini"><h3>FIDE 연동</h3><label>FIDE ID</label><input id="fideLinkId" value="'+esc(authMe.fideId||"")+'"><div class="btn-row"><button class="btn ghost" id="fideLinkBtn">연동하기</button></div><div id="fideRatings" class="small"></div></div></div>'+
-  '<p id="authMsg" class="small"></p>';
+  (authMe.needsChessId?'<div class="mini" style="margin-top:14px"><h3>체스닷컴 아이디 연결</h3><p class="small">SNS로 로그인했어요. 매칭과 클럽 할인 확인을 위해 체스닷컴 아이디를 입력하고 본인 인증을 마쳐 주세요.</p><label>체스닷컴 아이디</label><input id="snsChessId"><div class="btn-row"><button class="btn" id="snsChessIdBtn">아이디 연결하기</button></div></div>':'')+oauthBoxHtml(true)+'<p id="authMsg" class="small"></p>';
+ renderOauthButtons(true);const scb=$("snsChessIdBtn");if(scb)scb.onclick=async()=>{try{const d=await api("/api/auth/chess-id",{method:"POST",body:JSON.stringify({chessId:$("snsChessId").value})});authVerifyCode=d.verifyCode;await refreshAuth();}catch(e){$("authMsg").textContent=e.message;}};
  $("logoutBtn").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST",body:"{}"});}catch(e){}
   authToken="";localStorage.removeItem("gosu-token");authMe=null;coachAuthChecked=true;renderAuth();renderCoachGate();loadPublicStudies();};
  const vb=$("verifyBtn");if(vb)vb.onclick=async()=>{try{await api("/api/auth/verify",{method:"POST",body:"{}"});await refreshAuth();alert("본인 인증이 끝났어요.");}catch(e){$("authMsg").textContent=e.message;}};
@@ -2996,7 +3014,7 @@ async function runCheatAnalysis(){
   '<div class="mini"><h3>종합 이상 점수</h3><p style="font-size:34px;font-weight:800;color:'+(score<35?"#2e7d4f":score<55?"#8a6d1a":score<75?"#c08a2d":"#c0453e")+'">'+score+'<span style="font-size:16px"> / 100</span></p><div class="suspectbar"><i style="width:'+Math.max(score,1)+'%;background-size:'+(10000/Math.max(score,1)).toFixed(1)+'% 100%"></i></div><p>'+level+'<br>신뢰도: '+confidence+'</p></div>'+
   '<div class="mini"><h3>엔진 일치율</h3><p style="font-size:26px;font-weight:800">'+matchPct.toFixed(0)+'%</p><p>레이팅 '+rating+' · '+tc+' 기대치 약 '+expMatch.toFixed(0)+'%</p></div>'+
   '<div class="mini"><h3>평균 센티폰 손실</h3><p style="font-size:26px;font-weight:800">'+acpl.toFixed(0)+'</p><p>기대치 약 '+expCpl.toFixed(0)+' · 블런더율 '+blunderPct.toFixed(0)+'%</p></div>'+
-  '</div><p class="small note">'+esc(clockNote)+'<br>이 점수는 통계적 이상 신호일 뿐 증거가 아니에요. 강한 선수의 좋은 날, 짧은 대국, 암기한 라인에서도 높게 나올 수 있습니다. 여러 판에서 반복되는지 보고, 의심되면 플랫폼에 신고해 공식 조사를 맡기세요.</p>';
+  '</div><p class="small note">'+esc(clockNote)+'<br>이 보고서는 의심 지표일 뿐 치팅 판정이 아니며, 증거도 아니에요. 강한 선수의 좋은 날, 짧은 대국, 암기한 라인에서도 높게 나올 수 있습니다. 여러 판에서 반복되는지 보고, 의심되면 플랫폼에 신고해 공식 조사를 맡기세요.</p>';
 }
 $("cheatRun").onclick=runCheatAnalysis;
 $("cheatCancel").onclick=()=>{cheatCancelFlag=true;if(cheatWorker)cheatWorker.postMessage("stop");};

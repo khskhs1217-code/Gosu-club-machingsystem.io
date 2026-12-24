@@ -112,3 +112,19 @@ test('점검 페이지가 핵심 항목을 한 번에 검사한다', () => {
     assert.ok(html.includes(text), text);
   }
 });
+
+test('legal, refund, card wording, oauth structure', () => {
+  const legal = read('legal.html');
+  for (const t of ['운영자 정보','이용약관','개인정보처리방침','결제 개시 전 입력','의심 지표일 뿐 치팅 판정이 아니며','GPLv3']) assert.ok(legal.includes(t), t);
+  for (const page of ['index.html','tools.html','game.html','detective.html','links.html']) assert.ok(read(page).includes('legal.html#terms'), page);
+  const index = read('index.html');
+  assert.equal((index.match(/mini-card soon/g)||[]).length, 3);
+  assert.ok(!index.includes('아무 기물에나 붙여'));
+  assert.ok(index.includes('같은 행마법을 가진 원래 기물만 움직입니다'));
+  for (const f of ['index.html','tools.html','src/worker.js']) assert.ok(!read(f).includes('조금이라도 사용하면 환불할 수 없습니다'), f);
+  assert.ok(read('tools.html').includes('의심 지표일 뿐 치팅 판정이 아니며'));
+  const worker = read('src/worker.js');
+  for (const id of ['google','naver','kakao','apple','facebook','x','discord','github','microsoft']) assert.ok(worker.includes(id+':{label:'), id);
+  assert.ok(worker.includes('/api/auth/oauth/providers'));
+  assert.ok(read('tools.html').includes('SNS 계정으로'));
+});
