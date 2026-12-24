@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "gosu-club-v2";
+const CACHE = "gosu-club-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./icon.svg",
   "./chess.min.js",
+  "./i18n.js",
   "./engine/stockfish-worker.js"
 ];
 self.addEventListener("install", event => {

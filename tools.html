@@ -111,7 +111,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 </nav></div></header>
 <main class="wrap">
 <h1>분석 · 학습 · 훈련</h1>
-<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 기본 기능은 무료이고, 고수클럽 회원은 프리미엄도 무료입니다. 비회원은 월 9,900원 선택형입니다.</p>
+<p class="lead">분석 보드와 AI 코치부터 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지 한곳에 모았어요. 기본 기능은 무료이고, 고수클럽 회원은 프리미엄도 무료입니다. 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형입니다.</p>
 
 <div class="tabs" role="tablist">
 <button class="tab on" data-tab="analysis">분석 보드</button>
@@ -314,7 +314,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="mini"><h3>대회 준비 체크리스트</h3><div id="checkList"></div></div>
 <div class="mini"><h3>훈련 루틴</h3><div id="routineList"></div></div>
 <div class="mini"><h3>자주 묻는 질문</h3>
-<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 고수클럽 회원은 프리미엄도 무료이고, 비회원은 월 9,900원 선택형입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p></details>
+<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 고수클럽 회원은 프리미엄도 무료이고, 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p></details>
 <details><summary>매칭은 어디서 하나요?</summary><p class="small">상단 매칭 시스템 버튼을 눌러 주세요.</p></details>
 <details><summary>기록은 어디에 저장되나요?</summary><p class="small">퍼즐 기록, 연구, 진도는 이 브라우저에 저장됩니다. 계정 정보는 매칭 서버에 안전하게 저장됩니다.</p></details>
 </div>
@@ -324,6 +324,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <h2>설정</h2><p class="muted">테마와 보드 모양을 고르세요. 선택은 이 브라우저에 저장됩니다.</p>
 <div class="row"><div><label>화면 테마</label><select id="themeSel"><option value="light">라이트 모드</option><option value="dark">다크 모드</option></select></div>
 <div><label>&nbsp;</label><button class="btn ghost" id="themeToggle2" type="button">다크/라이트 전환</button></div></div>
+<h3>언어</h3><div id="languageSettings"></div>
 <h3>보드 설정</h3>
 <div class="row"><div><label>보드 색상</label><select id="boardTheme">
 <option value="green">초록 (체스닷컴식)</option><option value="brown">갈색</option><option value="blue">파랑</option><option value="gray">회색</option></select></div>
@@ -333,10 +334,10 @@ button.btn:disabled{opacity:.55;cursor:wait}
 
 <section class="panel" id="panel-premium"><div class="card">
 <h2>프리미엄 멤버십</h2>
-<p class="muted">기존 기본 기능은 그대로 무료예요. 체스닷컴 아이디가 고수클럽에 가입돼 있으면 프리미엄이 무료로 지급되고, 클럽에서 나가면 바로 끝납니다. 비회원만 월 9,900원 선택형이에요.</p>
+<p class="muted">기존 기본 기능은 그대로 무료예요. 체스닷컴 아이디가 고수클럽에 가입돼 있으면 프리미엄이 무료로 지급되고, 클럽에서 나가면 바로 끝납니다. 비회원만 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p>
 <div class="premium-grid">
 <div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드와 봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
-<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 9,900원</div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
+<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 <span class="premium-price-value">9,900원</span></div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>프리미엄 배지</li></ul></div>
 </div>
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
 <div class="mini" style="margin-top:16px"><h3>체스닷컴 통찰</h3>
@@ -2117,7 +2118,7 @@ function renderPremium(){
  if(idb)idb.textContent=authMe&&authMe.premium?"프리미엄 상세 통찰":"상세 통찰은 프리미엄";
  if(rb)rb.textContent=authMe&&authMe.premium?"게임 리뷰 시작":"게임 리뷰는 프리미엄";
  if(!authMe){st.innerHTML="로그인하면 내 프리미엄 상태를 확인할 수 있어요. 기본 기능은 로그인 없이도 무료로 쓸 수 있어요.";if(owner)owner.innerHTML="";return;}
- st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수클럽 회원이라 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수클럽 가입 여부가 확인되면 프리미엄이 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 고수클럽에 가입하면 프리미엄이 무료이고, 비회원은 월 9,900원 선택형입니다.');
+ st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수클럽 회원이라 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수클럽 가입 여부가 확인되면 프리미엄이 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 고수클럽에 가입하면 프리미엄이 무료이고, 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형입니다.');
  if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>운영자 테스트</h3><p class="small">운영자 계정만 테스트용 프리미엄을 켜거나 끌 수 있어요. 일반 사용자는 스스로 켤 수 없습니다.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
   const b=$("premiumTestBtn");if(b)b.onclick=async()=>{try{await api("/api/auth/premium/test-toggle",{method:"POST",body:"{}"});await refreshAuth();}catch(e){const m=$("premiumMsg");if(m)m.textContent=e.message;}};}
 }
@@ -2184,7 +2185,7 @@ function renderInsightBasic(user,games){
  const openings=insightGroup(games,g=>g.opening),colors=insightGroup(games,g=>g.color==="w"?"백":"흑"),tcs=insightGroup(games,g=>g.tc);
  $("insightOut").innerHTML='<div class="grid" style="margin-top:14px"><div class="mini"><h3>'+esc(user)+' 기본 요약</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+scorePct+'%</p><p>최근 '+games.length+'판 · '+w+'승 '+d+'무 '+l+'패</p><p class="small">자주 둔 오프닝: '+esc(openings[0]?openings[0].key:"-")+'</p></div>'+
  ratingTrendHtml(games)+'</div><div class="grid" style="margin-top:14px">'+insightTable("색상별 성적",colors)+insightTable("시간 컨트롤별 성적",tcs)+insightTable("오프닝별 성적",openings)+"</div>"+
- '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 고수클럽 회원은 무료로 열리고, 비회원은 월 9,900원 프리미엄 구조에 연결됩니다.</p></div>';
+ '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 고수클럽 회원은 무료로 열리고, 비회원은 월 <span class="premium-price-value">9,900원</span> 프리미엄 구조에 연결됩니다.</p></div>';
 }
 function parseClockSeconds(text){
  const parts=text.split(":").map(Number);if(parts.some(isNaN))return null;
@@ -2607,4 +2608,5 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
  });
 })();
 </script>
+<script src="i18n.js"></script>
 </body></html>

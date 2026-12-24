@@ -6,3 +6,6 @@ ALTER TABLE accounts ADD COLUMN club_member INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE accounts ADD COLUMN club_checked_at INTEGER;
 ALTER TABLE accounts ADD COLUMN premium_refund_policy_agreed_at INTEGER;
 ALTER TABLE accounts ADD COLUMN premium_first_used_at INTEGER;
+ALTER TABLE accounts ADD COLUMN premium_pricing_country TEXT;
+ALTER TABLE accounts ADD COLUMN premium_pricing_currency TEXT;
+ALTER TABLE accounts ADD COLUMN premium_pricing_amount REAL;

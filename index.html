@@ -166,7 +166,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <div class="wrap">
  <div class="match-card">
  <h2>행마법 카드 체스</h2>
- <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 클럽 전용 변형 체스입니다. 한 차례에 카드 2장을 써서 두 번 움직이고, 카드와 기물이 일치하면 시너지가 터져요. 유니콘 카드로 순간이동하고 상대 킹을 잡아 보세요.</p>
+ <p>행마법 카드를 뽑아 아무 기물에나 붙여 움직이는 고수 클럽 가입하면 무료로 즐기는 변형 체스입니다. 한 차례에 카드 2장을 써서 두 번 움직이고, 카드와 기물이 일치하면 시너지가 터져요. 유니콘 카드로 순간이동하고 상대 킹을 잡아 보세요.</p>
  <ul class="chips">
  <li>각자 80장 덱 · 손패 5장</li>
  <li>2장 쓰고 2장 뽑기</li>
@@ -211,7 +211,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  <div class="wrap">
  <div class="sec-head"><div class="kicker">Free Basics</div>
  <h2>분석 · 학습 · 훈련</h2>
- <p>기존 기본 기능은 그대로 무료예요. 고수클럽 회원은 프리미엄도 무료이고, 비회원만 월 9,900원 선택형이에요.</p></div>
+ <p>기존 기본 기능은 그대로 무료예요. 고수클럽 회원은 프리미엄도 무료이고, 비회원만 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p></div>
  <div class="mini-grid">
  <a class="mini-card" href="tools.html#analysis"><span class="status play">무료</span><h3>분석 보드</h3><p>엔진 평가, 최선수, FEN·PGN 불러오기, 연구 저장.</p></a>
  <a class="mini-card" href="tools.html#bot"><span class="status play">무료</span><h3>봇 대국</h3><p>난이도별 AI와 바로 대국합니다.</p></a>
@@ -222,14 +222,14 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
 <a class="mini-card" href="tools.html#ratings"><span class="status play">무료</span><h3>레이팅 · 상대 준비</h3><p>체스닷컴·리체스·FIDE 조회와 상대 준비 체크리스트.</p></a>
  <a class="mini-card" href="tools.html#tools"><span class="status play">무료</span><h3>도구</h3><p>레이팅 계산기, 체스 시계, 대회 준비, 시청자 참가 신청.</p></a>
  <a class="mini-card" href="tools.html#account"><span class="status play">무료</span><h3>회원가입</h3><p>닉네임과 인증 배지, 리체스·FIDE 연동.</p></a>
- <a class="mini-card" href="tools.html#premium"><span class="status">선택</span><h3>프리미엄</h3><p>고수클럽 회원은 무료, 비회원은 월 9,900원 선택형이에요. 비회원 결제는 아직 준비 중입니다.</p></a>
+ <a class="mini-card" href="tools.html#premium"><span class="status">선택</span><h3>프리미엄</h3><p>고수클럽 회원은 무료, 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형이에요. 비회원 결제는 아직 준비 중입니다.</p></a>
  </div></div></section>
 
  <section id="premium" aria-label="프리미엄 멤버십">
  <div class="wrap">
  <div class="match-card">
  <h2>프리미엄 멤버십</h2>
- <p><strong>고수클럽 회원 무료</strong> · 비회원은 <strong>월 9,900원</strong> 선택형이에요. 기본 기능은 모두에게 무료로 유지합니다.</p>
+ <p><strong>고수클럽 회원 무료</strong> · 비회원은 <strong>월 <span class="premium-price-value">9,900원</span></strong> 선택형이에요. 기본 기능은 모두에게 무료로 유지합니다.</p>
  <ul class="chips">
  <li>AI 코치 심층 분석</li>
  <li>체스닷컴 통찰</li>
@@ -424,7 +424,7 @@ html[data-theme="dark"] header{background:rgba(22,26,23,.95)}
  </a>
  <a class="link-card" href="game.html">
  <h3>행마법 카드 체스</h3><div class="en">Card Chess</div>
- <p>행마법 카드와 시너지로 두는 클럽 전용 변형 체스입니다.</p>
+ <p>행마법 카드와 시너지로 두는 고수 클럽 가입하면 무료로 즐기는 변형 체스입니다.</p>
  </a>
  <a class="link-card" href="detective.html">
  <h3>치팅 탐지</h3><div class="en">Detective</div>
@@ -534,5 +534,6 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
 document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
+<script src="i18n.js"></script>
 </body>
 </html>

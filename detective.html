@@ -407,5 +407,6 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
 document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
+<script src="i18n.js"></script>
 </body>
 </html>
