@@ -1,10 +1,9 @@
-# 고수 클럽 홈페이지와 체스 친선 매칭
+# ChessLab
 
-체스닷컴 고수 클럽(오너 @ouverture-e, 설립 2025-08-17)의 홈페이지와, 멤버를 위한 체스 친선 대국 매칭 사이트입니다.
 GitHub Pages 홈페이지와, Muse에 의존하지 않는 독립 Cloudflare Worker 매칭 사이트 코드가 함께 들어 있습니다.
 
 - 클럽 홈페이지: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/
-- 매칭 시스템: https://gosu-club-matching.khskhs1217.workers.dev/
+- 매칭 시스템: https://chesslab.khskhs1217.workers.dev/
 - 행마법 카드 체스: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/game.html
 - 치팅 탐지: https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/detective.html
 - 체스닷컴 클럽: https://www.chess.com/clubs/about/gosu-keulreob

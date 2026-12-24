@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="체스 랩">
+<meta name="apple-mobile-web-app-title" content="ChessLab">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 
-<title>행마법 카드 체스 — 체스 랩</title>
+<title>행마법 카드 체스 — ChessLab</title>
 <meta name="description" content="행마법 카드를 뽑아 같은 기물을 움직이는 카드 체스. 기물을 잡아 보너스 카드를 얻고 상대 킹을 잡으세요.">
 <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px}
@@ -126,8 +126,8 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
 <body>
 <header>
  <div class="wrap nav">
- <a class="logo" href="./">♞ 체스 <span>랩</span></a>
- <nav class="nav-links" aria-label="주요 링크"><a href="./">홈</a><a href="tools.html">도구</a><a href="detective.html">치팅 탐지</a><a href="links.html">링크 모음</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></nav>
+ <a class="logo" href="./">♞ Chess<span>Lab</span></a>
+ <nav class="nav-links" aria-label="주요 링크"><a href="./">홈</a><a href="tools.html">도구</a><a href="detective.html">치팅 탐지</a><a href="links.html">링크 모음</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://chesslab.khskhs1217.workers.dev/">매칭 시스템</a></nav>
  </div>
 </header>
 
@@ -209,7 +209,7 @@ html[data-theme="dark"] .log,html[data-theme="dark"] details.rules{background:#1
 </main>
 
 <footer>
- <div class="wrap">♞ 체스 랩 · <a href="./">홈</a> · <a href="https://gosu-club-matching.khskhs1217.workers.dev/">매칭 시스템</a></div>
+ <div class="wrap">♞ ChessLab · <a href="./">홈</a> · <a href="https://chesslab.khskhs1217.workers.dev/">매칭 시스템</a></div>
 </footer>
 <div class="banner" id="banner" role="status"></div>
 
@@ -243,7 +243,7 @@ let aiBusy = false;
 let aiGeneration = 0; // 재시작·모드 변경 시 예약된 AI 수 무효화
 let onlineMode = false;
 let online = { gameId:null, token:null, color:null, queueId:null, status:null, version:0, whiteName:null, blackName:null, code:null, poll:null, busy:false };
-const CARD_API = "https://gosu-club-matching.khskhs1217.workers.dev";
+const CARD_API = "https://chesslab.khskhs1217.workers.dev";
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function newDeck(){ const d=[]; for(const t in DECK_COMP) for(let i=0;i<DECK_COMP[t];i++) d.push(t); return shuffle(d); }

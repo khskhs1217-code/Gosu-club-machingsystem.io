@@ -12,7 +12,7 @@ const RTL=new Set(LANGS.filter(x=>x[3]).map(x=>x[0]));
 const ROWS=[
 ["링크 모음","Link Collection","Raccolta di link","Collection de liens","Colección de enlaces","مجموعة الروابط","Link-Sammlung","Coleção de links","Сборник ссылок","リンク集","链接收藏"],
 ["체스 링크 모음","Chess Link Collection","Raccolta di link scacchistici","Collection de liens d’échecs","Colección de enlaces de ajedrez","مجموعة روابط الشطرنج","Schach-Link-Sammlung","Coleção de links de xadrez","Сборник шахматных ссылок","チェスリンク集","国际象棋链接收藏"],
-["체스 랩","Chess Lab","Chess Lab","Chess Lab","Chess Lab","مختبر الشطرنج","Chess Lab","Chess Lab","Chess Lab","チェスラボ","棋盘实验室"],
+["ChessLab","ChessLab","ChessLab","ChessLab","ChessLab","ChessLab","ChessLab","ChessLab","ChessLab","ChessLab","ChessLab"],
 ["체스 친선 매칭","Friendly Chess Matching","Abbinamento amichevole di scacchi","Appariement amical d’échecs","Emparejamiento amistoso de ajedrez","مطابقة شطرنج ودية","Freundschaftliches Schach-Matching","Pareamento amistoso de xadrez","Дружеский подбор соперника","親善チェスマッチング","友谊棋局匹配"],
 ["고수 클럽","Gosu Club","Gosu Club","Gosu Club","Gosu Club","نادي غوسو","Gosu Club","Gosu Club","Gosu Club","ゴスクラブ","高手俱乐部"],
 ["고수클럽","Gosu Club","Gosu Club","Gosu Club","Gosu Club","نادي غوسو","Gosu Club","Gosu Club","Gosu Club","ゴスクラブ","高手俱乐部"],
@@ -127,7 +127,7 @@ async function flushRemote(){
  if(remoteBusy||!remoteQueue.size)return;remoteBusy=true;
  const requestLang=lang;const texts=[...remoteQueue].slice(0,40);texts.forEach(t=>remoteQueue.delete(t));
  try{
-  const r=await fetch("https://gosu-club-matching.khskhs1217.workers.dev/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:requestLang,texts})});
+  const r=await fetch("https://chesslab.khskhs1217.workers.dev/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:requestLang,texts})});
   const d=await r.json();
   if(r.ok&&Array.isArray(d.translations)){
    if(lang===requestLang){texts.forEach((t,i)=>{if(d.translations[i])remoteCache[t]=d.translations[i];});
@@ -235,7 +235,7 @@ let priceDisplay=null;
 async function updatePrices(){
  if(!priceDisplay){
   try{
-   const r=await fetch("https://gosu-club-matching.khskhs1217.workers.dev/api/auth/premium");
+   const r=await fetch("https://chesslab.khskhs1217.workers.dev/api/auth/premium");
    const d=await r.json();priceDisplay=d.plan&&d.plan.pricing&&d.plan.pricing.display;
   }catch(e){}
  }

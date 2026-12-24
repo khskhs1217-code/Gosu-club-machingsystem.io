@@ -1135,7 +1135,7 @@ function ratingTypeForTimeControl(tc, fallback = "rapid") {
 async function fetchChessRating(chessId, ratingType, variant = "standard") {
   try {
     const res = await fetch("https://api.chess.com/pub/player/" + encodeURIComponent(String(chessId).toLowerCase()) + "/stats", {
-      headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching)" }, signal: AbortSignal.timeout(5000),
+      headers: { "user-agent": "ChessLab/1.0 (chess friendly matching)" }, signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return { value: null, source: "" };
     const st = await res.json();
@@ -1298,7 +1298,7 @@ async function hashPassword(password, salt){
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"체스 랩 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
+const PREMIUM_PLAN={id:"premium-monthly",name:"ChessLab 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
 // 한국 월 9,900원을 기준으로 구매력·평균 소득 비율을 반영해 반올림한 나라별 가격표입니다.
 const PREMIUM_PRICES={
  KR:{amount:9900,currency:"KRW",display:"9,900원"},US:{amount:15,currency:"USD",display:"$15"},FR:{amount:10,currency:"EUR",display:"€10"},
@@ -1333,7 +1333,7 @@ function publicAccount(a){
 }
 async function fetchChessJson(url){
   const bust=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-  const res=await fetch(url+(url.includes("?")?"&":"?")+"_="+bust,{headers:{"user-agent":"GosuClubMatching/1.0 (club premium check)","accept":"application/json","cache-control":"no-cache"},cf:{cacheTtl:0,cacheEverything:false}});
+  const res=await fetch(url+(url.includes("?")?"&":"?")+"_="+bust,{headers:{"user-agent":"ChessLab/1.0 (club premium check)","accept":"application/json","cache-control":"no-cache"},cf:{cacheTtl:0,cacheEverything:false}});
   if(!res.ok)throw new Error("Chess.com API "+res.status);
   return res.json();
 }
@@ -1400,7 +1400,7 @@ async function checkProfileCode(username,code){
   for(let i=0;i<8;i++){
     if(i)await new Promise(r=>setTimeout(r,250));
     try{
-      const res=await fetch("https://api.chess.com/pub/player/"+encodeURIComponent(username)+"?_="+bust(),{headers:{"user-agent":"GosuClubMatching/1.0 (account verification)","accept":"application/json","cache-control":"no-cache"},cf:{cacheTtl:0,cacheEverything:false}});
+      const res=await fetch("https://api.chess.com/pub/player/"+encodeURIComponent(username)+"?_="+bust(),{headers:{"user-agent":"ChessLab/1.0 (account verification)","accept":"application/json","cache-control":"no-cache"},cf:{cacheTtl:0,cacheEverything:false}});
       lastStatus=res.status; if(res.status===404)break; if(!res.ok)continue;
       const c=await res.json(); if(String(c.username||"").toLowerCase()!==username)continue;
       profile=c;
@@ -1549,7 +1549,7 @@ async function handleAuth(request,env,url,body){
     }
     let found=false;
     try{
-      const res=await fetch("https://lichess.org/api/user/"+encodeURIComponent(me.lichess_id),{headers:{"user-agent":"GosuClubMatching/1.0 (lichess link)","accept":"application/json"}});
+      const res=await fetch("https://lichess.org/api/user/"+encodeURIComponent(me.lichess_id),{headers:{"user-agent":"ChessLab/1.0 (lichess link)","accept":"application/json"}});
       if(res.ok){const u=await res.json();const bio=(u.profile&&u.profile.bio)||"";
         const norm=(x)=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
         found=norm(bio).includes(norm(me.lichess_code));}
@@ -1920,7 +1920,7 @@ async function handleCard(request, env, url, body) {
 
 async function handleTranslate(request,env,body){
   const origin=request.headers.get("Origin")||"";
-  const allowed=!origin||origin==="https://khskhs1217-code.github.io"||origin==="https://gosu-club-matching.khskhs1217.workers.dev";
+  const allowed=!origin||origin==="https://khskhs1217-code.github.io"||origin==="https://chesslab.khskhs1217.workers.dev"||origin==="https://gosu-club-matching.khskhs1217.workers.dev";
   if(!allowed)return json({error:"허용되지 않은 요청이에요."},403);
   const langs=new Set(["en","it","fr","es","ar","de","pt","ru","ja","zh","hi","id","vi","th","tr","nl","pl","uk","fa","ur","bn","ta","te","sw"]);
   const lang=clean(body.lang,5);
@@ -1976,7 +1976,7 @@ async function handleApi(request, env, url) {
     if (!fresh) {
       try {
         const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
-          headers: { "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; lichess puzzle)", "accept": "application/json" },
+          headers: { "user-agent": "ChessLab/1.0 (https://chesslab.khskhs1217.workers.dev/; lichess puzzle)", "accept": "application/json" },
         });
         if (res.ok) {
           const d = await res.json();
@@ -1998,7 +1998,7 @@ async function handleApi(request, env, url) {
     const username = decodeURIComponent(path.slice("/api/chess/".length)).trim();
     if (!/^[A-Za-z0-9_-]{1,40}$/.test(username)) return json({ error: "아이디 형식이 올바르지 않아요." }, 400);
     const res = await fetch("https://api.chess.com/pub/player/" + encodeURIComponent(username.toLowerCase()) + "/stats", {
-      headers: { "user-agent": "GosuClubMatching/1.0 (chess friendly matching)" },
+      headers: { "user-agent": "ChessLab/1.0 (chess friendly matching)" },
     });
     if (!res.ok) return json({ error: "체스닷컴에서 아이디를 찾지 못했어요." }, 404);
     const s = await res.json();
@@ -2087,7 +2087,7 @@ async function handleApi(request, env, url) {
         try {
           const res = await fetch(urls[attempt % urls.length](), {
             headers: {
-              "user-agent": "GosuClubMatching/1.0 (https://gosu-club-matching.khskhs1217.workers.dev/; chess friendly matching)",
+              "user-agent": "ChessLab/1.0 (https://chesslab.khskhs1217.workers.dev/; chess friendly matching)",
               "accept": "application/json",
               "cache-control": "no-cache",
               "pragma": "no-cache",
@@ -2221,7 +2221,7 @@ async function handleApi(request, env, url) {
 
 const PAGE = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>체스 친선 매칭 — 체스 랩</title>
+<title>체스 친선 매칭 — ChessLab</title>
 <style>
 :root{color-scheme:light;--bg:#f6f7f6;--surface:#fff;--card:#fff;--line:#dde5df;--text:#1d2621;--ink:#1d2621;--muted:#5d6a62;--accent:#2e7d4f;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--dark:#fff}
 html[data-theme="dark"]{color-scheme:dark;--bg:#161a17;--surface:#20261f;--card:#20261f;--line:#333d35;--text:#e8ede9;--ink:#e8ede9;--muted:#a7b3aa;--accent:#3f9e63;--green:#3f9e63;--green-dark:#2e7d4f;--tint:#243028;--dark:#fff}
@@ -2292,7 +2292,7 @@ input,select,textarea{min-height:42px;border-radius:9px}.primary,.ghost,.danger{
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head><body><div class="wrap">
-<div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ 체스 <span>랩</span></a>
+<div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ Chess<span>Lab</span></a>
 <nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/links.html">링크 모음</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
 <script>(function(){var b=document.getElementById("themeToggle");function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
