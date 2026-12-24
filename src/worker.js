@@ -1283,14 +1283,70 @@ async function ensureAuthTables(env){
   const names=new Set((cols.results||[]).map(c=>c.name));
   if(!names.has("premium_until"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_until INTEGER").run();
   if(!names.has("premium_source"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN premium_source TEXT").run();
+  if(!names.has("club_member"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN club_member INTEGER NOT NULL DEFAULT 0").run();
+  if(!names.has("club_checked_at"))await env.DB.prepare("ALTER TABLE accounts ADD COLUMN club_checked_at INTEGER").run();
 }
 async function hashPassword(password, salt){
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,benefits:["AI 코치 심층 분석","상대 준비 상세 보고서","치팅 감지 상세 보고서","프리미엄 배지"]};
-function publicAccount(a){return a?{id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:!!(a.premium_until&&a.premium_until>now()),premiumUntil:a.premium_until||null,premiumSource:a.premium_source||null}:null;}
+const PREMIUM_PLAN={id:"premium-monthly",name:"고수클럽 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","상대 준비 상세 보고서","치팅 감지 상세 보고서","프리미엄 배지"]};
+function publicAccount(a){
+  if(!a)return null;
+  const paid=!!(a.premium_until&&a.premium_until>now());
+  const club=!!(a.verified&&a.club_member);
+  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid||club,premiumUntil:paid?a.premium_until:null,premiumSource:club?"club":(paid?(a.premium_source||"paid"):null),clubMember:club,clubCheckedAt:a.club_checked_at||null};
+}
+async function fetchChessJson(url){
+  const bust=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const res=await fetch(url+(url.includes("?")?"&":"?")+"_="+bust,{headers:{"user-agent":"GosuClubMatching/1.0 (club premium check)","accept":"application/json","cache-control":"no-cache"},cf:{cacheTtl:0,cacheEverything:false}});
+  if(!res.ok)throw new Error("Chess.com API "+res.status);
+  return res.json();
+}
+async function checkClubMembership(chessId){
+  const id=String(chessId||"").toLowerCase();
+  let checked=false;
+  try{
+    const data=await fetchChessJson("https://api.chess.com/pub/player/"+encodeURIComponent(id)+"/clubs");
+    checked=true;
+    const clubs=Array.isArray(data.clubs)?data.clubs:[];
+    const hit=clubs.some(c=>{
+      const text=JSON.stringify(c||{}).toLowerCase();
+      return text.includes("gosu-keulreob");
+    });
+    if(hit)return {member:true,checked:true,source:"player-clubs"};
+  }catch(e){}
+  try{
+    const data=await fetchChessJson("https://api.chess.com/pub/club/gosu-keulreob/members");
+    checked=true;
+    const groups=[data.weekly,data.monthly,data.all_time].filter(Array.isArray);
+    const hit=groups.some(g=>g.some(m=>String((m&&m.username)||"").toLowerCase()===id));
+    if(hit)return {member:true,checked:true,source:"club-members"};
+  }catch(e){}
+  return {member:false,checked,source:null};
+}
+async function syncClubPremium(env,account,force=false){
+  if(!account)return account;
+  const fresh=account.club_checked_at&&now()-account.club_checked_at<60*1000;
+  if(!force&&fresh)return account;
+  if(!account.verified){
+    if(account.club_member||account.premium_source==="club"){
+      await env.DB.prepare("UPDATE accounts SET club_member=0,club_checked_at=?,premium_until=CASE WHEN premium_source='club' THEN NULL ELSE premium_until END,premium_source=CASE WHEN premium_source='club' THEN NULL ELSE premium_source END WHERE id=?").bind(now(),account.id).run();
+    }else{
+      await env.DB.prepare("UPDATE accounts SET club_member=0,club_checked_at=? WHERE id=?").bind(now(),account.id).run();
+    }
+    return await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(account.id).first();
+  }
+  const r=await checkClubMembership(account.chess_id);
+  if(!r.checked)return account; // Chess.com 장애 시 기존 권한을 임의로 회수하지 않음
+  if(r.member){
+    await env.DB.prepare("UPDATE accounts SET club_member=1,club_checked_at=? WHERE id=?").bind(now(),account.id).run();
+  }else{
+    await env.DB.prepare("UPDATE accounts SET club_member=0,club_checked_at=?,premium_until=CASE WHEN premium_source='club' THEN NULL ELSE premium_until END,premium_source=CASE WHEN premium_source='club' THEN NULL ELSE premium_source END WHERE id=?").bind(now(),account.id).run();
+  }
+  return await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(account.id).first();
+}
 async function accountFromSession(env,request){
   const h=request.headers.get("authorization")||"";
   const token=h.startsWith("Bearer ")?h.slice(7):"";
@@ -1360,15 +1416,18 @@ async function handleAuth(request,env,url,body){
       return json({error:"아이디 또는 비밀번호가 맞지 않아요. ("+count+"/30회 실패)",failures:count},401);
     }
     if(ih)await env.DB.prepare("DELETE FROM login_failures WHERE chess_id=? AND ip_hash=?").bind(chessId,ih).run();
+    const synced=await syncClubPremium(env,a,true);
     const token=await makeSession(env,a.id);
-    return json({token,account:publicAccount(a),verifyCode:a.verified?null:a.verify_code,verifyExpiresAt:a.verified?null:a.verify_expires_at});
+    return json({token,account:publicAccount(synced),verifyCode:synced.verified?null:synced.verify_code,verifyExpiresAt:synced.verified?null:synced.verify_expires_at});
   }
-  const me=await accountFromSession(env,request);
+  let me=await accountFromSession(env,request);
+  if(me&&(path==="/api/auth/me"||path==="/api/auth/premium"||path==="/api/auth/premium/checkout"))me=await syncClubPremium(env,me,path!=="/api/auth/me");
   if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
-  if(path==="/api/auth/premium"&&method==="GET")return json({plan:PREMIUM_PLAN,account:publicAccount(me),paymentReady:false,message:"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다."});
+  if(path==="/api/auth/premium"&&method==="GET")return json({plan:PREMIUM_PLAN,account:publicAccount(me),paymentReady:false,message:me&&me.verified&&me.club_member?"고수클럽 회원이라 프리미엄이 무료로 적용 중이에요. 클럽에서 나가면 바로 종료됩니다.":"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다. 고수클럽 회원은 프리미엄이 무료입니다."});
   if(!me)return json({error:"로그인이 필요해요."},401);
   if(path==="/api/auth/premium/checkout"&&method==="POST"){
-    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다.",paymentReady:false,plan:PREMIUM_PLAN},503);
+    if(me.verified&&me.club_member)return json({ok:true,account:publicAccount(me),plan:PREMIUM_PLAN,message:"고수클럽 회원이라 프리미엄이 무료로 적용 중이에요."});
+    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수클럽에 가입하면 프리미엄이 무료입니다.",paymentReady:false,plan:PREMIUM_PLAN},503);
   }
   if(path==="/api/auth/premium/test-toggle"&&method==="POST"){
     const owner=me.chess_id==="ouverture-e"&&me.verified;
@@ -1397,7 +1456,8 @@ async function handleAuth(request,env,url,body){
     if(!r.found)return json({verified:false,error:r.lastStatus===404?"체스닷컴에서 그 아이디를 찾지 못했어요.":"프로필 위치(Location) 칸에서 확인 코드를 찾지 못했어요. 저장 직후에는 반영이 늦을 수 있으니 몇 분 뒤 다시 눌러 주세요."},400);
     await env.DB.prepare("UPDATE accounts SET verified=1,verify_code=NULL,verify_expires_at=NULL WHERE id=?").bind(me.id).run();
     await rememberVerified(env,request,me.chess_id);
-    const a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    let a=await env.DB.prepare("SELECT * FROM accounts WHERE id=?").bind(me.id).first();
+    a=await syncClubPremium(env,a,true);
     return json({verified:true,account:publicAccount(a)});
   }
   if(path==="/api/auth/lichess/link"&&method==="POST"){
