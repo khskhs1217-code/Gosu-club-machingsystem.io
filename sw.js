@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "gosu-club-v5";
+const CACHE = "chesslab-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -35,6 +35,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(req.url);
   // API와 외부 요청은 캐시하지 않고 네트워크로 보냅니다.
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/matching" || url.pathname === "/matching/") return;
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)

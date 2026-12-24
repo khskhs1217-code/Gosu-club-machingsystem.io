@@ -107,7 +107,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 </head><body>
 <header><div class="wrap nav">
 <a class="logo" href="index.html">♞ Chess<span>Lab</span></a>
-<nav class="nav-links"><a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="links.html">링크 모음</a><a href="#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="https://chesslab.khskhs1217.workers.dev/">매칭 시스템</a></nav></div></header>
+<nav class="nav-links"><a href="index.html">홈</a><a href="index.html#mini-games">미니 게임</a><a href="links.html">링크 모음</a><a href="#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button><a class="nav-match" href="matching">매칭 시스템</a></nav></div></header>
 <main class="wrap">
 <h1>분석 · 학습 · 훈련</h1>
 <p class="lead">필요한 기능만 탭에서 골라 쓰세요. 기본 기능은 무료입니다.</p>
@@ -1616,7 +1616,7 @@ const ENDGAMES=[
 ];
 let pEndgame=null;
 async function loadPuzzles(){
- try{const r=await fetch("https://chesslab.khskhs1217.workers.dev/api/puzzles");
+ try{const r=await fetch("/api/puzzles");
   const d=await r.json();puzzles=d.puzzles||[];}catch(e){puzzles=[];}
 }
 function pStats(){return store.get("gosu-puzzle-stats",{solved:0,tried:0,streak:0,best:0,rating:1200});}
@@ -2188,7 +2188,7 @@ function checklist(el,items,key){const done=store.get(key,{});
 checklist($("checkList"),CHECKS,"gosu-checklist");
 checklist($("routineList"),ROUTINE,"gosu-routine");
 // ---- account ----
-const API="https://chesslab.khskhs1217.workers.dev";
+const API="";
 let authToken=localStorage.getItem("gosu-token")||"", authMe=null, authVerifyCode=null, lichessCode=null;
 async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"content-type":"application/json",...(authToken?{authorization:"Bearer "+authToken}:{})}});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청에 실패했어요.");return d;}

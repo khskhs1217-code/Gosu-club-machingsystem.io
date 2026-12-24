@@ -127,7 +127,7 @@ async function flushRemote(){
  if(remoteBusy||!remoteQueue.size)return;remoteBusy=true;
  const requestLang=lang;const texts=[...remoteQueue].slice(0,40);texts.forEach(t=>remoteQueue.delete(t));
  try{
-  const r=await fetch("https://chesslab.khskhs1217.workers.dev/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:requestLang,texts})});
+  const r=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:requestLang,texts})});
   const d=await r.json();
   if(r.ok&&Array.isArray(d.translations)){
    if(lang===requestLang){texts.forEach((t,i)=>{if(d.translations[i])remoteCache[t]=d.translations[i];});
@@ -235,7 +235,7 @@ let priceDisplay=null,clubPriceDisplay=null,annualPriceDisplay=null,annualClubPr
 async function updatePrices(){
  if(!priceDisplay){
   try{
-   const r=await fetch("https://chesslab.khskhs1217.workers.dev/api/auth/premium");
+   const r=await fetch("/api/auth/premium");
    const d=await r.json(),pricing=d.plan&&d.plan.pricing;
    priceDisplay=pricing&&pricing.display;
    clubPriceDisplay=pricing&&pricing.club&&pricing.club.display;

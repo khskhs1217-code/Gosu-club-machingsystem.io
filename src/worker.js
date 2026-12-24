@@ -1935,7 +1935,7 @@ async function handleCard(request, env, url, body) {
 
 async function handleTranslate(request,env,body){
   const origin=request.headers.get("Origin")||"";
-  const allowed=!origin||origin==="https://khskhs1217-code.github.io"||origin==="https://chesslab.khskhs1217.workers.dev"||origin==="https://gosu-club-matching.khskhs1217.workers.dev";
+  const allowed=!origin||origin==="https://khskhs1217-code.github.io"||origin==="https://chesslab-kr.pages.dev"||origin==="https://chesslab.khskhs1217.workers.dev"||origin==="https://gosu-club-matching.khskhs1217.workers.dev";
   if(!allowed)return json({error:"허용되지 않은 요청이에요."},403);
   const langs=new Set(["en","it","fr","es","ar","de","pt","ru","ja","zh","hi","id","vi","th","tr","nl","pl","uk","fa","ur","bn","ta","te","sw"]);
   const lang=clean(body.lang,5);
@@ -1991,7 +1991,7 @@ async function handleApi(request, env, url) {
     if (!fresh) {
       try {
         const res = await fetch("https://lichess.org/api/puzzle/batch/mix?nb=50", {
-          headers: { "user-agent": "ChessLab/1.0 (https://chesslab.khskhs1217.workers.dev/; lichess puzzle)", "accept": "application/json" },
+          headers: { "user-agent": "ChessLab/1.0 (https://chesslab-kr.pages.dev/; lichess puzzle)", "accept": "application/json" },
         });
         if (res.ok) {
           const d = await res.json();
@@ -2102,7 +2102,7 @@ async function handleApi(request, env, url) {
         try {
           const res = await fetch(urls[attempt % urls.length](), {
             headers: {
-              "user-agent": "ChessLab/1.0 (https://chesslab.khskhs1217.workers.dev/; chess friendly matching)",
+              "user-agent": "ChessLab/1.0 (https://chesslab-kr.pages.dev/; chess friendly matching)",
               "accept": "application/json",
               "cache-control": "no-cache",
               "pragma": "no-cache",
@@ -2307,8 +2307,8 @@ input,select,textarea{min-height:42px;border-radius:9px}.primary,.ghost,.danger{
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("gosu-theme")||"light";}catch(e){}</script>
 </head><body><div class="wrap">
-<div class="topnav"><a class="logo" href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">♞ Chess<span>Lab</span></a>
-<nav><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/">홈</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html">도구</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/#mini-games">미니 게임</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/links.html">링크 모음</a><a href="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/tools.html#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
+<div class="topnav"><a class="logo" href="https://chesslab-kr.pages.dev/">♞ Chess<span>Lab</span></a>
+<nav><a href="https://chesslab-kr.pages.dev/">홈</a><a href="https://chesslab-kr.pages.dev/tools.html">도구</a><a href="https://chesslab-kr.pages.dev/#mini-games">미니 게임</a><a href="https://chesslab-kr.pages.dev/links.html">링크 모음</a><a href="https://chesslab-kr.pages.dev/tools.html#premium">프리미엄</a><button class="theme-btn" id="themeToggle" type="button">다크 모드</button></nav></div>
 <script>(function(){var b=document.getElementById("themeToggle");function label(){b.textContent=document.documentElement.dataset.theme==="dark"?"라이트 모드":"다크 모드";}
 b.addEventListener("click",function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("gosu-theme",n);}catch(e){}label();});label();})();</script>
 <header><div class="piece">♞</div><h1>체스 친선 매칭</h1>
@@ -2731,7 +2731,7 @@ function pzInit(){
  loadPuzzle();
 }
 pzInit();
-</script><script src="https://khskhs1217-code.github.io/Gosu-club-machingsystem.io/i18n.js"></script></body></html>`;
+</script><script src="https://chesslab-kr.pages.dev/i18n.js"></script></body></html>`;
 
 export default {
   async fetch(request, env) {
