@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1f5c39">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1397,8 +1398,8 @@ $("aPgnBtn").onclick=()=>{const c=new Chess();if(c.load_pgn($("aPgn").value)){aC
 function gotoIdx(i){aIdx=Math.max(0,Math.min(aHistory.length,i));const c=new Chess();
  for(let k=0;k<aIdx;k++)c.move(aHistory[k]);aChess=c;aSel=null;renderAnalysis();}
 $("aPrev").onclick=()=>gotoIdx(aIdx-1);$("aNext").onclick=()=>gotoIdx(aIdx+1);
-$("aCopyFen").onclick=()=>navigator.clipboard.writeText(aChess.fen()).then(()=>alert("FEN을 복사했어요."));
-$("aShare").onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+"?fen="+encodeURIComponent(aChess.fen())+"#analysis").then(()=>alert("공유 링크를 복사했어요."));
+$("aCopyFen").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(aChess.fen()).then(()=>alert("FEN을 복사했어요."));
+$("aShare").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+"?fen="+encodeURIComponent(aChess.fen())+"#analysis").then(()=>alert("공유 링크를 복사했어요."));
 function renderStudies(){const list=store.get("gosu-studies",[]);
  $("studyList").innerHTML=list.length?list.map((s,i)=>'<div class="mini" style="margin:8px 0"><b>'+esc(s.name)+'</b> <span class="small">'+esc(s.note||"")+'</span><div class="btn-row"><button class="btn ghost" data-study="'+i+'">불러오기</button><button class="btn ghost" data-study-del="'+i+'">삭제</button></div></div>').join(""):'<p class="small">저장된 연구가 없어요.</p>';
  document.querySelectorAll("[data-study]").forEach(b=>b.onclick=()=>{aChess.load(list[+b.dataset.study].fen);renderAnalysis();});
@@ -2248,7 +2249,7 @@ function renderScout(){
   '<button class="btn ghost" data-scout-board="'+i+'">분석 보드로</button></div></div>').join("");
  bindScoutTree();
  document.querySelectorAll("[data-scout-copy]").forEach(b=>b.onclick=()=>
-  navigator.clipboard.writeText(games[+b.dataset.scoutCopy].pgn).then(()=>alert("PGN을 복사했어요.")));
+  navigator.clipboard&&navigator.clipboard.writeText(games[+b.dataset.scoutCopy].pgn).then(()=>alert("PGN을 복사했어요.")));
  document.querySelectorAll("[data-scout-board]").forEach(b=>b.onclick=()=>{
   $("aPgn").value=games[+b.dataset.scoutBoard].pgn;$("aPgnBtn").click();
   document.querySelector('.tab[data-tab="analysis"]').click();});
@@ -2447,7 +2448,7 @@ function renderArena(){const list=store.get("gosu-arena",[]);
 $("arenaAdd").onclick=()=>{const list=store.get("gosu-arena",[]);
  list.push({nick:$("arenaNick").value,id:$("arenaId").value,tc:$("arenaTc").value});
  store.set("gosu-arena",list);renderArena();};
-$("arenaCopy").onclick=()=>navigator.clipboard.writeText("시청자 참가 대국 신청: "+$("arenaNick").value+" / 체스닷컴 "+$("arenaId").value+" / 희망 "+$("arenaTc").value).then(()=>alert("신청 문구를 복사했어요."));
+$("arenaCopy").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText("시청자 참가 대국 신청: "+$("arenaNick").value+" / 체스닷컴 "+$("arenaId").value+" / 희망 "+$("arenaTc").value).then(()=>alert("신청 문구를 복사했어요."));
 const CHECKS=["오프닝 레퍼토리 최종 점검","상대 정보 확인","시간 관리 계획 세우기","엔드게임 기본형 복습","대회장 도착 시간 확인","필기구·신분증 챙기기","전날 충분한 수면"];
 const ROUTINE=["퍼즐 15분","오프닝 복습 15분","실전 대국 1판","대국 복기","엔드게임 연습 10분"];
 function checklist(el,items,key){const done=store.get(key,{});
@@ -2826,7 +2827,7 @@ async function runMonster(){
 $("monsterBtn").onclick=runMonster;
 $("monsterCopyBtn").onclick=async()=>{
  if(!lastMonsterText){$("monsterMsg").textContent="먼저 괴물 팩을 만들어 주세요.";return;}
- await navigator.clipboard.writeText(lastMonsterText);$("monsterMsg").textContent="대회 준비 팩을 복사했어요.";
+ await navigator.clipboard&&navigator.clipboard.writeText(lastMonsterText);$("monsterMsg").textContent="대회 준비 팩을 복사했어요.";
 };
 $("monsterOppBtn").onclick=async()=>{
  const user=$("monsterOpp").value.trim().toLowerCase();

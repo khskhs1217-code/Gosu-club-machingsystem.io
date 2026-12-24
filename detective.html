@@ -239,7 +239,7 @@ const CONTEXTS = {
 const AVATARS = ["♞","♟","♜","♝","♛","✦","",""];
 const CONTROLS = ["래피드 10+0","블리츠 3+2","블리츠 5+0","래피드 15+10","불릿 1+0"];
 
-let record = JSON.parse(localStorage.getItem("gosu-detective") || '{"score":0,"streak":0,"best":0,"solved":0,"correct":0}');
+let record;try{record=JSON.parse(localStorage.getItem("gosu-detective")||"{}");}catch(e){record={};}record={score:0,streak:0,best:0,solved:0,correct:0,...record};
 let current = null, selected = null, answered = false;
 
 function difficulty(){ return clamp(1 + Math.floor(record.solved/4), 1, 6); }

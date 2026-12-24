@@ -169,3 +169,9 @@ html[data-theme="dark"] .choice.sel[data-v="unknown"]{background:#382f1d;color:#
  .nav-links,.topnav nav{order:2;flex:1 1 100%;margin-left:0!important;overflow-x:auto!important;max-width:100%}
  .logo{margin-right:auto}
 }
+
+[hidden]{display:none!important}
+html{scroll-padding-top:124px}
+html[data-theme="dark"] .btn-match:hover,html[data-theme="dark"] .btn:hover{background:#2e7d4f;color:#fff}
+html[data-theme="dark"] .status.soon{background:var(--tint);color:var(--muted)}
+body .hand .card{padding:12px 9px!important}

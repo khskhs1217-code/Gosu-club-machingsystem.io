@@ -110,7 +110,7 @@ function uid() { return crypto.randomUUID(); }
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, x-device-token", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, x-device-token, x-match-token", "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS" },
   });
 }
 function clean(v, max = 200) { return String(v ?? "").trim().slice(0, max); }
@@ -930,7 +930,7 @@ async function judgeSpecial(env, a, b) {
         if (!["compatible", "incompatible", "uncertain"].includes(verdict)) continue;
         const confidence = Number(parsed?.confidence);
         const aiReason = clean(String(parsed?.reason || "").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " "), 140);
-        if (verdict === "uncertain" || (Number.isFinite(confidence) && confidence < 70)) {
+        if (verdict === "uncertain" || !Number.isFinite(confidence) || confidence < 70) {
           sawUncertain = aiReason;
           continue; // 다른 모델이 확신 있게 판정할 수 있는지 한 번 더 봅니다.
         }
@@ -1076,6 +1076,8 @@ async function tryMatch(env, req) {
     const claim = await env.DB.prepare("UPDATE requests SET status='matched' WHERE id IN (?, ?) AND status='waiting'").bind(req.id, cand.id).run();
     if ((claim.meta?.changes ?? 0) !== 2) {
       await env.DB.prepare("DELETE FROM matches WHERE id=?").bind(matchId).run();
+      // 경합으로 한쪽만 matched가 됐으면, 다른 활성 매칭에 속하지 않은 쪽을 대기로 복원합니다.
+      await env.DB.prepare("UPDATE requests SET status='waiting' WHERE id IN (?,?) AND status='matched' AND id NOT IN (SELECT a_id FROM matches WHERE status='active') AND id NOT IN (SELECT b_id FROM matches WHERE status='active')").bind(req.id,cand.id).run();
       continue;
     }
     await notify(env, req.id, "매칭이 성사됐어요! 상대는 " + cand.nickname + "님이에요. " + reason);
@@ -1585,7 +1587,13 @@ async function handleAuth(request,env,url,body){
     const nickname=clean(body.nickname,30), chessId=clean(body.chessId,40).replace(/^@/,"").toLowerCase(), password=String(body.password||"");
     if(!nickname||!/^[a-z0-9_-]{2,40}$/.test(chessId))return json({error:"닉네임과 체스닷컴 아이디를 확인해 주세요."},400);
     if(password.length<8)return json({error:"비밀번호는 8자 이상으로 해 주세요."},400);
-    const exists=await env.DB.prepare("SELECT id FROM accounts WHERE chess_id=?").bind(chessId).first();
+    let exists=await env.DB.prepare("SELECT * FROM accounts WHERE chess_id=?").bind(chessId).first();
+    if(exists&&!exists.verified&&exists.created_at<now()-7*24*3600*1000){
+      await env.DB.prepare("DELETE FROM sessions WHERE account_id=?").bind(exists.id).run();
+      await env.DB.prepare("DELETE FROM oauth_identities WHERE account_id=?").bind(exists.id).run();
+      await env.DB.prepare("DELETE FROM accounts WHERE id=?").bind(exists.id).run();
+      exists=null;
+    }
     if(exists)return json({error:"이미 가입된 체스닷컴 아이디예요. 로그인해 주세요."},409);
     const id=uid(), salt=newToken(), code=newVerifyCode(), expires=now()+2*3600*1000;
     await env.DB.prepare("INSERT INTO accounts (id,nickname,chess_id,pass_hash,salt,verify_code,verify_expires_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
@@ -1646,6 +1654,8 @@ async function handleAuth(request,env,url,body){
     if(path==="/api/auth/premium/studies"&&method==="POST"){
       const title=clean(body.title,80)||"내 연구",fen=clean(body.fen,200),pgn=String(body.pgn||"").slice(0,20000),note=clean(body.note,500);
       if(!fen&&!pgn)return json({error:"FEN이나 PGN 중 하나는 넣어 주세요."},400);
+      const cnt=await env.DB.prepare("SELECT COUNT(*) AS c FROM premium_studies WHERE account_id=?").bind(me.id).first();
+      if(cnt&&cnt.c>=200)return json({error:"연구 클라우드 저장은 계정당 200개까지예요."},400);
       const id=uid();
       await env.DB.prepare("INSERT INTO premium_studies (id,account_id,title,fen,pgn,note,created_at) VALUES (?,?,?,?,?,?,?)").bind(id,me.id,title,fen||null,pgn||null,note||null,now()).run();
       if(!me.premium_first_used_at)await env.DB.prepare("UPDATE accounts SET premium_first_used_at=? WHERE id=?").bind(now(),me.id).run();
@@ -2209,7 +2219,7 @@ async function handleApi(request, env, url) {
   const method = request.method;
   let body = {};
   if (method !== "GET" && !/^\/api\/auth\/oauth\/[a-z]+\/callback$/.test(path)) {
-    try { body = await request.json(); } catch { body = {}; }
+    try { body = await request.json(); if(!body||typeof body!=="object"||Array.isArray(body))body={}; } catch { body = {}; }
   }
   if (method === "OPTIONS") return json({ ok: true });
   if (path === "/api/translate" && method === "POST") return handleTranslate(request, env, body);
