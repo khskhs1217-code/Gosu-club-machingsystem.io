@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 
 <title>ChessLab — 분석·학습·훈련</title>
-<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 기본 기능은 무료이고, 프리미엄은 비회원 월 9,900원 선택형입니다.">
+<meta name="description" content="분석 보드와 AI 코치, 레이팅·스타일별 봇 대국, 오프닝 학습, 퍼즐 훈련, 레이팅 조회까지. 기본 기능은 무료이고, 프리미엄은 월 4,900원, 연간 월 환산 3,900원 선택형이며 고수 클럽 회원은 50% 할인입니다.">
 <style>
 :root{--bg:#f6f7f6;--surface:#fff;--ink:#1d2621;--muted:#5d6a62;--green:#2e7d4f;--green-dark:#1f5c39;--tint:#e9f3ec;--line:#dde5df;--radius:14px;--sq-light:#eaeed2;--sq-dark:#739552}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6}
@@ -94,6 +94,8 @@ html[data-theme="dark"] .tree-row{background:var(--surface)}
 .insight-lock{position:relative;overflow:hidden}.insight-blur{filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}.insight-bars{display:flex;align-items:flex-end;gap:5px;height:110px;border-bottom:1px solid var(--line);padding-top:10px}.insight-bar{flex:1;min-width:14px;background:var(--green);border-radius:5px 5px 0 0;position:relative}.insight-bar span{position:absolute;left:50%;transform:translateX(-50%);top:-20px;font-size:11px;font-weight:800;white-space:nowrap}.review-move{cursor:pointer}.review-move:hover{background:var(--tint)}.seongjin{font-weight:900;color:var(--green-dark)}
 .coach-box{background:var(--tint);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
 .coach-box h3{margin:0 0 6px;font-size:17px}.coach-box p{margin:0}
+.coach-status{margin-top:8px!important;font-weight:700;color:var(--green-dark)}
+.coach-lock{margin-top:10px;padding:12px;border:1px dashed var(--green);border-radius:10px;background:var(--surface)}
 .bot-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 #bStatus{font-weight:700;min-height:1.6em}
 #bStatus.thinking{color:var(--green-dark)}
@@ -132,9 +134,11 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <p class="small">실시간 엔진: Stockfish 19 lite (GPLv3) · <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a> · 평가는 백 기준이에요.</p>
 </div></div>
 <div class="coach-box"><h3>AI 코치</h3>
-<p id="aCoach">엔진이 최선수를 계산하면 이유를 짧게 설명해 드려요.</p>
-<div class="btn-row"><button class="btn ghost" id="aCoachPlay" disabled>최선수 두기</button></div>
-<p class="small">설명은 엔진 평가·예상 수순과 잡기·체크·캐슬링 같은 실제 수의 근거만으로 만들어요.</p></div>
+<p id="aCoach">엔진이 최선수를 계산하면 이유를 짧게 설명해 드려요. 무료 설명은 3번까지 볼 수 있어요.</p>
+<p id="aCoachStatus" class="small coach-status">무료 설명 3번 남았어요.</p>
+<div id="aCoachLock" class="coach-lock" hidden><b>AI 코치 이유 설명은 프리미엄 기능이에요.</b><p class="small">무료 설명 3번을 다 썼어요. 프리미엄은 월 <span class="premium-price-value">4,900원</span>, 연간 월 환산 <span class="premium-annual-price-value">3,900원</span>이에요. 고수 클럽 가입하면 50% 할인돼 월 <span class="premium-club-price-value">2,450원</span>, 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span>이에요.</p><div class="btn-row"><a class="btn" href="#premium" style="text-decoration:none">프리미엄 보기</a></div></div>
+<div class="btn-row"><button class="btn" id="aCoachExplain" disabled>AI 코치 이유 보기</button><button class="btn ghost" id="aCoachPlay" disabled>최선수 두기</button></div>
+<p class="small">엔진 평가와 최선수 표시는 무료예요. 설명은 엔진 평가·예상 수순과 잡기·체크·캐슬링 같은 실제 수의 근거만으로 만들어요.</p></div>
 </div>
 <div>
 <div class="btn-row">
@@ -307,7 +311,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div class="mini"><h3>대회 준비 체크리스트</h3><div id="checkList"></div></div>
 <div class="mini"><h3>훈련 루틴</h3><div id="routineList"></div></div>
 <div class="mini"><h3>자주 묻는 질문</h3>
-<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 선택형입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p></details>
+<details><summary>기본 기능은 무료인가요?</summary><p class="small">네. 기존 기본 기능은 무료예요. 프리미엄은 월 <span class="premium-price-value">4,900원</span>, 연간 월 환산 <span class="premium-annual-price-value">3,900원</span> 선택형이며, 고수 클럽 가입하면 50% 할인돼 월 <span class="premium-club-price-value">2,450원</span>, 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span>입니다. 결제는 아직 준비 중이라 실제 결제는 되지 않습니다.</p></details>
 <details><summary>매칭은 어디서 하나요?</summary><p class="small">상단 매칭 시스템 버튼을 눌러 주세요.</p></details>
 <details><summary>기록은 어디에 저장되나요?</summary><p class="small">퍼즐 기록, 연구, 진도는 이 브라우저에 저장됩니다. 계정 정보는 매칭 서버에 안전하게 저장됩니다.</p></details>
 </div>
@@ -327,10 +331,10 @@ button.btn:disabled{opacity:.55;cursor:wait}
 
 <section class="panel" id="panel-premium"><div class="card">
 <h2>프리미엄 멤버십</h2>
-<p class="muted">기존 기본 기능은 그대로 무료예요. 비회원은 월 <span class="premium-price-value">9,900원</span> 선택형이에요.</p>
+<p class="muted">기존 기본 기능은 그대로 무료예요. 프리미엄은 월 <span class="premium-price-value">4,900원</span>, 연간 월 환산 <span class="premium-annual-price-value">3,900원</span> 선택형이며, 고수 클럽 가입하면 50% 할인돼 월 <span class="premium-club-price-value">2,450원</span>, 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span>이에요.</p>
 <div class="premium-grid">
-<div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드와 봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
-<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 무료</span></h3><div class="premium-price">회원 무료 · 비회원 월 <span class="premium-price-value">9,900원</span></div><ul class="premium-list"><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>내 블런더 맞춤 퍼즐</li><li>오프닝 레퍼토리 훈련</li><li>레이팅 전망</li><li>대회 준비 팩</li><li>약점별 7일 훈련 계획</li><li>연구 클라우드 저장</li><li>프리미엄 배지</li></ul></div>
+<div class="mini"><h3>기본</h3><div class="premium-price">무료</div><ul class="premium-list"><li>매칭 시스템</li><li>분석 보드 엔진 평가·최선수</li><li>AI 코치 이유 설명 3번</li><li>봇 대국</li><li>학습·훈련·상대 준비 기본 기능</li><li>미니 게임</li></ul></div>
+<div class="mini"><h3>프리미엄 <span class="badge premium-badge">클럽 회원 50% 할인</span></h3><div class="premium-price">월 <span class="premium-price-value">4,900원</span><br><small>연간 월 환산 <span class="premium-annual-price-value">3,900원</span> (연 <span class="premium-annual-total-value">46,800원</span>)<br>클럽 회원 월 <span class="premium-club-price-value">2,450원</span> · 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span> (연 <span class="premium-annual-club-total-value">23,400원</span>)</small></div><ul class="premium-list"><li>AI 코치 최선수 이유 설명 무제한 (무료 3번 이후)</li><li>AI 코치 심층 분석</li><li>체스닷컴 통찰 대시보드</li><li>프리미엄 게임 리뷰</li><li>상대 준비 상세 보고서</li><li>치팅 감지 상세 보고서</li><li>내 블런더 맞춤 퍼즐</li><li>오프닝 레퍼토리 훈련</li><li>레이팅 전망</li><li>대회 준비 팩</li><li>약점별 7일 훈련 계획</li><li>연구 클라우드 저장</li><li>프리미엄 배지</li></ul></div>
 </div>
 <div id="premiumStatus" class="note">로그인하면 내 프리미엄 상태를 확인할 수 있어요.</div>
 <details class="ui-fold"><summary>체스닷컴 통찰</summary><div class="fold-body">
@@ -365,7 +369,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 
 <details class="ui-fold"><summary>환불 정책</summary><div class="fold-body"><p>프리미엄 기능을 <b>조금이라도 사용하면 환불할 수 없습니다.</b> 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다.</p><label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input id="refundPolicyAgree" type="checkbox" style="width:auto;margin-top:4px"> <span>위 환불 정책을 확인했고, 결제 전에 별도로 동의합니다.</span></label><p id="refundPolicyMsg" class="small"></p></div></details>
 <div class="btn-row"><button class="btn" type="button" disabled aria-disabled="true">결제 준비 중</button><button class="btn ghost" type="button" id="premiumLoginBtn">회원 탭에서 로그인하기</button></div>
-<p class="small">고수 클럽 가입하면 무료입니다. 비회원 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
+<p class="small">고수 클럽 가입하면 50% 할인입니다. 결제는 아직 준비 중이라 실제 결제는 되지 않으며, 돈이 빠져나가지 않습니다.</p>
 <div id="premiumOwnerArea"></div>
 </div></section>
 
@@ -374,7 +378,7 @@ button.btn:disabled{opacity:.55;cursor:wait}
 <div id="authArea"></div>
 </div></section>
 </main>
-<footer>ChessLab · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 무료</small></footer>
+<footer>ChessLab · <a href="index.html">홈으로</a> · 기본 기능 무료 · <small>고수 클럽 가입하면 50% 할인</small></footer>
 <script src="chess.min.js"></script><!-- chess.js 0.10.3 (BSD-2-Clause) -->
 <script>
 "use strict";
@@ -1176,6 +1180,77 @@ function renderAnalysis(){
 // Stockfish 19 lite single-threaded, stockfish.js (GPLv3). 출처는 화면과 engine/STOCKFISH-LICENSE.txt 참고.
 const SF_WASM="https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-lite-single.wasm";
 let sfWorker=null,sfReady=false,sfFen="",sfTurn="w",sfTimer=null,sfLoadTimer=null,sfSeq=0,sfBestUci=null,sfBestFen="",sfSearchFen="";
+// AI 코치 이유 설명: 무료 3회(같은局面 재열람은 차감 없음), 이후 프리미엄
+const COACH_FREE_LIMIT=3,COACH_USAGE_KEY="chesslab-coach-free-explanations-v1";
+let coachLatest=null,coachAuthChecked=!localStorage.getItem("gosu-token");
+function coachUsage(){
+ try{
+  const d=JSON.parse(localStorage.getItem(COACH_USAGE_KEY)||"{}");
+  const seen=Array.isArray(d.seen)?d.seen.filter(x=>typeof x==="string").slice(-50):[];
+  const used=Math.max(0,Math.min(COACH_FREE_LIMIT,Number(d.used)||seen.length||0));
+  return{used,seen};
+ }catch(e){return{used:0,seen:[]};}
+}
+function saveCoachUsage(u){try{localStorage.setItem(COACH_USAGE_KEY,JSON.stringify(u));}catch(e){}}
+function coachKey(fen){return String(fen||"").split(" ").slice(0,4).join(" ");}
+function coachIsPremium(){return !!(typeof authMe!=="undefined"&&authMe&&authMe.premium);}
+function coachRemaining(){return Math.max(0,COACH_FREE_LIMIT-coachUsage().used);}
+function renderCoachGate(){
+ const box=$("aCoach"),status=$("aCoachStatus"),lock=$("aCoachLock"),btn=$("aCoachExplain");
+ if(!box||!status||!lock||!btn)return;
+ const premium=coachIsPremium(),remaining=coachRemaining();
+ lock.hidden=true;
+ if(coachLatest&&coachLatest.terminal){
+  box.textContent=coachLatest.terminal;btn.disabled=true;btn.textContent="AI 코치 이유 보기";
+  status.textContent=premium?"프리미엄이라 AI 코치 설명을 제한 없이 볼 수 있어요.":"무료 설명 "+remaining+"번 남았어요.";
+  return;
+ }
+ if(!coachLatest){
+  box.textContent="엔진이 최선수를 계산하면 이유를 짧게 설명해 드려요. 무료 설명은 3번까지 볼 수 있어요.";
+  status.textContent=premium?"프리미엄이라 AI 코치 설명을 제한 없이 볼 수 있어요.":"무료 설명 "+remaining+"번 남았어요.";
+  btn.disabled=true;btn.textContent="AI 코치 이유 보기";return;
+ }
+ if(premium){
+  box.textContent=coachLatest.text;
+  status.textContent="프리미엄이라 AI 코치 설명을 제한 없이 볼 수 있어요.";
+  btn.disabled=true;btn.textContent="프리미엄 설명 표시 중";return;
+ }
+ const seen=coachUsage().seen.includes(coachLatest.key);
+ if(seen){
+  box.textContent=coachLatest.text;
+  status.textContent=remaining>0?"무료 설명 "+remaining+"번 남았어요. 같은局面 설명은 다시 봐도 차감되지 않아요.":"무료 설명을 다 썼어요. 이미 본 이局面 설명은 다시 볼 수 있고, 새 설명은 프리미엄이에요.";
+  btn.disabled=true;btn.textContent="설명 표시 중";return;
+ }
+ if(!coachAuthChecked){
+  box.textContent="최선수는 "+coachLatest.san+"예요. 프리미엄 상태를 확인한 뒤 이유 설명을 보여 드릴게요.";
+  status.textContent="프리미엄 상태 확인 중이에요. 무료 설명은 "+remaining+"번 남았어요.";
+  btn.disabled=false;btn.textContent="AI 코치 이유 보기";return;
+ }
+ if(remaining>0){
+  box.textContent="최선수는 "+coachLatest.san+"예요. 이유 설명은 무료로 "+remaining+"번 더 볼 수 있어요.";
+  status.textContent="무료 설명 "+remaining+"번 남았어요.";
+  btn.disabled=false;btn.textContent="AI 코치 이유 보기 (무료 "+remaining+"번 남음)";return;
+ }
+ box.textContent="최선수는 "+coachLatest.san+"예요. 이유 설명은 프리미엄에서 볼 수 있어요.";
+ status.textContent="무료 설명 0번 남았어요.";
+ lock.hidden=false;btn.disabled=true;btn.textContent="프리미엄 설명 잠김";
+}
+async function revealCoachExplanation(){
+ if(!coachLatest||coachLatest.terminal)return;
+ if(coachIsPremium()){renderCoachGate();return;}
+ if(!coachAuthChecked&&typeof ensurePremiumForFeature==="function"){
+  const btn=$("aCoachExplain");if(btn){btn.disabled=true;btn.textContent="프리미엄 상태 확인 중…";}
+  const premium=await ensurePremiumForFeature();
+  coachAuthChecked=true;
+  if(premium){renderCoachGate();return;}
+ }
+ const usage=coachUsage();
+ if(!usage.seen.includes(coachLatest.key)){
+  if(usage.used>=COACH_FREE_LIMIT){renderCoachGate();return;}
+  usage.seen.push(coachLatest.key);usage.used=Math.min(COACH_FREE_LIMIT,usage.used+1);saveCoachUsage(usage);
+ }
+ renderCoachGate();
+}
 function sfStart(){
  if(sfWorker)return;
  $("aEval").textContent="엔진을 불러오는 중이에요…";
@@ -1209,7 +1284,7 @@ function sfFail(){
  $("aEvalScore").textContent="—";
  $("aEval").innerHTML='엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요. <button class="btn ghost" id="aEngineRetry" style="padding:4px 12px">다시 시도</button>';
  const b=$("aEngineRetry");if(b)b.onclick=()=>sfStart();
- $("aCoach").textContent="엔진을 불러오지 못해 코치 설명을 만들 수 없어요.";$("aCoachPlay").disabled=true;
+ coachLatest={terminal:"엔진을 불러오지 못해 코치 설명을 만들 수 없어요."};renderCoachGate();$("aCoachPlay").disabled=true;
 }
 function pvToSan(fen,pv){
  try{const c=new Chess(fen);const out=[];
@@ -1240,7 +1315,8 @@ function sfShow(cpWhite,mateWhite,depth,pv){
  $("aPv").textContent=pvText.trim();
  sfBestUci=pv[0]||null;sfBestFen=sfFen;
  const coach=coachExplainMove(sfFen,pv[0],cpWhite,mateWhite,sans);
- if(coach)$("aCoach").textContent=coach.text;
+ coachLatest=coach?{...coach,key:coachKey(sfFen),fen:sfFen,uci:pv[0]}:null;
+ renderCoachGate();
  $("aCoachPlay").disabled=!coach;
 }
 function sfAnalyze(force){
@@ -1251,12 +1327,12 @@ function sfAnalyze(force){
   $("aEvalScore").textContent=aChess.turn()==="w"?"흑 승":"백 승";
   $("aEvalBar").style.height=aChess.turn()==="w"?"0%":"100%";
   $("aEval").textContent="체크메이트예요.";$("aPv").textContent="";
-  $("aCoach").textContent="체크메이트로 끝난局面이에요.";$("aCoachPlay").disabled=true;return;
+  coachLatest={terminal:"체크메이트로 끝난局面이에요."};renderCoachGate();$("aCoachPlay").disabled=true;return;
  }
  if(aChess.in_draw()||aChess.in_stalemate()){
   $("aEvalScore").textContent="0.00";$("aEvalBar").style.height="50%";
   $("aEval").textContent=aChess.in_stalemate()?"스테일메이트예요.":"무승부예요.";$("aPv").textContent="";
-  $("aCoach").textContent=aChess.in_stalemate()?"스테일메이트라 둘 수 있는 수가 없어요.":"무승부로 끝난局面이에요.";
+  coachLatest={terminal:aChess.in_stalemate()?"스테일메이트라 둘 수 있는 수가 없어요.":"무승부로 끝난局面이에요."};renderCoachGate();
   $("aCoachPlay").disabled=true;return;
  }
  if(!sfWorker){sfStart();return;}
@@ -1270,6 +1346,7 @@ function sfAnalyze(force){
  },120);
 }
 $("aEngine").onclick=()=>{sfFen="";if(!sfWorker)sfStart();else sfAnalyze(true);};
+$("aCoachExplain").onclick=()=>{revealCoachExplanation();};
 $("aCoachPlay").onclick=()=>{
  if(!sfBestUci||sfBestFen!==aChess.fen()){alert("局面이 바뀌었어요. 엔진 분석이 끝나면 다시 눌러 주세요.");return;}
  const m=aChess.move({from:sfBestUci.slice(0,2),to:sfBestUci.slice(2,4),promotion:sfBestUci[4]||"q"});
@@ -2115,9 +2192,9 @@ const API="https://chesslab.khskhs1217.workers.dev";
 let authToken=localStorage.getItem("gosu-token")||"", authMe=null, authVerifyCode=null, lichessCode=null;
 async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"content-type":"application/json",...(authToken?{authorization:"Bearer "+authToken}:{})}});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청에 실패했어요.");return d;}
-async function refreshAuth(){try{const d=await api("/api/auth/me");authMe=d.account;authVerifyCode=d.verifyCode;lichessCode=d.lichessCode;}catch(e){authMe=null;}renderAuth();}
+async function refreshAuth(){try{const d=await api("/api/auth/me");authMe=d.account;authVerifyCode=d.verifyCode;lichessCode=d.lichessCode;}catch(e){authMe=null;}coachAuthChecked=true;renderAuth();renderCoachGate();}
 const premiumLoginBtn=$("premiumLoginBtn");if(premiumLoginBtn)premiumLoginBtn.onclick=()=>{const t=document.querySelector('.tab[data-tab="account"]');if(t)t.click();};
-const refundAgree=$("refundPolicyAgree");if(refundAgree)refundAgree.onchange=async()=>{const m=$("refundPolicyMsg");if(!refundAgree.checked){if(m)m.textContent="동의하지 않으면 비회원 결제를 진행할 수 없어요.";return;}if(!authMe){if(m)m.textContent="동의 기록은 로그인 후 저장돼요. 결제할 때 다시 확인합니다.";return;}try{await api("/api/auth/premium/refund-consent",{method:"POST",body:JSON.stringify({agreed:true})});if(m)m.textContent="환불 정책 동의가 기록됐어요.";await refreshAuth();}catch(e){if(m)m.textContent=e.message;}};
+const refundAgree=$("refundPolicyAgree");if(refundAgree)refundAgree.onchange=async()=>{const m=$("refundPolicyMsg");if(!refundAgree.checked){if(m)m.textContent="동의하지 않으면 결제를 진행할 수 없어요.";return;}if(!authMe){if(m)m.textContent="동의 기록은 로그인 후 저장돼요. 결제할 때 다시 확인합니다.";return;}try{await api("/api/auth/premium/refund-consent",{method:"POST",body:JSON.stringify({agreed:true})});if(m)m.textContent="환불 정책 동의가 기록됐어요.";await refreshAuth();}catch(e){if(m)m.textContent=e.message;}};
 function premiumExpiryText(){return authMe&&authMe.premiumUntil?new Date(authMe.premiumUntil).toLocaleDateString("ko-KR"):"";}
 function renderPremium(){
  const st=$("premiumStatus"),owner=$("premiumOwnerArea");if(!st)return;
@@ -2127,7 +2204,7 @@ function renderPremium(){
  if(idb)idb.textContent=authMe&&authMe.premium?"프리미엄 상세 통찰":"상세 통찰은 프리미엄";
  if(rb)rb.textContent=authMe&&authMe.premium?"게임 리뷰 시작":"게임 리뷰는 프리미엄";
  if(!authMe){st.innerHTML="로그인하면 내 프리미엄 상태를 확인할 수 있어요. 기본 기능은 로그인 없이도 무료로 쓸 수 있어요.";if(owner)owner.innerHTML="";return;}
- st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. '+(authMe.clubMember?'고수 클럽 가입하면 무료이며, 클럽에서 나가면 바로 종료됩니다.':'만료일: <b>'+esc(premiumExpiryText())+'</b>'):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수 클럽 가입하면 무료로 지급됩니다.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 선택형입니다.');
+ st.innerHTML=authMe.premium?'<span class="badge premium-badge">프리미엄</span> <b>'+esc(authMe.nickname)+'</b>님은 프리미엄 이용 중이에요. 만료일: <b>'+esc(premiumExpiryText())+'</b>'+(authMe.clubMember?' · 고수 클럽 회원 50% 할인 대상이에요.':''):(!authMe.verified?'<b>'+esc(authMe.nickname)+'</b>님은 본인 인증이 필요해요. 인증 후 고수 클럽 회원이면 프리미엄 50% 할인이 적용돼요.':(authMe.clubMember?'<b>'+esc(authMe.nickname)+'</b>님은 고수 클럽 회원이라 프리미엄을 50% 할인된 월 <span class="premium-club-price-value">2,450원</span>, 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span>에 이용할 수 있어요.':'<b>'+esc(authMe.nickname)+'</b>님은 기본 회원 상태예요. 프리미엄은 월 <span class="premium-price-value">4,900원</span>, 연간 월 환산 <span class="premium-annual-price-value">3,900원</span>이며, 고수 클럽 가입하면 50% 할인돼 월 <span class="premium-club-price-value">2,450원</span>, 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span>입니다.'));
  if(owner){owner.innerHTML=authMe.isOwner?'<div class="mini" style="margin-top:14px"><h3>테스트</h3><p class="small">테스트용 프리미엄을 켜거나 끌 수 있어요.</p><div class="btn-row"><button class="btn ghost" id="premiumTestBtn" type="button">'+(authMe.premium?"테스트 프리미엄 끄기":"테스트 프리미엄 30일 켜기")+'</button></div><p id="premiumMsg" class="small"></p></div>':"";
   const b=$("premiumTestBtn");if(b)b.onclick=async()=>{try{await api("/api/auth/premium/test-toggle",{method:"POST",body:"{}"});await refreshAuth();}catch(e){const m=$("premiumMsg");if(m)m.textContent=e.message;}};}
 }
@@ -2146,7 +2223,7 @@ function renderAuth(){
   return;}
  el.innerHTML='<div class="auth-box"><span class="who">'+esc(authMe.nickname)+'</span><span class="badge">@'+esc(authMe.chessId)+"</span>"+
   (authMe.verified?'<span class="badge">본인 인증 완료</span>':'<span class="badge">미인증</span>')+
-  (authMe.premium?'<span class="badge premium-badge">프리미엄'+(authMe.clubMember?' · 클럽 회원':' · '+esc(premiumExpiryText())+'까지')+'</span>':'<span class="badge">기본 회원</span>')+
+  (authMe.premium?'<span class="badge premium-badge">프리미엄 · '+esc(premiumExpiryText())+'까지'+(authMe.clubMember?' · 클럽 회원 50% 할인':'')+'</span>':(authMe.clubMember?'<span class="badge">기본 회원 · 클럽 50% 할인</span>':'<span class="badge">기본 회원</span>'))+
   (authMe.lichessId?'<span class="badge">리체스 '+esc(authMe.lichessId)+(authMe.lichessVerified?" 인증":"")+"</span>":"")+
   (authMe.fideId?'<span class="badge">FIDE '+esc(authMe.fideId)+" 연동</span>":"")+
   '<button class="btn ghost" id="logoutBtn">로그아웃</button></div>'+
@@ -2156,7 +2233,7 @@ function renderAuth(){
   '<div class="mini"><h3>FIDE 연동</h3><label>FIDE ID</label><input id="fideLinkId" value="'+esc(authMe.fideId||"")+'"><div class="btn-row"><button class="btn ghost" id="fideLinkBtn">연동하기</button></div><div id="fideRatings" class="small"></div></div></div>'+
   '<p id="authMsg" class="small"></p>';
  $("logoutBtn").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST",body:"{}"});}catch(e){}
-  authToken="";localStorage.removeItem("gosu-token");authMe=null;renderAuth();};
+  authToken="";localStorage.removeItem("gosu-token");authMe=null;coachAuthChecked=true;renderAuth();renderCoachGate();};
  const vb=$("verifyBtn");if(vb)vb.onclick=async()=>{try{await api("/api/auth/verify",{method:"POST",body:"{}"});await refreshAuth();alert("본인 인증이 끝났어요.");}catch(e){$("authMsg").textContent=e.message;}};
  $("liLinkBtn").onclick=async()=>{try{const d=await api("/api/auth/lichess/link",{method:"POST",body:JSON.stringify({lichessId:$("liLinkId").value})});
   lichessCode=d.lichessCode;await refreshAuth();}catch(e){$("authMsg").textContent=e.message;}};
@@ -2194,7 +2271,7 @@ function renderInsightBasic(user,games){
  const openings=insightGroup(games,g=>g.opening),colors=insightGroup(games,g=>g.color==="w"?"백":"흑"),tcs=insightGroup(games,g=>g.tc);
  $("insightOut").innerHTML='<div class="grid" style="margin-top:14px"><div class="mini"><h3>'+esc(user)+' 기본 요약</h3><p style="font-size:30px;font-weight:800;color:var(--green-dark)">'+scorePct+'%</p><p>최근 '+games.length+'판 · '+w+'승 '+d+'무 '+l+'패</p><p class="small">자주 둔 오프닝: '+esc(openings[0]?openings[0].key:"-")+'</p></div>'+
  ratingTrendHtml(games)+'</div><div class="grid" style="margin-top:14px">'+insightTable("색상별 성적",colors)+insightTable("시간 컨트롤별 성적",tcs)+insightTable("오프닝별 성적",openings)+"</div>"+
- '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 프리미엄은 비회원 월 <span class="premium-price-value">9,900원</span> 프리미엄 구조에 연결됩니다.</p></div>';
+ '<div class="mini insight-lock" style="margin-top:14px"><div class="insight-blur"><h3>프리미엄 상세 통찰</h3><p>정확도 추세 · 블런더 패턴 · 시간 사용 · 강점과 약점 · 맞춤 훈련</p><div class="insight-bars"><div class="insight-bar" style="height:55%"></div><div class="insight-bar" style="height:75%"></div><div class="insight-bar" style="height:45%"></div><div class="insight-bar" style="height:90%"></div></div></div><p><b>상세 통찰은 프리미엄 기능이에요.</b> 프리미엄은 월 <span class="premium-price-value">4,900원</span>, 연간 월 환산 <span class="premium-annual-price-value">3,900원</span>이며, 고수 클럽 가입하면 50% 할인돼 월 <span class="premium-club-price-value">2,450원</span>, 연간 월 환산 <span class="premium-annual-club-price-value">1,950원</span>입니다.</p></div>';
 }
 function parseClockSeconds(text){
  const parts=text.split(":").map(Number);if(parts.some(isNaN))return null;
@@ -2277,7 +2354,7 @@ async function runInsight(detail){
   const premium=await ensurePremiumForFeature();
   if(!premium){
    renderInsightBasic(user,games);
-   $("insightMsg").textContent="상세 통찰은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";
+   $("insightMsg").textContent="상세 통찰은 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.";
    return;
   }
   const list=games.slice(0,10),items=[],details=[];
@@ -2384,7 +2461,7 @@ async function runReview(){
  reviewBusy=true;coachCancelFlag=false;$("reviewBtn").disabled=true;$("reviewCancelBtn").hidden=false;
  try{
   const premium=await ensurePremiumForFeature();
-  if(!premium){$("reviewMsg").textContent="게임 리뷰는 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";$("reviewOut").innerHTML="";return;}
+  if(!premium){$("reviewMsg").textContent="게임 리뷰는 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.";$("reviewOut").innerHTML="";return;}
   $("reviewMsg").textContent="Stockfish로 게임 리뷰를 만드는 중…";
   const detail=await coachAnalyze(pgn,color,{depth:10,nodes:30000,returnEvals:true,
    onProgress:(done,total)=>{$("reviewMsg").textContent="게임 리뷰 분석 중… "+done+" / "+total+"局面";}});
@@ -2421,7 +2498,7 @@ function monsterRatingForecast(games){
 async function runMonster(){
  if(!lastInsight){$("monsterMsg").textContent="먼저 위에서 프리미엄 상세 통찰을 실행해 주세요.";return;}
  const premium=await ensurePremiumForFeature();
- if(!premium){$("monsterMsg").textContent="괴물 팩은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";return;}
+ if(!premium){$("monsterMsg").textContent="괴물 팩은 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.";return;}
  const {agg,games,details,timeStats,user}=lastInsight,my=agg.my;
  const puzzles=[];
  details.forEach(x=>x.detail.my.worst.filter(w=>w.loss>=150&&w.fenBefore&&w.bestSan).forEach(w=>puzzles.push({...w,opp:x.game.opp,opening:x.game.opening})));
@@ -2469,7 +2546,7 @@ $("monsterOppBtn").onclick=async()=>{
  const user=$("monsterOpp").value.trim().toLowerCase();
  if(!user){$("monsterOppOut").innerHTML='<p class="small">상대 아이디를 입력해 주세요.</p>';return;}
  const premium=await ensurePremiumForFeature();
- if(!premium){$("monsterOppOut").innerHTML='<p class="small">상대 상세 보고서는 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.</p>';return;}
+ if(!premium){$("monsterOppOut").innerHTML='<p class="small">상대 상세 보고서는 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.</p>';return;}
  $("monsterOppOut").innerHTML='<p class="small">상대 공개 대국을 가져오는 중…</p>';
  try{
   const games=await fetchScoutGames("chesscom",user,50);
@@ -2483,7 +2560,7 @@ $("monsterOppBtn").onclick=async()=>{
 };
 async function loadStudies(){
  const premium=await ensurePremiumForFeature();
- if(!premium){$("studyMsg").textContent="연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";return;}
+ if(!premium){$("studyMsg").textContent="연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.";return;}
  try{
   const d=await api("/api/auth/premium/studies");
   $("studyOut").innerHTML=d.studies.length?d.studies.map(s=>'<div class="mini" style="margin:8px 0"><b>'+esc(s.title)+'</b><p class="small">'+esc(s.fen||"")+'</p><p class="small">'+esc((s.pgn||s.note||"").slice(0,160))+'</p><div class="btn-row">'+(s.fen?'<button class="btn ghost" data-study-fen="'+esc(s.fen)+'">분석 보드로</button>':"")+'<button class="btn ghost" data-study-del="'+esc(s.id)+'">삭제</button></div></div>').join(""):'<p class="small">저장된 연구가 없어요.</p>';
@@ -2493,7 +2570,7 @@ async function loadStudies(){
 }
 $("studySaveBtn").onclick=async()=>{
  const premium=await ensurePremiumForFeature();
- if(!premium){$("studyMsg").textContent="연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다.";return;}
+ if(!premium){$("studyMsg").textContent="연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 50% 할인입니다.";return;}
  try{
   await api("/api/auth/premium/studies",{method:"POST",body:JSON.stringify({title:$("studyTitle").value,fen:$("studyFen").value,pgn:$("studyPgn").value})});
   $("studyMsg").textContent="연구를 클라우드에 저장했어요.";loadStudies();
@@ -2674,7 +2751,7 @@ $("cheatFetch").onclick=async()=>{
  }catch(e){$("cheatGames").innerHTML='<p class="small">'+esc(e.message||"대국을 불러오지 못했어요.")+'</p>';}
 };
 function renderAll(){renderAnalysis();renderBot();renderLesson();if(pChess)renderPuzzle();}
-applySettings();renderStudies();renderArchive();renderArena();renderPStats();startLesson();nextPuzzle();refreshAuth();
+applySettings();renderStudies();renderArchive();renderArena();renderPStats();startLesson();nextPuzzle();renderCoachGate();refreshAuth();
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}

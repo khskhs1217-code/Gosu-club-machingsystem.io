@@ -1276,7 +1276,7 @@ async function ensureAuthTables(env){
     env.DB.prepare("CREATE TABLE IF NOT EXISTS login_failures (chess_id TEXT NOT NULL, ip_hash TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (chess_id, ip_hash))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS ip_bans (ip_hash TEXT PRIMARY KEY, reason TEXT, created_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS server_secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_subscriptions (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, provider TEXT, provider_subscription_id TEXT, status TEXT NOT NULL DEFAULT 'pending', price_krw INTEGER NOT NULL DEFAULT 9900, current_period_end INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_subscriptions (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, provider TEXT, provider_subscription_id TEXT, status TEXT NOT NULL DEFAULT 'pending', price_krw INTEGER NOT NULL DEFAULT 4900, current_period_end INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_subscriptions_account ON premium_subscriptions(account_id)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_studies (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, title TEXT NOT NULL, fen TEXT, pgn TEXT, note TEXT, created_at INTEGER NOT NULL)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_premium_studies_account ON premium_studies(account_id)"),
@@ -1298,38 +1298,51 @@ async function hashPassword(password, salt){
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-const PREMIUM_PLAN={id:"premium-monthly",name:"ChessLab 프리미엄",priceKrw:9900,currency:"KRW",interval:"month",paymentReady:false,clubMemberFree:true,clubSlug:"gosu-keulreob",benefits:["AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
-// 한국 월 9,900원을 기준으로 구매력·평균 소득 비율을 반영해 반올림한 나라별 가격표입니다.
+const PREMIUM_PLAN={id:"premium-monthly",name:"ChessLab 프리미엄",priceKrw:4900,annualMonthlyEquivalentKrw:3900,annualTotalKrw:46800,clubPriceKrw:2450,clubAnnualMonthlyEquivalentKrw:1950,clubAnnualTotalKrw:23400,currency:"KRW",interval:"month",annualInterval:"year",paymentReady:false,clubMemberFree:false,clubDiscountRate:0.5,clubSlug:"gosu-keulreob",benefits:["AI 코치 최선수 이유 설명 무제한","AI 코치 심층 분석","체스닷컴 통찰 대시보드","프리미엄 게임 리뷰","상대 준비 상세 보고서","치팅 감지 상세 보고서","내 블런더 맞춤 퍼즐","오프닝 레퍼토리 훈련","레이팅 전망","대회 준비 팩","약점별 7일 훈련 계획","연구 클라우드 저장","프리미엄 배지"],refundPolicy:"프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."};
+// 한국 월 4,900원을 기준으로 구매력·평균 소득 비율을 반영한 나라별 가격표입니다. 연간 결제는 월 환산 3,900원 비율이고, 고수 클럽 회원은 50% 할인됩니다.
 const PREMIUM_PRICES={
- KR:{amount:9900,currency:"KRW",display:"9,900원"},US:{amount:15,currency:"USD",display:"$15"},FR:{amount:10,currency:"EUR",display:"€10"},
- DE:{amount:10,currency:"EUR",display:"€10"},IT:{amount:9,currency:"EUR",display:"€9"},ES:{amount:8,currency:"EUR",display:"€8"},
- NL:{amount:10,currency:"EUR",display:"€10"},PT:{amount:8,currency:"EUR",display:"€8"},FI:{amount:10,currency:"EUR",display:"€10"},
- GR:{amount:8,currency:"EUR",display:"€8"},GB:{amount:12,currency:"GBP",display:"£12"},JP:{amount:1500,currency:"JPY",display:"¥1,500"},
- CN:{amount:45,currency:"CNY",display:"¥45"},IN:{amount:399,currency:"INR",display:"₹399"},ID:{amount:69000,currency:"IDR",display:"Rp69,000"},
- VN:{amount:149000,currency:"VND",display:"149,000₫"},TH:{amount:249,currency:"THB",display:"฿249"},TR:{amount:249,currency:"TRY",display:"₺249"},
- RU:{amount:899,currency:"RUB",display:"₽899"},BR:{amount:39,currency:"BRL",display:"R$39"},MX:{amount:149,currency:"MXN",display:"MX$149"},
- CA:{amount:20,currency:"CAD",display:"CA$20"},AU:{amount:22,currency:"AUD",display:"A$22"},PL:{amount:39,currency:"PLN",display:"39 zł"},
- UA:{amount:299,currency:"UAH",display:"₴299"},SA:{amount:45,currency:"SAR",display:"45 ر.س"},AE:{amount:45,currency:"AED",display:"45 د.إ"},
- EG:{amount:249,currency:"EGP",display:"E£249"},NG:{amount:5900,currency:"NGN",display:"₦5,900"},KE:{amount:999,currency:"KES",display:"KSh 999"},
- PK:{amount:1199,currency:"PKR",display:"Rs 1,199"},BD:{amount:599,currency:"BDT",display:"৳599"},PH:{amount:399,currency:"PHP",display:"₱399"},
- MY:{amount:35,currency:"MYR",display:"RM35"},SG:{amount:16,currency:"SGD",display:"S$16"},CH:{amount:14,currency:"CHF",display:"CHF 14"},
- SE:{amount:129,currency:"SEK",display:"129 kr"},NO:{amount:149,currency:"NOK",display:"149 kr"},DK:{amount:79,currency:"DKK",display:"79 kr"},
- CZ:{amount:229,currency:"CZK",display:"229 Kč"},HU:{amount:3990,currency:"HUF",display:"3,990 Ft"},RO:{amount:39,currency:"RON",display:"39 lei"},
- IL:{amount:45,currency:"ILS",display:"₪45"},AR:{amount:5900,currency:"ARS",display:"ARS 5,900"},CL:{amount:7900,currency:"CLP",display:"CLP 7,900"},
- CO:{amount:24900,currency:"COP",display:"COP 24,900"},PE:{amount:29,currency:"PEN",display:"S/29"},ZA:{amount:149,currency:"ZAR",display:"R149"},
- NZ:{amount:24,currency:"NZD",display:"NZ$24"},TW:{amount:299,currency:"TWD",display:"NT$299"},HK:{amount:99,currency:"HKD",display:"HK$99"}
+ KR:{amount:4900,currency:"KRW",display:"4,900원"},US:{amount:7.5,currency:"USD",display:"$7.50"},FR:{amount:5,currency:"EUR",display:"€5"},
+ DE:{amount:5,currency:"EUR",display:"€5"},IT:{amount:4.5,currency:"EUR",display:"€4.5"},ES:{amount:4,currency:"EUR",display:"€4"},
+ NL:{amount:5,currency:"EUR",display:"€5"},PT:{amount:4,currency:"EUR",display:"€4"},FI:{amount:5,currency:"EUR",display:"€5"},
+ GR:{amount:4,currency:"EUR",display:"€4"},GB:{amount:6,currency:"GBP",display:"£6"},JP:{amount:750,currency:"JPY",display:"¥750"},
+ CN:{amount:22.5,currency:"CNY",display:"¥22.5"},IN:{amount:199.5,currency:"INR",display:"₹199.5"},ID:{amount:34500,currency:"IDR",display:"Rp34,500"},
+ VN:{amount:74500,currency:"VND",display:"74,500₫"},TH:{amount:124.5,currency:"THB",display:"฿124.5"},TR:{amount:124.5,currency:"TRY",display:"₺124.5"},
+ RU:{amount:449.5,currency:"RUB",display:"₽449.5"},BR:{amount:19.5,currency:"BRL",display:"R$19.5"},MX:{amount:74.5,currency:"MXN",display:"MX$74.5"},
+ CA:{amount:10,currency:"CAD",display:"CA$10"},AU:{amount:11,currency:"AUD",display:"A$11"},PL:{amount:19.5,currency:"PLN",display:"19.5 zł"},
+ UA:{amount:149.5,currency:"UAH",display:"₴149.5"},SA:{amount:22.5,currency:"SAR",display:"22.5 ر.س"},AE:{amount:22.5,currency:"AED",display:"22.5 د.إ"},
+ EG:{amount:124.5,currency:"EGP",display:"E£124.5"},NG:{amount:2950,currency:"NGN",display:"₦2,950"},KE:{amount:499.5,currency:"KES",display:"KSh 499.5"},
+ PK:{amount:599.5,currency:"PKR",display:"Rs 599.5"},BD:{amount:299.5,currency:"BDT",display:"৳299.5"},PH:{amount:199.5,currency:"PHP",display:"₱199.5"},
+ MY:{amount:17.5,currency:"MYR",display:"RM17.5"},SG:{amount:8,currency:"SGD",display:"S$8"},CH:{amount:7,currency:"CHF",display:"CHF 7"},
+ SE:{amount:64.5,currency:"SEK",display:"64.5 kr"},NO:{amount:74.5,currency:"NOK",display:"74.5 kr"},DK:{amount:39.5,currency:"DKK",display:"39.5 kr"},
+ CZ:{amount:114.5,currency:"CZK",display:"114.5 Kč"},HU:{amount:1995,currency:"HUF",display:"1,995 Ft"},RO:{amount:19.5,currency:"RON",display:"19.5 lei"},
+ IL:{amount:22.5,currency:"ILS",display:"₪22.5"},AR:{amount:2950,currency:"ARS",display:"ARS 2,950"},CL:{amount:3950,currency:"CLP",display:"CLP 3,950"},
+ CO:{amount:12450,currency:"COP",display:"COP 12,450"},PE:{amount:14.5,currency:"PEN",display:"S/14.5"},ZA:{amount:74.5,currency:"ZAR",display:"R74.5"},
+ NZ:{amount:12,currency:"NZD",display:"NZ$12"},TW:{amount:149.5,currency:"TWD",display:"NT$149.5"},HK:{amount:49.5,currency:"HKD",display:"HK$49.5"}
 };
+function premiumMoneyDisplay(amount,currency){
+ if(currency==="KRW")return Math.round(amount).toLocaleString("ko-KR")+"원";
+ if(currency==="USD")return "$"+amount.toFixed(2);
+ if(currency==="EUR")return "€"+(Number.isInteger(amount)?amount:amount.toFixed(2));
+ if(currency==="GBP")return "£"+(Number.isInteger(amount)?amount:amount.toFixed(2));
+ try{return new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:2}).format(amount);}catch(e){return amount+" "+currency;}
+}
 function premiumPricing(request){
  const country=String((request.cf&&request.cf.country)||"KR").toUpperCase();
  const price=PREMIUM_PRICES[country]||PREMIUM_PRICES.KR;
- return {country:PREMIUM_PRICES[country]?country:"KR",detectedCountry:country,...price,base:{country:"KR",amount:9900,currency:"KRW",display:"9,900원"}};
+ const annualMonthly=price.amount*3900/4900;
+ const annualTotal=annualMonthly*12;
+ return {country:PREMIUM_PRICES[country]?country:"KR",detectedCountry:country,...price,clubDiscountRate:0.5,
+  club:{amount:price.amount/2,currency:price.currency,display:premiumMoneyDisplay(price.amount/2,price.currency)},
+  annual:{monthlyEquivalentAmount:annualMonthly,totalAmount:annualTotal,currency:price.currency,display:premiumMoneyDisplay(annualMonthly,price.currency),totalDisplay:premiumMoneyDisplay(annualTotal,price.currency),
+   club:{monthlyEquivalentAmount:annualMonthly/2,totalAmount:annualTotal/2,currency:price.currency,display:premiumMoneyDisplay(annualMonthly/2,price.currency),totalDisplay:premiumMoneyDisplay(annualTotal/2,price.currency)}},
+  base:{country:"KR",amount:4900,currency:"KRW",display:"4,900원",clubAmount:2450,clubDisplay:"2,450원",annualMonthlyEquivalentAmount:3900,annualTotalAmount:46800,annualDisplay:"3,900원",annualTotalDisplay:"46,800원",clubAnnualMonthlyEquivalentAmount:1950,clubAnnualTotalAmount:23400,clubAnnualDisplay:"1,950원",clubAnnualTotalDisplay:"23,400원"}};
 }
 function premiumPlanFor(request){return {...PREMIUM_PLAN,pricing:premiumPricing(request)};}
 function publicAccount(a){
   if(!a)return null;
-  const paid=!!(a.premium_until&&a.premium_until>now());
+  const paid=!!(a.premium_until&&a.premium_until>now()&&a.premium_source!=="club");
   const club=!!(a.verified&&a.club_member);
-  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid||club,premiumUntil:paid?a.premium_until:null,premiumSource:club?"club":(paid?(a.premium_source||"paid"):null),clubMember:club,clubCheckedAt:a.club_checked_at||null,premiumRefundPolicyAgreedAt:a.premium_refund_policy_agreed_at||null,premiumFirstUsedAt:a.premium_first_used_at||null};
+  return {id:a.id,nickname:a.nickname,chessId:a.chess_id,verified:!!a.verified,lichessId:a.lichess_id||null,lichessVerified:!!a.lichess_verified,fideId:a.fide_id||null,isOwner:a.chess_id==="ouverture-e"&&!!a.verified,premium:paid,premiumUntil:paid?a.premium_until:null,premiumSource:paid?(a.premium_source||"paid"):null,clubMember:club,clubDiscountEligible:club,clubDiscountRate:club?0.5:0,clubCheckedAt:a.club_checked_at||null,premiumRefundPolicyAgreedAt:a.premium_refund_policy_agreed_at||null,premiumFirstUsedAt:a.premium_first_used_at||null};
 }
 async function fetchChessJson(url){
   const bust=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -1457,7 +1470,7 @@ async function handleAuth(request,env,url,body){
   let me=await accountFromSession(env,request);
   if(me&&(path==="/api/auth/me"||path==="/api/auth/premium"||path==="/api/auth/premium/checkout"))me=await syncClubPremium(env,me,path!=="/api/auth/me");
   if(path==="/api/auth/me"&&method==="GET")return json({account:publicAccount(me),verifyCode:me&&!me.verified?me.verify_code:null,verifyExpiresAt:me&&!me.verified?me.verify_expires_at:null,lichessCode:me&&me.lichess_id&&!me.lichess_verified?me.lichess_code:null});
-  if(path==="/api/auth/premium"&&method==="GET")return json({plan:premiumPlanFor(request),account:publicAccount(me),paymentReady:false,message:me&&me.verified&&me.club_member?"고수 클럽 가입하면 무료이며, 클럽에서 나가면 바로 종료됩니다.":"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다. 고수 클럽 가입하면 무료입니다."});
+  if(path==="/api/auth/premium"&&method==="GET")return json({plan:premiumPlanFor(request),account:publicAccount(me),paymentReady:false,message:me&&me.verified&&me.club_member?"고수 클럽 회원이라 프리미엄 50% 할인 가격이 적용돼요. 결제는 아직 준비 중입니다.":"결제 준비 중이에요. 아직 실제 결제는 되지 않습니다. 고수 클럽 가입하면 프리미엄 50% 할인입니다."});
   if(!me)return json({error:"로그인이 필요해요."},401);
   if(path==="/api/auth/premium/refund-consent"&&method==="POST"){
     if(body.agreed!==true)return json({error:"환불 정책에 별도로 동의해야 결제를 진행할 수 있어요."},400);
@@ -1474,7 +1487,7 @@ async function handleAuth(request,env,url,body){
   }
   if(path.startsWith("/api/auth/premium/studies")){
     const synced=await syncClubPremium(env,me,true);me=synced;
-    if(!publicAccount(me).premium)return json({error:"연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 무료입니다."},403);
+    if(!publicAccount(me).premium)return json({error:"연구 클라우드 저장은 프리미엄 기능이에요. 고수 클럽 가입하면 프리미엄 50% 할인입니다."},403);
     if(path==="/api/auth/premium/studies"&&method==="GET"){
       const rows=await env.DB.prepare("SELECT id,title,fen,pgn,note,created_at FROM premium_studies WHERE account_id=? ORDER BY created_at DESC LIMIT 100").bind(me.id).all();
       return json({studies:rows.results||[]});
@@ -1494,12 +1507,14 @@ async function handleAuth(request,env,url,body){
   }
   if(path==="/api/auth/premium/checkout"&&method==="POST"){
     const pricing=premiumPricing(request);
-    if(me.verified&&me.club_member)return json({ok:true,account:publicAccount(me),plan:premiumPlanFor(request),message:"고수 클럽 가입하면 무료입니다."});
+    const annual=body.interval==="year"||body.plan==="annual";
+    const club=!!(me.verified&&me.club_member);
+    const checkoutAmount=annual?(club?pricing.annual.club.totalAmount:pricing.annual.totalAmount):(club?pricing.club.amount:pricing.amount);
     // 결제 연결 시 결제 수단 발행 나라(body.paymentCountry)와 IP 나라를 대조할 수 있게 기록합니다.
-    await env.DB.prepare("UPDATE accounts SET premium_pricing_country=?,premium_pricing_currency=?,premium_pricing_amount=? WHERE id=?").bind(pricing.country,pricing.currency,pricing.amount,me.id).run();
+    await env.DB.prepare("UPDATE accounts SET premium_pricing_country=?,premium_pricing_currency=?,premium_pricing_amount=? WHERE id=?").bind(pricing.country,pricing.currency,checkoutAmount,me.id).run();
     if(body.refundPolicyAgreed!==true&&!me.premium_refund_policy_agreed_at)return json({error:"결제 전에 환불 정책에 별도로 동의해 주세요. 프리미엄 기능을 조금이라도 사용하면 환불할 수 없습니다. 단, 서비스가 제공되지 않았거나 중대한 오류가 있는 경우는 예외입니다."},400);
     if(body.refundPolicyAgreed===true&&!me.premium_refund_policy_agreed_at)await env.DB.prepare("UPDATE accounts SET premium_refund_policy_agreed_at=? WHERE id=?").bind(now(),me.id).run();
-    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수 클럽 가입하면 무료입니다.",paymentReady:false,plan:premiumPlanFor(request),paymentCountryCheck:{ipCountry:pricing.country,paymentCountry:body.paymentCountry||null}},503);
+    return json({error:"결제 준비 중이에요. 보호자 명의 결제 계정이 연결되기 전에는 실제 결제를 받을 수 없습니다. 고수 클럽 가입하면 프리미엄 50% 할인입니다.",paymentReady:false,plan:premiumPlanFor(request),paymentCountryCheck:{ipCountry:pricing.country,paymentCountry:body.paymentCountry||null}},503);
   }
   if(path==="/api/auth/premium/test-toggle"&&method==="POST"){
     const owner=me.chess_id==="ouverture-e"&&me.verified;
